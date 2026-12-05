@@ -327,6 +327,8 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .dz h2{font-size:20px;margin-bottom:6px}
 .dz p{color:var(--muted);margin-bottom:16px;font-size:14px}
 
+.plug.fold .cmds>div:nth-child(n+3){display:none}.plug.fold .pd{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fold-btn{background:none;border:0;padding:0;margin:8px 0 0;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline}
 .cmds{display:grid;gap:6px;font-size:13px}.cmds small{font-size:12.5px;color:var(--muted)}
 .vbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.vbtn{border:0;cursor:pointer}.vbtn:hover{background:var(--alt-line)}
 .stk{display:flex;gap:14px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--glass)}
@@ -1233,10 +1235,11 @@ function renderItems(kind){
 }
 function plugCard(p,s,locked){
   var mt=!!s.maintenance;if(mt)s={enabled:false};
-  return '<article class="card plug'+(locked?' locked':'')+'" data-k="'+p.key+'"><div class="plug-top"><span class="plug-ic">'+ic(p.ic)+'</span>'+
+  var long=(p.cmds&&p.cmds.length>2)||String(p.desc).length>110;
+  return '<article class="card plug'+(locked?' locked':'')+(long?' fold':'')+'" data-k="'+p.key+'"><div class="plug-top"><span class="plug-ic">'+ic(p.ic)+'</span>'+
     '<div style="min-width:0;flex:1"><h3>'+esc(p.name)+'</h3><div class="tags">'+(p.cmds?['Command']:['Otomatis']).concat(p.premium?['Premium']:[],p.tags).map(function(t){return '<span class="tg'+(t==='Premium'?' pr':'')+'">'+esc(t)+'</span>'}).join('')+'</div></div>'+
     '<span class="pill"><i class="dot'+(s.enabled?' ok':'')+'"></i>'+(mt?'Maintenance':s.enabled?'Aktif':'Nonaktif')+'</span></div>'+
-    '<p>'+esc(p.desc)+'</p>'+(p.cmds?'<div class="cmds">'+p.cmds.map(function(c){return '<div><span class="cmd" data-copy="'+esc(PFX()+c.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+c.n)+'</span> <small>'+esc(c.u)+'</small></div>'}).join('')+'</div>':'')+'<div class="plug-foot"><button type="button" class="btn sm'+(s.enabled?' alt':'')+'" data-ap="ptoggle"'+(locked||mt?' disabled':'')+'>'+(mt?'Lagi maintenance':s.enabled?'Nonaktifkan':'Aktifkan')+'</button>'+
+    '<p class="pd">'+esc(p.desc)+'</p>'+(p.cmds?'<div class="cmds">'+p.cmds.map(function(c){return '<div><span class="cmd" data-copy="'+esc(PFX()+c.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+c.n)+'</span> <small>'+esc(c.u)+'</small></div>'}).join('')+'</div>':'')+(long?'<button type="button" class="fold-btn" data-ap="fold">Lihat selengkapnya</button>':'')+'<div class="plug-foot"><button type="button" class="btn sm'+(s.enabled?' alt':'')+'" data-ap="ptoggle"'+(locked||mt?' disabled':'')+'>'+(mt?'Lagi maintenance':s.enabled?'Nonaktifkan':'Aktifkan')+'</button>'+
     (p.cfg?'<button type="button" class="btn alt sm" data-ap="pcfg"'+(locked||mt?' disabled':'')+'>Pengaturan</button>':'')+'</div></article>';
 }
 function qm(x){var q=(APP.q||'').trim().toLowerCase();return!q||(x.name+' '+x.tags.join(' ')+' '+x.cmds.map(function(c){return c.n}).join(' ')).toLowerCase().indexOf(q)>-1}
@@ -1435,6 +1438,10 @@ function renderLb(){
   }).catch(function(e){if(A===APP&&$('lbList'))$('lbList').innerHTML='<p class="skel">Gagal memuat leaderboard: '+esc(e.message)+'</p>'});
 }
 
+$('app').addEventListener('click',function(e){
+  var f=e.target.closest('[data-ap="fold"]');if(!f)return;
+  var c=f.closest('.plug');c.classList.toggle('fold');f.textContent=c.classList.contains('fold')?'Lihat selengkapnya':'Ringkas';
+});
 $('app').addEventListener('click',function(e){
   if(!e.target.closest('#lbReset'))return;
   var A=APP,id=APP.selLb,btn=e.target.closest('#lbReset');
