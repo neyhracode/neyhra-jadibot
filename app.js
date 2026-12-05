@@ -190,7 +190,7 @@ app.get('/auth/google', async (req, res) => {
     url.searchParams.set('code_challenge', challenge);
     url.searchParams.set('code_challenge_method', 'S256');
     url.searchParams.set('prompt', 'select_account');
-    res.redirect(url);
+    res.redirect(url.toString());
 });
 
 app.get('/auth/google/callback', async (req, res) => {
@@ -612,6 +612,15 @@ app.use((req, res) => {
         return res.status(404).json({ error: 'endpoint tidak ditemukan' });
     }
     res.status(404).sendFile(path.join(PUBLIC, '404.html'));
+});
+
+// Penangkap error terakhir: catat penyebab asli ke Runtime Logs Vercel
+// (tanpa ini Express hanya menampilkan "Internal Server Error" tanpa petunjuk).
+app.use((err, req, res, next) => {
+    console.error('[unhandled]', req.method, req.path, err?.stack || err);
+    if (res.headersSent) return next(err);
+    if (req.path.startsWith('/auth/')) return res.redirect('/login?error=server_error');
+    res.status(500).json({ error: 'internal server error' });
 });
 
 export default app;
