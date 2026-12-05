@@ -116,6 +116,7 @@ dialog .sum b{color:var(--ink)}
         <button type="button" class="tab" data-s="approved" aria-pressed="false">Disetujui <span class="n" id="c-approved">0</span></button>
         <button type="button" class="tab" data-s="rejected" aria-pressed="false">Ditolak <span class="n" id="c-rejected">0</span></button>
         <button type="button" class="tab" data-s="bots" aria-pressed="false">Atur Bot</button>
+        <button type="button" class="tab" data-s="plugins" aria-pressed="false">Command</button>
       </div>
       <div class="search"><input class="inp" id="q" type="search" placeholder="Cari kode, email, nama bot…" aria-label="Cari pesanan"></div>
       <button type="button" class="btn alt sm" id="refresh">Muat ulang</button>
@@ -175,6 +176,7 @@ $('logout').addEventListener('click',function(){call('POST','/api/admin/logout')
 /* daftar */
 function load(){
   if(view==='bots')return loadBots();
+  if(view==='plugins')return loadPlugins();
   return call('GET','/api/admin/orders?status='+view).then(function(r){
     ORDERS=r.orders||[];
     ['pending','approved','rejected'].forEach(function(s){$('c-'+s).textContent=(r.counts&&r.counts[s])||0});
@@ -182,7 +184,7 @@ function load(){
     render();
   }).catch(function(err){if(err.status===401){show(false)}else toast(err.message,true)});
 }
-function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots')load()},30000)}
+function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots'&&view!=='plugins')load()},30000)}
 
 /* atur bot: set paket langsung tanpa order */
 var BOTS=[],PL={free:'Gratis',pro:'Pro',vip:'VIP',vvip:'VVIP',premium:'Premium'},bq;
@@ -201,6 +203,28 @@ function renderBots(){
       '<button type="button" class="btn sm" data-set="'+esc(b.id)+'">Terapkan</button></div></article>';
   }).join('');
 }
+/* command / plugin: toggle maintenance */
+var PLUGS=[];
+function loadPlugins(){
+  return call('GET','/api/admin/plugins').then(function(r){PLUGS=r.plugins||[];renderPlugins()})
+    .catch(function(err){if(err.status===401)show(false);else{$('list').innerHTML='<div class="card empty">'+esc(err.message)+'</div>'}});
+}
+function renderPlugins(){
+  var q=$('q').value.trim().toLowerCase();
+  var rows=PLUGS.filter(function(p){return!q||(p.key+' '+p.name+' '+p.commands.join(' ')).toLowerCase().indexOf(q)>-1});
+  if(!rows.length){$('list').innerHTML='<div class="card empty">Tidak ada command.</div>';return}
+  $('list').innerHTML=rows.map(function(p){
+    return '<article class="card ord"><div><div class="code">'+esc(p.name)+'</div><div class="meta">'+esc(p.commands.join(', '))+'</div></div>'+
+      '<div class="what"><span class="pill '+(p.maintenance?'warn':'approved')+'">'+(p.maintenance?'Maintenance':'Normal')+'</span></div>'+
+      '<div class="act" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn sm'+(p.maintenance?'':' alt')+'" data-mt="'+esc(p.key)+'" data-on="'+(p.maintenance?'0':'1')+'">'+(p.maintenance?'Aktifkan lagi':'Maintenance')+'</button></div></article>';
+  }).join('');
+}
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-mt]');if(!b)return;
+  b.setAttribute('aria-busy','true');
+  call('PUT','/api/admin/plugins/'+encodeURIComponent(b.dataset.mt)+'/maintenance',{on:b.dataset.on==='1'}).then(function(){toast(b.dataset.on==='1'?'Command masuk maintenance':'Command aktif lagi');return loadPlugins()})
+    .catch(function(err){if(err.status===401)show(false);else toast(err.message,true)}).then(function(){b.removeAttribute('aria-busy')});
+});
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-set]');if(!b)return;
   var card=b.closest('[data-bid]'),plan=card.querySelector('.bp').value,days=+card.querySelector('.bd').value;
@@ -226,7 +250,7 @@ function render(){
   }).join('');
 }
 $('tabs').addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;view=t.dataset.s;$('q').placeholder=view==='bots'?'Cari nama bot, nomor, id…':'Cari kode, email, nama bot…';[].forEach.call(document.querySelectorAll('.tab'),function(x){x.setAttribute('aria-pressed',x===t)});load()});
-$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else render()});
+$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else render()});
 $('refresh').addEventListener('click',function(){load().then(function(){toast('Dimuat ulang')})});
 
 /* konfirmasi ACC / tolak */

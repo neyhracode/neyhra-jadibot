@@ -628,6 +628,25 @@ app.post('/api/admin/bots/:id/plan', requireAdmin, async (req, res) => {
     }
 });
 
+// ── Admin: maintenance per command/plugin ──
+app.get('/api/admin/plugins', requireAdmin, async (req, res) => {
+    try {
+        res.json(await bot.plugins());
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
+app.put('/api/admin/plugins/:key/maintenance', requireAdmin, async (req, res) => {
+    try {
+        const out = await bot.setPluginMaintenance(req.params.key, !!req.body?.on);
+        console.log('[admin]', req.admin.username, 'maintenance', req.params.key, !!req.body?.on);
+        res.json(out);
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
 // ── Cron Vercel (terlindungi secret) ──────────────────────
 // Penjadwal masa aktif tetap DI BOT (jalan tiap jam). Endpoint ini hanya
 // untuk sinkronisasi ringan berkala kalau mau dipasang (opsional).
