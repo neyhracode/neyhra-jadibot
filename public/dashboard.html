@@ -601,6 +601,14 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid),{enabled:on});
     demoGroups(id).forEach(function(g){if(g.id===gid)g.enabled=on});return later({ok:true});
   },
+  setAllGroups:function(id,on){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups',{enabled:on});
+    demoGroups(id).forEach(function(g){g.enabled=on});return later({ok:true});
+  },
+  setPluginsBulk:function(id,gid,on,keys){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins',{enabled:on,keys:keys});
+    var st=demo.plug[gid]=demo.plug[gid]||{};keys.forEach(function(k){st[k]=Object.assign({},st[k],{enabled:on})});return later({ok:true});
+  },
   plugins:function(id,gid){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins');
     var st=demo.plug[gid]||{};
@@ -1168,6 +1176,8 @@ function renderGroupList(){
   if(APP.groups===null){box.innerHTML='<p class="skel">Memuat grup…</p>';return}
   var h=APP.gerr?'<p class="err" style="display:block;margin-top:12px">Gagal memperbarui: '+esc(APP.gerr)+'</p>':'';
   if(!APP.groups.length){box.innerHTML=h+'<p class="skel">Bot belum masuk ke grup mana pun. Tambahkan nomor bot ke grup WhatsApp, lalu tekan Perbarui.</p>';return}
+  var anyOn=APP.groups.some(function(g){return g.enabled});
+  h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><button type="button" class="btn danger sm" data-ap="gall"'+(anyOn?'':' disabled')+'>Matikan semua grup</button></div>';
   box.innerHTML=h+'<div class="glist">'+APP.groups.map(function(g){
     return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+fmtNum(g.members)+' anggota · Masuk '+esc(fmtDate(g.joined_at))+'</small></div><span class="pill"><i class="dot'+(g.enabled?' ok':'')+'"></i>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></div>';
   }).join('')+'</div>';
@@ -1186,7 +1196,7 @@ function renderItems(kind){
   var g=groupById(APP.selPlug);
   box.innerHTML='<div class="card gp-bar"><span class="lab">Grup</span><div class="gp-row"><div id="gpSel"></div>'+
     '<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label></div>'+
-    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p>'+(g.enabled?'<p style="margin-top:12px"><button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button></p>':'')+'</div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih grup',value:g.id,
     options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:x.enabled?'Aktif':'Nonaktif'}}),
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
@@ -1338,6 +1348,22 @@ $('app').addEventListener('click',function(e){
   if(a==='refresh'){
     btn.setAttribute('aria-busy','true');
     loadGroups(true).then(function(){toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
+  }else if(a==='gall'){
+    if(!confirm('Matikan bot di SEMUA grup sekaligus? Pengaturan plugin tiap grup tidak dihapus.'))return;
+    btn.setAttribute('aria-busy','true');
+    api.setAllGroups(CUR.id,false).then(function(){
+      (A.groups||[]).forEach(function(x){x.enabled=false});A.edit=null;toast('Bot dimatikan di semua grup');
+      if(A===APP)renderGroupList();
+    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+  }else if(a==='pall'){
+    var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS:PLUGINS).map(function(x){return x.key});
+    if(!confirm('Matikan semua '+lbl+' di grup \u201C'+g.name+'\u201D? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
+    btn.setAttribute('aria-busy','true');
+    api.setPluginsBulk(CUR.id,g.id,false,keys).then(function(){
+      var gk=CUR.id+'|'+g.id,m=A.plug[gk]=A.plug[gk]||{};
+      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false})});A.edit=null;
+      toast('Semua '+lbl+' dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
+    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='link'){
     var bb=CUR;closeBot();openLink(bb.id);
   }else if(a==='ptoggle'){

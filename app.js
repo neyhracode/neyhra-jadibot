@@ -365,6 +365,11 @@ const forward = fn => async (req, res) => {
 
 app.get('/api/bots/:id/groups', forward(req => bot.groups(req.params.id)));
 app.post('/api/bots/:id/groups/refresh', forward(req => bot.refreshGroups(req.params.id)));
+app.put('/api/bots/:id/groups', forward(req => bot.setAllGroups(req.params.id, { enabled: !!req.body?.enabled })));
+app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsBulk(req.params.id, req.params.gid, {
+    enabled: !!req.body?.enabled,
+    keys: Array.isArray(req.body?.keys) ? req.body.keys.map(String).slice(0, 100) : []
+})));
 app.put('/api/bots/:id/groups/:gid', forward(req => bot.setGroup(req.params.id, req.params.gid, { enabled: !!req.body?.enabled })));
 app.get('/api/bots/:id/groups/:gid/plugins', forward(req => bot.groupPlugins(req.params.id, req.params.gid)));
 app.put('/api/bots/:id/groups/:gid/plugins/:key', forward(req => bot.setGroupPlugin(req.params.id, req.params.gid, req.params.key, req.body)));
