@@ -117,6 +117,7 @@ dialog .sum b{color:var(--ink)}
         <button type="button" class="tab" data-s="rejected" aria-pressed="false">Ditolak <span class="n" id="c-rejected">0</span></button>
         <button type="button" class="tab" data-s="bots" aria-pressed="false">Atur Bot</button>
         <button type="button" class="tab" data-s="plugins" aria-pressed="false">Command</button>
+        <button type="button" class="tab" data-s="gvip" aria-pressed="false">Grup VIP</button>
       </div>
       <div class="search"><input class="inp" id="q" type="search" placeholder="Cari kode, email, nama bot…" aria-label="Cari pesanan"></div>
       <button type="button" class="btn alt sm" id="refresh">Muat ulang</button>
@@ -177,6 +178,7 @@ $('logout').addEventListener('click',function(){call('POST','/api/admin/logout')
 function load(){
   if(view==='bots')return loadBots();
   if(view==='plugins')return loadPlugins();
+  if(view==='gvip')return loadGvip();
   return call('GET','/api/admin/orders?status='+view).then(function(r){
     ORDERS=r.orders||[];
     ['pending','approved','rejected'].forEach(function(s){$('c-'+s).textContent=(r.counts&&r.counts[s])||0});
@@ -184,7 +186,7 @@ function load(){
     render();
   }).catch(function(err){if(err.status===401){show(false)}else toast(err.message,true)});
 }
-function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots'&&view!=='plugins')load()},30000)}
+function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots'&&view!=='plugins'&&view!=='gvip')load()},30000)}
 
 /* atur bot: set paket langsung tanpa order */
 var BOTS=[],PL={free:'Gratis',pro:'Pro',vip:'VIP',vvip:'VVIP',premium:'Premium'},bq;
@@ -203,6 +205,44 @@ function renderBots(){
       '<button type="button" class="btn sm" data-set="'+esc(b.id)+'">Terapkan</button></div></article>';
   }).join('');
 }
+/* Grup VIP: pesanan !buyvip/!buyvvip (bayar manual via WA) + daftar grup VIP aktif */
+var GORD=[],GVIP=[];
+function loadGvip(){
+  return Promise.all([call('GET','/api/admin/group-orders?status=pending'),call('GET','/api/admin/group-vips')]).then(function(r){GORD=r[0].orders||[];GVIP=r[1].groups||[];renderGvip()})
+    .catch(function(err){if(err.status===401)show(false);else $('list').innerHTML='<div class="card empty">'+esc(err.message)+'</div>'});
+}
+function renderGvip(){
+  var h='<h2 style="font-size:15px;margin:4px 0 10px">Pesanan menunggu</h2>';
+  h+=GORD.length?GORD.map(function(o){
+    return '<article class="card ord"><div><div class="code">'+esc(o.code)+'</div><div class="meta">'+esc(fmt(o.created_at))+'</div></div>'+
+      '<div class="what"><b>'+esc(o.tier.toUpperCase())+' · '+rp(o.amount)+'</b><span>Grup: '+esc(o.group_name||o.group_jid)+' · Bot: '+esc(o.bot_name||o.bot_id)+'</span></div>'+
+      '<div class="act" style="grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap"><select class="inp gd" style="width:auto;margin:0;min-height:34px" aria-label="Durasi"><option value="30">30 hari</option><option value="90">90 hari</option><option value="365">365 hari</option></select>'+
+      '<button type="button" class="btn sm" data-go="approve" data-code="'+esc(o.code)+'">ACC</button><button type="button" class="btn danger sm" data-go="reject" data-code="'+esc(o.code)+'">Tolak</button></div></article>';
+  }).join(''):'<div class="card empty">Tidak ada pesanan menunggu.</div>';
+  h+='<h2 style="font-size:15px;margin:22px 0 10px">Grup VIP/VVIP aktif</h2>';
+  h+=GVIP.length?GVIP.map(function(g){
+    return '<article class="card ord"><div><div class="code">'+esc(g.name||g.group_jid)+'</div><div class="meta">Bot: '+esc(g.bot_name||g.bot_id)+'</div></div>'+
+      '<div class="what"><b>'+esc(String(g.tier).toUpperCase())+'</b><span>s/d '+esc(fmt(g.tier_until))+'</span></div>'+
+      '<div class="act" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn danger sm" data-gc="1" data-bot="'+esc(g.bot_id)+'" data-group="'+esc(g.group_jid)+'">Cabut</button></div></article>';
+  }).join(''):'<div class="card empty">Belum ada grup VIP.</div>';
+  $('list').innerHTML=h;
+}
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-go],button[data-gc]');if(!b)return;
+  var p;
+  if(b.dataset.go){
+    var card=b.closest('.ord'),days=+card.querySelector('.gd').value;
+    if(b.dataset.go==='approve'&&!confirm('Pastikan bukti bayar sudah diterima. ACC pesanan '+b.dataset.code+' ('+days+' hari)?'))return;
+    if(b.dataset.go==='reject'&&!confirm('Tolak pesanan '+b.dataset.code+'?'))return;
+    p=call('POST','/api/admin/group-orders/'+encodeURIComponent(b.dataset.code)+'/'+b.dataset.go,{days:days});
+  }else{
+    if(!confirm('Cabut VIP dari grup ini?'))return;
+    p=call('DELETE','/api/admin/group-vips?bot='+encodeURIComponent(b.dataset.bot)+'&group='+encodeURIComponent(b.dataset.group));
+  }
+  b.setAttribute('aria-busy','true');
+  p.then(function(){toast('Berhasil');return loadGvip()}).catch(function(err){if(err.status===401)show(false);else{toast(err.message,true);b.removeAttribute('aria-busy')}});
+});
+
 /* command / plugin: toggle maintenance */
 var PLUGS=[];
 function loadPlugins(){
@@ -250,7 +290,7 @@ function render(){
   }).join('');
 }
 $('tabs').addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;view=t.dataset.s;$('q').placeholder=view==='bots'?'Cari nama bot, nomor, id…':'Cari kode, email, nama bot…';[].forEach.call(document.querySelectorAll('.tab'),function(x){x.setAttribute('aria-pressed',x===t)});load()});
-$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else render()});
+$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else if(view!=='gvip')render()});
 $('refresh').addEventListener('click',function(){load().then(function(){toast('Dimuat ulang')})});
 
 /* konfirmasi ACC / tolak */

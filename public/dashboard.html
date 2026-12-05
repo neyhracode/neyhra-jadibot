@@ -456,7 +456,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
       <button type="button" class="switch-btn" data-plans="premium" aria-pressed="false">Premium (Pribadi)</button>
     </div>
     <div class="plans" id="plans"></div>
-    <p class="foot-note">VIP/VVIP dan Premium diproses lewat command bot WhatsApp. Jadibot Pro dibeli dari sini: buat pesanan, lalu bayar lewat chat WhatsApp admin.</p>
+    <p class="foot-note">VIP/VVIP Grup: ketik <b>!buyvip</b> atau <b>!buyvvip</b> di dalam grup yang mau didaftarkan (bayar manual lewat WhatsApp admin). Premium lewat command bot WhatsApp. Jadibot Pro dibeli dari sini: buat pesanan, lalu bayar lewat chat WhatsApp admin.</p>
     <div class="orders" id="orders" hidden></div>
   </section>
 
@@ -1236,7 +1236,7 @@ function renderItems(kind){
     '<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label></div>'+
     '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p>'+(g.enabled?'<p style="margin-top:12px"><button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button></p>':'')+'</div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih grup',value:g.id,
-    options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:x.enabled?'Aktif':'Nonaktif'}}),
+    options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:(x.enabled?'Aktif':'Nonaktif')+(x.tier?' · '+String(x.tier).toUpperCase():'')}}),
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
   renderPlugArea();
 }

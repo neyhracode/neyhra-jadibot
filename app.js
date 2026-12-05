@@ -634,6 +634,31 @@ app.post('/api/admin/bots/:id/plan', requireAdmin, async (req, res) => {
     }
 });
 
+// ── Admin: VIP/VVIP Grup (pesanan dari !buyvip / !buyvvip, bayar manual via WA) ──
+const botErr = (res, err) => res.status(err.statusCode || 502).json({ error: err.message });
+app.get('/api/admin/group-orders', requireAdmin, async (req, res) => {
+    try {
+        const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+        res.json(await bot.groupOrders(status));
+    } catch (err) { botErr(res, err); }
+});
+app.post('/api/admin/group-orders/:code/:action', requireAdmin, async (req, res) => {
+    const { code, action } = req.params;
+    if (!/^[A-Z0-9-]{4,20}$/.test(code) || !['approve', 'reject'].includes(action)) return res.status(400).json({ error: 'permintaan tidak valid' });
+    try {
+        const days = Math.floor(Number(req.body?.days) || 0);
+        const out = await bot.decideGroupOrder(code, action, { days: days > 0 ? Math.min(days, 3650) : undefined, note: String(req.body?.note || '').slice(0, 200) });
+        console.log('[admin]', req.admin.username, action, 'group order', code);
+        res.json(out);
+    } catch (err) { botErr(res, err); }
+});
+app.get('/api/admin/group-vips', requireAdmin, async (req, res) => {
+    try { res.json(await bot.groupVips()); } catch (err) { botErr(res, err); }
+});
+app.delete('/api/admin/group-vips', requireAdmin, async (req, res) => {
+    try { res.json(await bot.clearGroupVip(String(req.query.bot || ''), String(req.query.group || ''))); } catch (err) { botErr(res, err); }
+});
+
 // ── Admin: maintenance per command/plugin ──
 app.get('/api/admin/plugins', requireAdmin, async (req, res) => {
     try {
