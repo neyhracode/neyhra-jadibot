@@ -334,6 +334,12 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .cat-h{font-size:18px;margin:28px 0 12px}.cat-h:first-child{margin-top:0}
 .tg.pr{background:var(--ink);color:var(--on-ink)}
 .job{display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:8px;margin-bottom:8px}.job .icon-btn{height:46px;width:38px;font-size:20px}
+.mcard{border:1px solid var(--line);border-radius:var(--r-l);background:var(--glass);overflow:hidden;font:13px/1.5 var(--body);color:var(--ink)}
+.mcard img,.mcard-ph{display:block;width:100%;aspect-ratio:1/1;max-height:220px;object-fit:cover;background:var(--soft)}
+.mcard-ph{display:grid;place-items:center;color:var(--muted)}
+.mcard-b{padding:12px 14px}.mcard-b p{margin:0 0 8px}.mcard-s{color:var(--muted)}
+.mcard-f{padding:0 14px 12px;color:var(--muted);font-size:12px}
+.mcard-btn{display:flex;border-top:1px solid var(--line)}.mcard-btn span{flex:1;text-align:center;padding:10px;font-weight:600}.mcard-btn span+span{border-left:1px solid var(--line)}
 .mnu{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:var(--r-l);padding:16px}
 .cat-h small{font:400 13px var(--body);color:var(--muted);margin-left:10px}
 /* Toast */
@@ -1027,7 +1033,7 @@ var COMMANDS=[
  {key:'youtube',cat:'downloader',name:'YouTube',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video atau audio YouTube. Kualitas dan batas durasi bisa diatur.',cmds:[{n:'ytmp4',u:'Unduh sebagai video'},{n:'ytmp3',u:'Unduh sebagai audio'}],fields:[{k:'quality',t:'seg',l:'Kualitas video',o:[['360','360p'],['720','720p'],['1080','1080p']]},{k:'maxMin',t:'num',l:'Batas durasi (menit)',max:120}]},
  {key:'facebook',cat:'downloader',name:'Facebook',ic:'download',tags:['Media'],desc:'Unduh video Facebook dari link.',cmds:[{n:'fb',u:'Tempel link video Facebook'}]},
  {key:'tagall',cat:'grup',name:'Tag Semua',ic:'at',tags:['Admin'],desc:'Mention semua anggota grup sekaligus. Khusus admin grup.',cmds:[{n:'tagall',u:'Ketik di grup'}]},
- {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix'],cfg:1,desc:'Tampilkan daftar command per kategori. Bentuk tampilannya bisa diatur.',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
+ {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix'],cfg:1,desc:'Tampilkan daftar command per kategori. Pilih tampilan v1 (daftar) atau v2 (kartu bergambar).',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
 ];
 var ITEMS=PLUGINS.concat(COMMANDS);
 var VARS={prefix:'Prefix bot',user:'Nama anggota',groupName:'Nama grup',count:'Jumlah anggota',botName:'Nama bot'};
@@ -1039,7 +1045,7 @@ var DEFAULTS={
  tiktok:{noWm:true,audio:false},
  youtube:{quality:'720',maxMin:10},
  work:{currency:'koin',cooldown:60,jobs:[{name:'Kurir',pay:500},{name:'Petani',pay:300},{name:'Programmer',pay:1500}]},
- menu:{header:'Halo {user}! Ini menu {botName}.',footer:'Ketik {prefix}menu untuk membuka lagi.',style:'list',showDesc:true}
+ menu:{version:'v1',imageUrl:'',header:'Halo {user}! Ini menu {botName}.',footer:'Ketik {prefix}menu untuk membuka lagi.',style:'list',showDesc:true}
 };
 var MODE='home',CUR=null,APP=newApp(),gsN=0;
 var homeEls=[document.querySelector('header.top'),document.querySelector('main'),$('bar')];
@@ -1256,7 +1262,9 @@ function editBody(k,c,p){
   if(k==='work')return '<div><label class="lab" for="cCur">Nama mata uang</label><input class="inp" id="cCur" maxlength="12" value="'+esc(c.currency)+'"></div>'+
     '<div><label class="lab" for="cCd">Cooldown (menit)</label><input class="inp" id="cCd" type="number" min="0" max="1440" value="'+esc(c.cooldown)+'"></div>'+
     '<div><span class="lab">Daftar pekerjaan dan gaji</span><div id="jobs">'+c.jobs.map(jobRow).join('')+'</div><button type="button" class="btn alt sm" data-ap="jadd">+ Tambah pekerjaan</button><p class="hint">Maksimal 20 pekerjaan.</p></div>';
-  if(k==='menu')return '<div><label class="lab" for="cHead">Teks pembuka</label><textarea class="inp" id="cHead" maxlength="200">'+esc(c.header)+'</textarea>'+vbar(p.vars)+'</div>'+
+  if(k==='menu')return '<div><span class="lab" id="vLab">Versi menu</span><div class="seg" role="radiogroup" aria-labelledby="vLab"><label><input type="radio" name="cver" value="v1"'+(c.version!=='v2'?' checked':'')+'><span>V1 · Daftar</span></label><label><input type="radio" name="cver" value="v2"'+(c.version==='v2'?' checked':'')+'><span>V2 · Kartu gambar</span></label></div><p class="hint">Command tetap <strong>'+esc(PFX())+'menu</strong> untuk dua versi.</p></div>'+
+    '<div id="cImgWrap"'+(c.version==='v2'?'':' hidden')+'><label class="lab" for="cImg">URL gambar kartu (V2)</label><input class="inp" id="cImg" type="text" inputmode="url" maxlength="500" placeholder="https://contoh.com/menu.png" value="'+esc(c.imageUrl||'')+'"><p class="hint">Gambar diambil oleh bot dari URL ini, tidak diunggah ke web. Harus https, maks 5 MB. Kosongkan untuk memakai gambar bawaan bot.</p></div>'+
+    '<div><label class="lab" for="cHead">Teks pembuka</label><textarea class="inp" id="cHead" maxlength="200">'+esc(c.header)+'</textarea>'+vbar(p.vars)+'</div>'+
     '<div><label class="lab" for="cFoot">Teks penutup</label><input class="inp" id="cFoot" maxlength="120" value="'+esc(c.footer)+'"></div>'+
     '<div><span class="lab" id="stLab">Bentuk daftar</span><div class="seg" role="radiogroup" aria-labelledby="stLab"><label><input type="radio" name="cstyle" value="list"'+(c.style!=='box'?' checked':'')+'><span>Daftar</span></label><label><input type="radio" name="cstyle" value="box"'+(c.style==='box'?' checked':'')+'><span>Kotak</span></label></div></div>'+
     '<label class="sw"><input type="checkbox" role="switch" id="cDesc"'+(c.showDesc?' checked':'')+'><span class="sw-t"></span><span>Tampilkan keterangan command</span></label>';
@@ -1277,6 +1285,13 @@ function renderEditor(){
   if($('cCnt'))$('cCnt').textContent=c.message.length+'/300';drawPrev();
 }
 function fill(t,v){return String(t).replace(/\{(\w+)\}/g,function(m,k){var a=ALIAS[k]||k;return v[a]!=null?v[a]:m})}
+function okImgUrl(u){return /^https:\/\/[^\s\/@]+(\/\S*)?$/.test(u||'')&&u.length<=500}
+function menuCardV2(c,v){
+  var n=COMMANDS.reduce(function(a,it){return a+it.cmds.length},0),img=okImgUrl(c.imageUrl);
+  return '<div class="mcard">'+(img?'<img src="'+esc(c.imageUrl)+'" alt="" referrerpolicy="no-referrer">':'<div class="mcard-ph">Gambar bawaan bot</div>')+
+   '<div class="mcard-b"><p>&#9752;&#65039; Welcome to <b>'+esc(v.botName)+'</b></p><p>Prefix: <code>'+esc(v.prefix)+'</code> [ON]<br>Total Fitur: <b>'+n+'</b></p><p class="mcard-s">Ketuk tombol di bawah untuk membuka daftar menu.</p></div>'+
+   '<div class="mcard-f">Info Bot &middot; '+esc(v.botName)+'</div><div class="mcard-btn"><span>MENU</span><span>OWNER</span></div></div>';
+}
 function menuText(c,v){
   var o=[fill(c.header,v),''];
   CATS.forEach(function(k){
@@ -1344,7 +1359,7 @@ function drawPrev(){
   if(e.key==='sticker')h='<div class="stk"><span class="stk-i">S</span><div style="min-width:0"><b>'+esc(fill(c.pack,v)||'—')+'</b><small>'+esc(fill(c.author,v)||'—')+'</small></div></div>';
   else if(e.key==='work')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
-  else if(e.key==='menu')h='<div class="mnu">'+esc(menuText(c,v))+'</div>';
+  else if(e.key==='menu')h=c.version==='v2'?menuCardV2(c,v):'<div class="mnu">'+esc(menuText(c,v))+'</div>';
   else h=cardPrev(e.key,c,v);
   $('prev').innerHTML=h;
 }
@@ -1353,7 +1368,7 @@ function readEditor(){
   if(k==='sticker'){c.pack=$('cPack').value;c.author=$('cAuth').value}
   else if(k==='work'){c.currency=$('cCur').value;c.cooldown=Math.max(0,Math.floor(+$('cCd').value)||0);
     c.jobs=$$('#jobs .job').map(function(r){return{name:r.querySelector('.jn').value,pay:Math.max(0,Math.floor(+r.querySelector('.jp').value)||0)}})}
-  else if(k==='menu'){var st=$$('input[name=cstyle]').filter(function(x){return x.checked})[0];c.header=$('cHead').value;c.footer=$('cFoot').value;c.style=st?st.value:'list';c.showDesc=$('cDesc').checked}
+  else if(k==='menu'){var st=$$('input[name=cstyle]').filter(function(x){return x.checked})[0];var vr=$$('input[name=cver]').filter(function(x){return x.checked})[0];c.version=vr?vr.value:'v1';c.imageUrl=$('cImg').value.trim();$('cImgWrap').hidden=c.version!=='v2';c.header=$('cHead').value;c.footer=$('cFoot').value;c.style=st?st.value:'list';c.showDesc=$('cDesc').checked}
   else if(itemOf(k).fields){itemOf(k).fields.forEach(function(f){c[f.k]=readField(f)})}
   else{var r=$$('input[name=ctheme]').filter(function(x){return x.checked})[0];
     var sr=$$('input[name=cstyle2]').filter(function(x){return x.checked})[0],pv=$('pvName');
@@ -1450,7 +1465,7 @@ $('app').addEventListener('click',function(e){
   else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]);renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
   else if(a==='psave'){
     var c=A.edit.cfg,ek=A.edit.key,gk=CUR.id+'|'+g.id;
-    var k0=A.edit.key,bad=k0==='work'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
+    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='work'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
     if(bad){toast(bad);return}
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,ek,{config:c}).then(function(){
