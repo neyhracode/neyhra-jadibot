@@ -298,13 +298,19 @@ dialog .sub{font-size:14px;color:var(--muted);margin-bottom:18px}
 textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .cnt{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
 .row-act{display:flex;gap:10px;flex-wrap:wrap}
-.wcard{border-radius:var(--r-l);padding:28px 24px;text-align:center;border:1px solid rgba(128,128,128,.25)}
-.wcard.dark{background:#17171a;color:#c9c9ce}.wcard.dark h4{color:#fff}
-.wcard.light{background:#fff;color:#444}.wcard.light h4{color:#111}
-.wcard .pf{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font:700 28px var(--disp);background:#6b6b72;color:#fff}
-.wcard h4{font:700 20px var(--disp);margin-bottom:8px}
-.wcard p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.wcard small{display:block;margin-top:16px;font-size:11.5px;opacity:.6}
+.wcard{--a1:#34d399;--a2:#22d3ee;--tx:#f8fafc;--mu:#94a3b8;--ct:#052e2b;display:flex;gap:22px;align-items:center;border-radius:var(--r-l);padding:24px;border:1px solid rgba(128,128,128,.25);background:linear-gradient(135deg,#0b1220,#16213e);color:var(--tx);overflow:hidden}
+.wcard.goodbye{--a1:#fb7185;--a2:#f59e0b;--ct:#3b0a14;background:linear-gradient(135deg,#190d14,#2a1426)}
+.wcard.light{--tx:#0f172a;--mu:#475569;--ct:#fff;background:linear-gradient(135deg,#ecfdf5,#e0f2fe)}
+.wcard.light.goodbye{background:linear-gradient(135deg,#fff1f2,#fff7ed)}
+.wcard .wc-av{flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:700 36px var(--disp);color:var(--ct);background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 4px rgba(128,128,128,.12),0 0 0 7px var(--a1)}
+.wcard .wc-b{min-width:0;display:grid;gap:6px;justify-items:start}
+.wcard .wc-pill{font:700 11px var(--disp);letter-spacing:.18em;padding:5px 12px;border-radius:99px;color:var(--ct);background:linear-gradient(90deg,var(--a1),var(--a2))}
+.wcard h4{font:700 22px var(--disp);color:var(--tx);overflow-wrap:anywhere}
+.wcard .wc-name{font:700 16px var(--disp);background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
+.wcard .wc-gr{font-size:13px;color:var(--mu);overflow-wrap:anywhere}
+.wcard .wc-chip{font:700 12px var(--disp);padding:5px 12px;border-radius:99px;background:rgba(128,128,128,.2);color:var(--tx)}
+.wcap{margin-top:10px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+@media(max-width:480px){.wcard{flex-direction:column;text-align:center}.wcard .wc-b{justify-items:center}}
 .lb{display:grid;gap:8px;margin-top:14px}
 .lb-row{display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--glass)}
 .lb-rank{font:700 15px var(--disp);color:var(--muted);text-align:center;border-radius:6px;padding:2px 0}
@@ -1283,7 +1289,7 @@ function drawPrev(){
   else if(e.key==='work')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
   else if(e.key==='menu')h='<div class="mnu">'+esc(menuText(c,v))+'</div>';
-  else h='<div class="wcard '+(c.theme==='light'?'light':'dark')+'">'+(c.showPfp?'<div class="pf">B</div>':'')+'<h4>'+esc(fill(c.title,v))+'</h4><p>'+esc(fill(c.message,v))+'</p><small>NeyhraBot</small></div>';
+  else{var wg=e.key==='goodbye';h='<div class="wcard '+(c.theme==='light'?'light ':'dark ')+e.key+'"><div class="wc-av">B</div><div class="wc-b"><span class="wc-pill">'+(wg?'GOODBYE':'WELCOME')+'</span><h4>'+esc(fill(c.title,v))+'</h4><span class="wc-name">'+esc(v.user)+'</span><span class="wc-gr">di '+esc(v.groupName)+'</span><span class="wc-chip">'+(wg?'Sisa '+esc(v.count)+' anggota':'Anggota ke-'+esc(v.count))+'</span></div></div><p class="wcap">'+esc(fill(c.message,v))+'</p>'}
   $('prev').innerHTML=h;
 }
 function readEditor(){
