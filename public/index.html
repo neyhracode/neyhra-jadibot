@@ -4,6 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NeyhraBot — Kelola Bot WhatsApp</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="application-name" content="NeyhraBot">
+<meta name="apple-mobile-web-app-title" content="NeyhraBot">
+<meta name="theme-color" content="#E8E8EA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0C0E" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Hubungkan WhatsApp dalam 5 detik via pairing code atau scan QR. Pantau sesi real-time, server anti-putus, dan kelola bot dari satu dashboard.">
+<link rel="canonical" href="https://jadibot.neyhraplayground.my.id/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NeyhraBot">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="NeyhraBot — Kelola Bot WhatsApp">
+<meta property="og:description" content="Hubungkan WhatsApp dalam 5 detik via pairing code atau scan QR. Pantau sesi real-time, server anti-putus, dan kelola bot dari satu dashboard.">
+<meta property="og:url" content="https://jadibot.neyhraplayground.my.id/">
+<meta property="og:image" content="https://jadibot.neyhraplayground.my.id/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NeyhraBot — Kelola bot WhatsApp lebih cepat, stabil &amp; otomatis">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NeyhraBot — Kelola Bot WhatsApp">
+<meta name="twitter:description" content="Hubungkan WhatsApp dalam 5 detik via pairing code atau scan QR. Pantau sesi real-time, server anti-putus, dan kelola bot dari satu dashboard.">
+<meta name="twitter:image" content="https://jadibot.neyhraplayground.my.id/og-image.png">
+<meta name="twitter:image:alt" content="NeyhraBot — Kelola bot WhatsApp lebih cepat, stabil &amp; otomatis">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -25,7 +52,7 @@ h1,h2,h3,h4{font-family:var(--disp);color:var(--ink);line-height:1.12;letter-spa
 .navbar{position:sticky;top:0;z-index:100;background:var(--nav);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
 .navbar .container{display:flex;align-items:center;gap:24px;min-height:72px}
 .logo{display:flex;align-items:center;gap:9px;font:700 18px var(--disp);color:var(--ink)}
-.mark{width:22px;height:22px;background:var(--ink);border-radius:5px 5px 5px 1px}
+.mark{width:26px;height:26px;flex:none;display:block}.mark .m-bg{fill:var(--ink)}.mark .m-fg{fill:var(--on-ink)}.mark .m-ring{fill:none;stroke:var(--on-ink);stroke-width:46}
 nav{margin-left:auto;min-width:0}
 .nav-menu{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .nav-menu a{display:block;padding:7px 14px;border-radius:var(--r-s);font-size:13.5px;font-weight:500;color:var(--muted);white-space:nowrap}
@@ -275,7 +302,7 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
 
 <header class="navbar">
   <div class="container">
-    <a href="#" class="logo"><span class="mark"></span>NeyhraBot</a>
+    <a href="#" class="logo"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect class="m-bg" width="512" height="512" rx="112"/><path class="m-ring" d="M309.5 162.3A122 122 0 1 1 202.5 162.3"/><circle class="m-fg" cx="256" cy="148" r="26"/><path class="m-fg" d="M143 318 118 418 206 388Z"/><rect class="m-fg" x="199" y="240" width="34" height="64"/><rect class="m-fg" x="279" y="240" width="34" height="64"/></svg>NeyhraBot</a>
     <nav aria-label="Navigasi utama">
       <ul class="nav-menu">
         <li><a href="#fitur">Fitur</a></li>
@@ -990,7 +1017,7 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
 <footer class="footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <div class="logo"><span class="mark"></span>NeyhraBot Cloud</div>
+      <div class="logo"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect class="m-bg" width="512" height="512" rx="112"/><path class="m-ring" d="M309.5 162.3A122 122 0 1 1 202.5 162.3"/><circle class="m-fg" cx="256" cy="148" r="26"/><path class="m-fg" d="M143 318 118 418 206 388Z"/><rect class="m-fg" x="199" y="240" width="34" height="64"/><rect class="m-fg" x="279" y="240" width="34" height="64"/></svg>NeyhraBot Cloud</div>
       <p>Layanan cloud manajemen sesi dan pairing bot WhatsApp modern, cepat, dan aman untuk komunitas dan perorangan.</p>
       <div class="status"><i></i>Seluruh Server Beroperasi Normal</div>
     </div>

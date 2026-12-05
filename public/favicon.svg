@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>NeyhraBot</title>
+  <style>
+    .bg{fill:#111113}.fg{fill:#F2F2F4}.ring{fill:none;stroke:#F2F2F4;stroke-width:46}
+    @media (prefers-color-scheme:dark){.bg{fill:#F2F2F4}.fg{fill:#111113}.ring{stroke:#111113}}
+  </style>
+  <rect class="bg" width="512" height="512" rx="112"/>
+  <path class="ring" d="M309.5 162.3A122 122 0 1 1 202.5 162.3"/>
+  <circle class="fg" cx="256" cy="148" r="26"/>
+  <path class="fg" d="M143 318 118 418 206 388Z"/>
+  <rect class="fg" x="199" y="240" width="34" height="64"/>
+  <rect class="fg" x="279" y="240" width="34" height="64"/>
+</svg>

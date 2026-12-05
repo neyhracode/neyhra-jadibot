@@ -17,6 +17,8 @@ web/
 │   ├── bot-client.js   # klien ke bot: signed auth, timeout 8s, retry GET
 │   └── bot-crypto.js   # dekripsi link pairing/QR dari bot
 ├── public/             # index.html, login.html, dashboard.html, admin.html, 404.html
+│                       # + aset brand: favicon.svg/.ico, icon.svg, apple-touch-icon.png,
+│                       #   icon-192/512(.maskable).png, og-image.png (1200x630), site.webmanifest
 ├── scripts/            # hash-password.mjs, migrate-sqlite-to-mongo.mjs (opsional)
 ├── test/               # node --test (fake Mongo + bot palsu, tanpa jaringan)
 ├── .env.example
