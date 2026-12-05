@@ -368,7 +368,8 @@ app.post('/api/bots/:id/groups/refresh', forward(req => bot.refreshGroups(req.pa
 app.put('/api/bots/:id/groups', forward(req => bot.setAllGroups(req.params.id, { enabled: !!req.body?.enabled })));
 app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsBulk(req.params.id, req.params.gid, {
     enabled: !!req.body?.enabled,
-    keys: Array.isArray(req.body?.keys) ? req.body.keys.map(String).slice(0, 100) : []
+    keys: Array.isArray(req.body?.keys) ? req.body.keys.map(String).slice(0, 100) : [],
+    kind: ['plugins', 'commands'].includes(req.body?.kind) ? req.body.kind : undefined
 })));
 app.put('/api/bots/:id/groups/:gid', forward(req => bot.setGroup(req.params.id, req.params.gid, { enabled: !!req.body?.enabled })));
 app.get('/api/bots/:id/groups/:gid/plugins', forward(req => bot.groupPlugins(req.params.id, req.params.gid)));

@@ -611,8 +611,8 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups',{enabled:on});
     demoGroups(id).forEach(function(g){g.enabled=on});return later({ok:true});
   },
-  setPluginsBulk:function(id,gid,on,keys){
-    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins',{enabled:on,keys:keys});
+  setPluginsBulk:function(id,gid,on,keys,kind){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins',{enabled:on,keys:keys,kind:kind});
     var st=demo.plug[gid]=demo.plug[gid]||{};keys.forEach(function(k){st[k]=Object.assign({},st[k],{enabled:on})});return later({ok:true});
   },
   plugins:function(id,gid){
@@ -1365,7 +1365,7 @@ $('app').addEventListener('click',function(e){
     var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS:PLUGINS).map(function(x){return x.key});
     if(!confirm('Matikan semua '+lbl+' di grup \u201C'+g.name+'\u201D? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
     btn.setAttribute('aria-busy','true');
-    api.setPluginsBulk(CUR.id,g.id,false,keys).then(function(){
+    api.setPluginsBulk(CUR.id,g.id,false,keys,isCmd?'commands':'plugins').then(function(){
       var gk=CUR.id+'|'+g.id,m=A.plug[gk]=A.plug[gk]||{};
       keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false})});A.edit=null;
       toast('Semua '+lbl+' dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
