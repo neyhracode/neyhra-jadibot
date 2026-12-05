@@ -7,7 +7,8 @@
 //  - oauthStates pindah ke cookie HttpOnly bertanda tangan umur pendek
 //    (callback bisa jatuh ke instance lain; Map memori tidak reliabel).
 //  - rateBuckets pindah ke Mongo findOneAndUpdate $inc + TTL (lintas instance).
-//  - webhook idempotent lewat updateOne kondisional + index unik `id`.
+//  - pembayaran MANUAL via WhatsApp: order pending -> admin ACC di /admin
+//    (updateOne kondisional pending->approved, race-safe, aktivasi bisa diulang).
 //  - panggilan bot lewat lib/bot-client.js: timeout 8s, retry GET sekali,
 //    signature HMAC (kunci tidak pernah dikirim), link didekripsi di sini.
 //  - scheduler TIDAK ada di web; penjadwal masa aktif tetap di bot.
@@ -21,12 +22,15 @@ import express from 'express';
 
 import {
     getDb, ensureIndexes, getUserById, upsertUser,
-    getBot, insertBot, deleteBot,
-    insertInvoice, getInvoice, markInvoicePaid, markInvoiceFailed,
+    getBot, insertBot, deleteBot, listBotsAdmin, setBotPlan,
+    insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
+    approveOrder, rejectOrder, markOrderActivated,
     putOauthState, takeOauthState, rateLimitHit,
     PLAN_PRICE, newId
 } from './lib/store.js';
 import { createBotClient } from './lib/bot-client.js';
+import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink } from './lib/payment.js';
+import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin-auth.js';
 
 const env = k => process.env[k]?.trim();
 const digits = v => String(v || '').replace(/\D/g, '');
@@ -37,14 +41,16 @@ const INTERNAL_KEY = env('INTERNAL_KEY');
 const SESSION_SECRET = env('SESSION_SECRET');
 const GOOGLE_CLIENT_ID = env('GOOGLE_CLIENT_ID');
 const GOOGLE_CLIENT_SECRET = env('GOOGLE_CLIENT_SECRET');
-const TRIPAY_API_KEY = env('TRIPAY_API_KEY'); // kosong -> sandbox
-const TRIPAY_BASE = 'https://tripay.co.id/api';
+// Pembayaran manual via WhatsApp (tanpa payment gateway)
+const ADMIN_WA_NUMBER = (env('ADMIN_WA_NUMBER') || '').replace(/\D/g, '');
+const PAYMENT_INFO = env('PAYMENT_INFO') || ''; // opsional: "DANA 0812xxxx a.n. Nama"
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 const CRON_SECRET = env('CRON_SECRET');
 
-if (!SESSION_SECRET || !INTERNAL_KEY) {
-    throw new Error('Missing env: SESSION_SECRET / INTERNAL_KEY');
-}
-
+// Jangan throw saat import (di Vercel itu jadi FUNCTION_INVOCATION_FAILED tanpa petunjuk).
+// Env wajib yang kosong dijawab 500 yang menyebut NAMA variabelnya.
+const MISSING_ENV = ['SESSION_SECRET', 'INTERNAL_KEY', 'MONGODB_URI'].filter(k => !env(k));
+if (MISSING_ENV.length) console.error('[config] env wajib belum diisi:', MISSING_ENV.join(', '));
 // bot client tunggal per instance
 const bot = createBotClient({ baseUrl: BOT_INTERNAL_URL, internalKey: INTERNAL_KEY });
 
@@ -72,7 +78,7 @@ const unpackSigned = cookie => {
     if (!cookie) return null;
     const [payload, sig] = cookie.split('.');
     if (!payload || !sig) return null;
-    if (sign(payload) !== sig) return null;
+    if (!safeEqual(sign(payload), sig)) return null;
     try { return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); }
     catch { return null; }
 };
@@ -87,7 +93,10 @@ const parseCookies = req => {
     const out = {};
     for (const part of String(req.headers.cookie || '').split(';')) {
         const i = part.indexOf('=');
-        if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+        if (i <= 0) continue;
+        const raw = part.slice(i + 1).trim();
+        try { out[part.slice(0, i).trim()] = decodeURIComponent(raw); }
+        catch { /* cookie rusak: abaikan, jangan 500 */ }
     }
     return out;
 };
@@ -101,22 +110,21 @@ const cookie = (name, value, maxAgeMs, extra = '') =>
 // ── App ─────────────────────────────────────────────────
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+    if (!MISSING_ENV.length) return next();
+    res.status(500).type('text/plain').send(`Konfigurasi server belum lengkap. Isi environment variable di Vercel lalu redeploy: ${MISSING_ENV.join(', ')}`);
+});
 app.set('trust proxy', true); // di belakang Vercel proxy
 
-// webhook pembacaan raw (signature dari byte mentah) — sebelum json global
-app.use('/webhook/', express.raw({ type: '*/*', limit: '64kb' }));
-app.use(express.json({
-    limit: '64kb',
-    type: req => !req.path.startsWith('/webhook/')
-}));
+app.use(express.json({ limit: '64kb' }));
 
 // CSRF double-submit untuk POST/PUT/DELETE /api/*
 app.use((req, res, next) => {
-    if (['POST', 'PUT', 'DELETE'].includes(req.method) && req.path.startsWith('/api/') && !req.path.startsWith('/api/cron/')) {
+    if (['POST', 'PUT', 'DELETE'].includes(req.method) && req.path.startsWith('/api/') && !req.path.startsWith('/api/cron/') && req.path !== '/api/admin/login') {
         const cookies = parseCookies(req);
         const cookieToken = cookies[CSRF_COOKIE];
         const headerToken = req.headers['x-csrf-token'];
-        if (!cookieToken || cookieToken !== headerToken || headerToken.length < 16) {
+        if (!cookieToken || typeof headerToken !== 'string' || headerToken.length < 16 || !safeEqual(cookieToken, headerToken)) {
             return res.status(403).json({ error: 'CSRF token tidak valid, muat ulang halaman' });
         }
     }
@@ -160,7 +168,7 @@ const rateLimit = (name, limit, windowMs) => async (req, res, next) => {
 // Serverless: callback bisa dilayani instance lain -> state TIDAK boleh di
 // memori. Cookie HttpOnly umur 10 menit, berisi {state, verifier} bertanda
 // tangan HMAC; sekali pakai (cek + hapus di callback).
-app.get('/auth/google', (req, res) => {
+app.get('/auth/google', async (req, res) => {
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
         return res.redirect('/login?error=server_error');
     }
@@ -168,11 +176,11 @@ app.get('/auth/google', (req, res) => {
     const verifier = crypto.randomBytes(32).toString('base64url');
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
 
-    // duplikat state ke Mongo juga (utk pengguna tanpa cookie pihak ketiga
-    // diblokir) — cookie tetap jalan utk mayoritas kasus; Mongo jaga-jaga.
-    putOauthState(state, verifier).catch(() => {});
+    // cadangan di Mongo kalau cookie tidak sampai. WAJIB di-await: function
+    // serverless bisa dibekukan begitu response terkirim.
+    await putOauthState(state, verifier).catch(err => console.error('[oauth] simpan state gagal:', err?.message || err));
 
-    res.setHeader('Set-Cookie', cookie(OAUTH_STATE_COOKIE, packSigned({ state, verifier }), OAUTH_STATE_TTL_MS, ' HttpOnly;'));
+    res.setHeader('Set-Cookie', cookie(OAUTH_STATE_COOKIE, packSigned({ state, verifier, iat: Date.now() }), OAUTH_STATE_TTL_MS, ' HttpOnly;'));
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.searchParams.set('client_id', GOOGLE_CLIENT_ID);
     url.searchParams.set('redirect_uri', `${BASE_URL}/auth/google/callback`);
@@ -182,7 +190,7 @@ app.get('/auth/google', (req, res) => {
     url.searchParams.set('code_challenge', challenge);
     url.searchParams.set('code_challenge_method', 'S256');
     url.searchParams.set('prompt', 'select_account');
-    res.redirect(url);
+    res.redirect(url.toString());
 });
 
 app.get('/auth/google/callback', async (req, res) => {
@@ -190,19 +198,14 @@ app.get('/auth/google/callback', async (req, res) => {
     if (error === 'access_denied') return res.redirect('/login?error=access_denied');
     if (!code || !state) return res.redirect('/login?error=server_error');
 
+    // state sekali pakai: selalu dikonsumsi di Mongo; cookie dipakai kalau cocok
+    const stored = await takeOauthState(String(state)).catch(() => null);
     const stateCookie = unpackSigned(parseCookies(req)[OAUTH_STATE_COOKIE]);
-    let verifier = null;
-    if (stateCookie && stateCookie.state === String(state) && Date.now() - (stateCookie.iat || 0) < OAUTH_STATE_TTL_MS + 60_000) {
-        verifier = stateCookie.verifier;
-    } else {
-        // fallback: state di Mongo (kalau cookie tidak sampai)
-        try {
-            const doc = await takeOauthState(String(state));
-            if (doc) verifier = doc.verifier;
-        } catch { /* abaikan */ }
-    }
+    const cookieOk = stateCookie
+        && safeEqual(String(stateCookie.state), String(state))
+        && Date.now() - (stateCookie.iat || 0) < OAUTH_STATE_TTL_MS + 60_000;
+    const verifier = cookieOk ? stateCookie.verifier : stored?.verifier;
     if (!verifier) return res.redirect('/login?error=invalid_state');
-    if (stateCookie && stateCookie.state !== String(state)) return res.redirect('/login?error=invalid_state');
 
     try {
         const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -297,12 +300,19 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
         });
         // simpan kepemilikan di Mongo (source of truth ownership; tanpa status)
         const b = out.bot;
-        await insertBot({
-            id: b.id, ownerUserId: req.user.id, name,
-            number: b.number || number || null,
-            prefixes: JSON.stringify(prefixes),
-            ownerNumber: owner || null, plan: 'free'
-        });
+        try {
+            await insertBot({
+                id: b.id, ownerUserId: req.user.id, name,
+                number: b.number || number || null,
+                prefixes: JSON.stringify(prefixes),
+                ownerNumber: owner || null, plan: 'free'
+            });
+        } catch (dbErr) {
+            // jangan tinggalkan sesi yatim di bot service tanpa pemilik
+            console.error('[bots] simpan kepemilikan gagal:', dbErr?.message || dbErr);
+            await bot.deleteBot(b.id).catch(() => {});
+            return res.status(500).json({ error: 'gagal menyimpan bot, coba lagi' });
+        }
         res.json(out);
     } catch (err) {
         res.status(err.statusCode || 502).json({ error: err.message });
@@ -355,117 +365,267 @@ const forward = fn => async (req, res) => {
 
 app.get('/api/bots/:id/groups', forward(req => bot.groups(req.params.id)));
 app.post('/api/bots/:id/groups/refresh', forward(req => bot.refreshGroups(req.params.id)));
+app.put('/api/bots/:id/groups', forward(req => bot.setAllGroups(req.params.id, { enabled: !!req.body?.enabled })));
+app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsBulk(req.params.id, req.params.gid, {
+    enabled: !!req.body?.enabled,
+    keys: Array.isArray(req.body?.keys) ? req.body.keys.map(String).slice(0, 100) : [],
+    kind: ['plugins', 'commands'].includes(req.body?.kind) ? req.body.kind : undefined
+})));
 app.put('/api/bots/:id/groups/:gid', forward(req => bot.setGroup(req.params.id, req.params.gid, { enabled: !!req.body?.enabled })));
 app.get('/api/bots/:id/groups/:gid/plugins', forward(req => bot.groupPlugins(req.params.id, req.params.gid)));
 app.put('/api/bots/:id/groups/:gid/plugins/:key', forward(req => bot.setGroupPlugin(req.params.id, req.params.gid, req.params.key, req.body)));
 app.get('/api/bots/:id/leaderboard', forward(req => bot.leaderboard(req.params.id, req.query.group)));
 
-// ── API: checkout QRIS (kontrak dashboard.html tetap) ────
-app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, res) => {
-    if (!req.user) return res.status(401).json({ error: 'belum login' });
-    const botId = String(req.body?.bot_id || '');
-    const local = await getBot(botId);
-    if (!local || local.owner_user_id !== req.user.id) {
-        return res.status(404).json({ error: 'bot tidak ditemukan' });
-    }
-    const price = PLAN_PRICE.pro;
-    const invoiceId = newId('inv');
+// ── API: order manual (bayar lewat chat WhatsApp ke admin) ──
+// Dashboard memanggil path lama /api/pro/checkout; kini membuat ORDER (pending)
+// + link wa.me berisi pesan berformat. Paket baru aktif setelah admin ACC.
+const ORDER_PLAN = 'pro';
+const MAX_PENDING_PER_USER = 5;
 
-    let qrImage = null;
-    let paymentUrl = null;
-
-    if (TRIPAY_API_KEY) {
-        try {
-            const payload = {
-                method: 'QR2',
-                merchant_ref: invoiceId,
-                amount: price.amount,
-                customer_name: req.user.name || 'NeyhraBot user',
-                customer_email: req.user.email,
-                order_items: [{ name: 'Jadibot Pro 30 hari', price: price.amount, quantity: 1 }],
-                callback_url: `${BASE_URL}/webhook/payment`,
-                return_url: `${BASE_URL}/dashboard`
-            };
-            const sign2 = crypto.createHmac('sha256', TRIPAY_API_KEY)
-                .update(payload.merchant_ref + String(payload.amount))
-                .digest('hex');
-            const r = await fetch(`${TRIPAY_BASE}/transaction/create`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${TRIPAY_API_KEY}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...payload, signature: sign2 })
-            });
-            const j = await r.json();
-            if (!r.ok || j.success === false) throw new Error(j.message || 'Tripay gagal membuat tagihan');
-            qrImage = j.data?.qr_url || null;
-            paymentUrl = j.data?.checkout_url || null;
-        } catch (err) {
-            console.error('[checkout] tripay gagal:', err?.message || err);
-            return res.status(502).json({ error: 'payment gateway gagal membuat tagihan, coba lagi' });
-        }
-    } // tanpa TRIPAY_API_KEY -> mode sandbox (dipertahankan sesuai aturan main)
-
-    await insertInvoice({ id: invoiceId, userId: req.user.id, botId, plan: 'pro', amount: price.amount, qrImage, paymentUrl });
-    res.json({
-        amount: price.amount,
-        invoice_id: invoiceId,
-        ...(qrImage ? { qr_image: qrImage } : {}),
-        ...(paymentUrl ? { payment_url: paymentUrl } : {}),
-        ...(TRIPAY_API_KEY ? {} : { sandbox: true })
-    });
+const publicOrder = o => ({
+    id: o.id, code: o.code, plan: o.plan, amount: o.amount, status: o.status,
+    bot_id: o.bot_id, bot_name: o.bot_name, created_at: o.created_at,
+    decided_at: o.decided_at, note: o.status === 'rejected' ? o.note : null,
+    wa_url: o.status === 'pending' && ADMIN_WA_NUMBER ? waUrlFor(o) : null
 });
 
-// ── Webhook pembayaran (idempotent lintas instance) ──────
-const webhookSecret = () => env('WEBHOOK_SECRET') || SESSION_SECRET;
+const waUrlFor = o => buildWaLink(ADMIN_WA_NUMBER, buildOrderMessage({
+    code: o.code, plan: o.plan, amount: o.amount,
+    botName: o.bot_name, botNumber: o.bot_number, email: o.user_email
+}));
 
-app.post('/webhook/payment', async (req, res) => {
-    let body;
+app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    if (!ADMIN_WA_NUMBER) return res.status(503).json({ error: 'pembelian belum tersedia (nomor admin belum diatur)' });
     try {
-        const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || '{}');
-        body = JSON.parse(raw.toString('utf8') || '{}');
-    } catch {
-        return res.status(400).json({ error: 'body bukan JSON' });
-    }
-
-    const invoiceId = body.merchant_ref || body.invoice_id;
-    const status = body.status;
-    if (!invoiceId) return res.status(400).json({ error: 'merchant_ref kosong' });
-
-    const inv = await getInvoice(invoiceId);
-    if (!inv) return res.status(404).json({ error: 'invoice tidak ditemukan' });
-
-    if (TRIPAY_API_KEY) {
-        const expected = crypto.createHmac('sha256', TRIPAY_API_KEY)
-            .update(String(invoiceId) + String(inv.amount) + String(status))
-            .digest('hex');
-        const given = req.headers['x-callback-signature'];
-        if (given !== expected) return res.status(401).json({ error: 'signature tidak valid' });
-    } else {
-        const expected = crypto.createHmac('sha256', webhookSecret()).update(String(invoiceId)).digest('hex');
-        const given = req.headers['x-sandbox-signature'];
-        if (given !== expected) return res.status(401).json({ error: 'signature sandbox tidak valid' });
-    }
-
-    if (inv.status === 'paid') return res.json({ ok: true, idempotent: true });
-
-    if (status === 'PAID') {
-        // race-safe: hanya satu instance yang berhasil pending->paid
-        const won = await markInvoicePaid(invoiceId, new Date().toISOString());
-        if (won) {
-            const price = PLAN_PRICE[inv.plan] || PLAN_PRICE.pro;
-            const expiresAt = new Date(Date.now() + price.days * 864e5).toISOString();
-            try {
-                await bot.setPlan(inv.bot_id, { plan: inv.plan, expires_at: expiresAt });
-                await bot.restartBot(inv.bot_id);
-            } catch (err) {
-                console.error('[webhook] gagal set plan/restart di bot service:', err?.message || err);
-            }
-        } else {
-            return res.json({ ok: true, idempotent: true });
+        const botId = String(req.body?.bot_id || '');
+        const local = await getBot(botId);
+        if (!local || local.owner_user_id !== req.user.id) {
+            return res.status(404).json({ error: 'bot tidak ditemukan' });
         }
-    } else if (status === 'EXPIRED' || status === 'FAILED') {
-        await markInvoiceFailed(invoiceId);
+        const price = PLAN_PRICE[ORDER_PLAN];
+
+        // satu order pending per bot+paket: klik berulang memakai order yang sama
+        let order = await findPendingOrder({ userId: req.user.id, botId, plan: ORDER_PLAN });
+        let existing = true;
+        if (!order) {
+            existing = false;
+            if (await countPendingOrders(req.user.id) >= MAX_PENDING_PER_USER) {
+                return res.status(429).json({ error: 'terlalu banyak pesanan menunggu, selesaikan atau tunggu admin memprosesnya' });
+            }
+            for (let attempt = 0; attempt < 3 && !order; attempt++) {
+                try {
+                    order = await insertOrder({
+                        id: newId('ord'), code: makeOrderCode(),
+                        userId: req.user.id, userEmail: req.user.email, userName: req.user.name,
+                        botId, botName: local.name, botNumber: local.number,
+                        plan: ORDER_PLAN, amount: price.amount
+                    });
+                } catch (err) {
+                    if (err?.code !== 11000 || attempt === 2) throw err; // kode bentrok: coba kode baru
+                }
+            }
+        }
+        res.json({
+            ...publicOrder(order),
+            existing,
+            admin_number: ADMIN_WA_NUMBER,
+            payment_info: PAYMENT_INFO || null
+        });
+    } catch (err) {
+        console.error('[checkout] gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal membuat pesanan, coba lagi' });
     }
-    res.json({ ok: true });
+});
+
+app.get('/api/orders', async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    try {
+        const orders = await listOrders({ userId: req.user.id, limit: 20 });
+        res.json({ orders: orders.map(publicOrder), admin_number: ADMIN_WA_NUMBER || null, payment_info: PAYMENT_INFO || null });
+    } catch (err) {
+        console.error('[orders] gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal memuat pesanan' });
+    }
+});
+
+// ── Admin: login dari ENV + antrean order ─────────────────
+// Sesi admin = cookie bertanda tangan TERPISAH dari sesi user (role: admin).
+// Mengganti username/password di env otomatis menggugurkan semua sesi admin.
+const ADMIN_COOKIE = 'neyhra_admin';
+const ADMIN_TTL_MS = 8 * 3600_000;
+
+const adminSession = req => {
+    const cfg = adminConfig();
+    if (!cfg) return null;
+    const d = unpackSigned(parseCookies(req)[ADMIN_COOKIE]);
+    if (!d || d.role !== 'admin' || !(d.exp > Date.now())) return null;
+    if (!safeEqual(String(d.fp || ''), credentialFingerprint(cfg))) return null;
+    return { username: cfg.username };
+};
+
+const requireAdmin = (req, res, next) => {
+    const a = adminSession(req);
+    if (!a) return res.status(401).json({ error: 'belum login sebagai admin' });
+    req.admin = a;
+    next();
+};
+
+app.post('/api/admin/login', rateLimit('admin-login', 8, 15 * 60_000), (req, res) => {
+    const cfg = adminConfig();
+    if (!cfg) return res.status(503).json({ error: 'admin belum dikonfigurasi (ADMIN_USERNAME / ADMIN_PASSWORD_HASH)' });
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200) {
+        return res.status(400).json({ error: 'username dan password wajib diisi' });
+    }
+    if (!checkAdminLogin(cfg, username, password)) {
+        return res.status(401).json({ error: 'username atau password salah' });
+    }
+    const csrf = crypto.randomBytes(24).toString('hex');
+    res.setHeader('Set-Cookie', [
+        cookie(ADMIN_COOKIE, packSigned({ role: 'admin', fp: credentialFingerprint(cfg), exp: Date.now() + ADMIN_TTL_MS }), ADMIN_TTL_MS, ' HttpOnly;'),
+        cookie(CSRF_COOKIE, csrf, ADMIN_TTL_MS)
+    ]);
+    res.json({ ok: true, username: cfg.username });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+    res.setHeader('Set-Cookie', `${ADMIN_COOKIE}=; Path=/; HttpOnly;${cookieSecure} SameSite=Lax; Max-Age=0`);
+    res.status(204).end();
+});
+
+app.get('/api/admin/me', requireAdmin, (req, res) => res.json({ username: req.admin.username }));
+
+app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+    const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : undefined;
+    try {
+        const [orders, counts] = await Promise.all([listOrders({ status, limit: 200 }), orderCounts()]);
+        res.json({ orders, counts });
+    } catch (err) {
+        console.error('[admin] list gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal memuat pesanan' });
+    }
+});
+
+// Pasang paket di bot service. expires_at sudah dihitung & disimpan di order saat
+// ACC, jadi mengulang aktivasi (bot sempat mati) tidak menggeser tanggal kedaluwarsa.
+async function activateOrder(order) {
+    try {
+        await bot.setPlan(order.bot_id, { plan: order.plan, expires_at: order.expires_at });
+    } catch (err) {
+        if (err.statusCode !== 404) throw err; // bot sudah dihapus user: tidak ada yang diaktifkan
+        console.warn('[admin] bot', order.bot_id, 'sudah tidak ada, order ditutup');
+    }
+    await bot.restartBot(order.bot_id).catch(err => console.warn('[admin] restart bot gagal:', err?.message || err));
+    await markOrderActivated(order.id);
+}
+
+// Dasar perpanjangan: kalau bot masih punya paket yang sama & belum habis, sambung dari sana.
+async function computeExpiry(order) {
+    const days = PLAN_PRICE[order.plan]?.days ?? 30;
+    let base = Date.now();
+    try {
+        const b = await bot.getBot(order.bot_id);
+        const until = Date.parse(b?.expires_at);
+        if (b?.plan === order.plan && until > base) base = until;
+    } catch (err) {
+        if (err.statusCode !== 404) throw err; // bot tak terjangkau: jangan ACC dulu
+    }
+    return new Date(base + days * 864e5).toISOString();
+}
+
+app.post('/api/admin/orders/:id/approve', requireAdmin, async (req, res) => {
+    try {
+        const order = await getOrder(req.params.id);
+        if (!order) return res.status(404).json({ error: 'order tidak ditemukan' });
+        if (order.status === 'rejected') return res.status(409).json({ error: 'order sudah ditolak' });
+
+        if (order.status === 'pending') {
+            let expiresAt;
+            try {
+                expiresAt = await computeExpiry(order);
+            } catch (err) {
+                return res.status(err.statusCode || 502).json({ error: `bot tidak terjangkau, order belum di-ACC: ${err.message}` });
+            }
+            await approveOrder(order.id, { by: req.admin.username, expiresAt });
+        }
+        const cur = await getOrder(order.id);
+        if (cur.status !== 'approved') return res.status(409).json({ error: `order berstatus ${cur.status}` });
+        if (cur.activated_at) return res.json({ ok: true, idempotent: true, order: cur });
+
+        try {
+            await activateOrder(cur);
+        } catch (err) {
+            console.error('[admin] aktivasi tertunda:', err?.message || err);
+            return res.status(502).json({ error: 'order sudah di-ACC tetapi bot tidak terjangkau. Klik ACC lagi untuk mencoba ulang.' });
+        }
+        res.json({ ok: true, order: await getOrder(order.id) });
+    } catch (err) {
+        console.error('[admin] approve error:', err?.message || err);
+        res.status(500).json({ error: 'server error' });
+    }
+});
+
+app.post('/api/admin/orders/:id/reject', requireAdmin, async (req, res) => {
+    try {
+        const order = await getOrder(req.params.id);
+        if (!order) return res.status(404).json({ error: 'order tidak ditemukan' });
+        if (order.status !== 'pending') return res.status(409).json({ error: `order sudah ${order.status}` });
+        const note = String(req.body?.note || '').trim().slice(0, 200) || null;
+        await rejectOrder(order.id, { by: req.admin.username, note });
+        res.json({ ok: true, order: await getOrder(order.id) });
+    } catch (err) {
+        console.error('[admin] reject error:', err?.message || err);
+        res.status(500).json({ error: 'server error' });
+    }
+});
+
+// ── Admin: atur paket bot langsung (tanpa order/pembayaran) ──
+const ADMIN_PLANS = ['free', 'pro', 'vip', 'vvip', 'premium'];
+
+app.get('/api/admin/bots', requireAdmin, async (req, res) => {
+    try {
+        const rows = await listBotsAdmin({ q: String(req.query.q || '').slice(0, 100), limit: 30 });
+        const live = await Promise.allSettled(rows.map(b => bot.getBot(b.id)));
+        res.json({
+            bots: rows.map((b, i) => {
+                const l = live[i].status === 'fulfilled' ? live[i].value?.bot || live[i].value : null;
+                return {
+                    id: b.id, name: b.name, number: b.number ?? null, owner_number: b.owner_number ?? null,
+                    plan: l?.plan || b.plan || 'free', expires_at: l?.expires_at ?? null,
+                    status: l?.status || null, reachable: live[i].status === 'fulfilled'
+                };
+            })
+        });
+    } catch (err) {
+        console.error('[admin] bots gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal memuat bot' });
+    }
+});
+
+// body: { plan, days } — days 1..3650, 0/kosong = tanpa batas waktu. plan 'free' menghapus masa aktif.
+app.post('/api/admin/bots/:id/plan', requireAdmin, async (req, res) => {
+    const plan = String(req.body?.plan || '');
+    if (!ADMIN_PLANS.includes(plan)) return res.status(400).json({ error: 'paket tidak valid' });
+    const days = Math.floor(Number(req.body?.days) || 0);
+    if (days < 0 || days > 3650) return res.status(400).json({ error: 'days harus 0..3650 (0 = tanpa batas)' });
+    try {
+        const known = await getBot(req.params.id);
+        if (!known) return res.status(404).json({ error: 'bot tidak ditemukan' });
+        const expires_at = plan === 'free' || !days ? null : new Date(Date.now() + days * 864e5).toISOString();
+        try {
+            await bot.setPlan(req.params.id, { plan, expires_at });
+        } catch (err) {
+            return res.status(err.statusCode || 502).json({ error: `bot tidak terjangkau: ${err.message}` });
+        }
+        await setBotPlan(req.params.id, plan);
+        await bot.restartBot(req.params.id).catch(err => console.warn('[admin] restart bot gagal:', err?.message || err));
+        console.log('[admin]', req.admin.username, 'set paket', plan, 'bot', req.params.id, 'exp', expires_at);
+        res.json({ ok: true, plan, expires_at });
+    } catch (err) {
+        console.error('[admin] set plan error:', err?.message || err);
+        res.status(500).json({ error: 'server error' });
+    }
 });
 
 // ── Cron Vercel (terlindungi secret) ──────────────────────
@@ -474,7 +634,7 @@ app.post('/webhook/payment', async (req, res) => {
 app.post('/api/cron/sync', async (req, res) => {
     if (!CRON_SECRET) return res.status(404).json({ error: 'cron tidak dikonfigurasi' });
     const auth = req.headers.authorization || '';
-    if (auth !== `Bearer ${CRON_SECRET}`) return res.status(401).json({ error: 'unauthorized' });
+    if (!safeEqual(auth, `Bearer ${CRON_SECRET}`)) return res.status(401).json({ error: 'unauthorized' });
     try {
         const { bots } = await bot.listBots();
         res.json({ ok: true, bots: bots?.length ?? 0 });
@@ -490,10 +650,11 @@ const PUBLIC = path.resolve(import.meta.dirname, 'public');
 app.get('/', (req, res) => res.sendFile(path.join(PUBLIC, 'index.html')));
 app.get('/login', (req, res) => res.sendFile(path.join(PUBLIC, 'login.html')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(PUBLIC, 'dashboard.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
 
 app.use((req, res, next) => {
-    res.setHeader('Content-Security-Policy',
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'");
+    res.setHeader('Content-Security-Policy', CSP);
+    res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
@@ -505,6 +666,15 @@ app.use((req, res) => {
         return res.status(404).json({ error: 'endpoint tidak ditemukan' });
     }
     res.status(404).sendFile(path.join(PUBLIC, '404.html'));
+});
+
+// Penangkap error terakhir: catat penyebab asli ke Runtime Logs Vercel
+// (tanpa ini Express hanya menampilkan "Internal Server Error" tanpa petunjuk).
+app.use((err, req, res, next) => {
+    console.error('[unhandled]', req.method, req.path, err?.stack || err);
+    if (res.headersSent) return next(err);
+    if (req.path.startsWith('/auth/')) return res.redirect('/login?error=server_error');
+    res.status(500).json({ error: 'internal server error' });
 });
 
 export default app;
