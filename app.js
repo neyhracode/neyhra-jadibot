@@ -22,7 +22,7 @@ import express from 'express';
 
 import {
     getDb, ensureIndexes, getUserById, upsertUser,
-    getBot, insertBot, deleteBot,
+    getBot, insertBot, deleteBot, listBotsAdmin, setBotPlan,
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
     approveOrder, rejectOrder, markOrderActivated,
     putOauthState, takeOauthState, rateLimitHit,
@@ -576,6 +576,54 @@ app.post('/api/admin/orders/:id/reject', requireAdmin, async (req, res) => {
         res.json({ ok: true, order: await getOrder(order.id) });
     } catch (err) {
         console.error('[admin] reject error:', err?.message || err);
+        res.status(500).json({ error: 'server error' });
+    }
+});
+
+// ── Admin: atur paket bot langsung (tanpa order/pembayaran) ──
+const ADMIN_PLANS = ['free', 'pro', 'vip', 'vvip', 'premium'];
+
+app.get('/api/admin/bots', requireAdmin, async (req, res) => {
+    try {
+        const rows = await listBotsAdmin({ q: String(req.query.q || '').slice(0, 100), limit: 30 });
+        const live = await Promise.allSettled(rows.map(b => bot.getBot(b.id)));
+        res.json({
+            bots: rows.map((b, i) => {
+                const l = live[i].status === 'fulfilled' ? live[i].value?.bot || live[i].value : null;
+                return {
+                    id: b.id, name: b.name, number: b.number ?? null, owner_number: b.owner_number ?? null,
+                    plan: l?.plan || b.plan || 'free', expires_at: l?.expires_at ?? null,
+                    status: l?.status || null, reachable: live[i].status === 'fulfilled'
+                };
+            })
+        });
+    } catch (err) {
+        console.error('[admin] bots gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal memuat bot' });
+    }
+});
+
+// body: { plan, days } — days 1..3650, 0/kosong = tanpa batas waktu. plan 'free' menghapus masa aktif.
+app.post('/api/admin/bots/:id/plan', requireAdmin, async (req, res) => {
+    const plan = String(req.body?.plan || '');
+    if (!ADMIN_PLANS.includes(plan)) return res.status(400).json({ error: 'paket tidak valid' });
+    const days = Math.floor(Number(req.body?.days) || 0);
+    if (days < 0 || days > 3650) return res.status(400).json({ error: 'days harus 0..3650 (0 = tanpa batas)' });
+    try {
+        const known = await getBot(req.params.id);
+        if (!known) return res.status(404).json({ error: 'bot tidak ditemukan' });
+        const expires_at = plan === 'free' || !days ? null : new Date(Date.now() + days * 864e5).toISOString();
+        try {
+            await bot.setPlan(req.params.id, { plan, expires_at });
+        } catch (err) {
+            return res.status(err.statusCode || 502).json({ error: `bot tidak terjangkau: ${err.message}` });
+        }
+        await setBotPlan(req.params.id, plan);
+        await bot.restartBot(req.params.id).catch(err => console.warn('[admin] restart bot gagal:', err?.message || err));
+        console.log('[admin]', req.admin.username, 'set paket', plan, 'bot', req.params.id, 'exp', expires_at);
+        res.json({ ok: true, plan, expires_at });
+    } catch (err) {
+        console.error('[admin] set plan error:', err?.message || err);
         res.status(500).json({ error: 'server error' });
     }
 });

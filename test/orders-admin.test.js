@@ -264,3 +264,47 @@ test('checkout: nomor admin dari env dipakai di link (spasi, + dibuang)', async 
     const r = await req('POST', '/api/pro/checkout', { cookie: userCookie('u2'), body: { bot_id: 'b3' } });
     assert.ok(r.json.wa_url.includes('wa.me/6281234567890'));
 });
+
+// ── admin: atur paket bot langsung (tanpa order) ──
+test('admin bots: butuh admin; daftar bisa dicari; paket live dari bot service', async () => {
+    assert.equal((await req('GET', '/api/admin/bots')).status, 401);
+    const all = await req('GET', '/api/admin/bots', { cookie: adminCookie });
+    assert.equal(all.status, 200);
+    assert.ok(all.json.bots.length >= 3);
+    const q = await req('GET', '/api/admin/bots?q=sari', { cookie: adminCookie });
+    assert.deepEqual(q.json.bots.map(b => b.id), ['b3']);
+});
+
+test('admin set paket: vip 30 hari tanpa order; tanpa batas; free; validasi', async () => {
+    const path = '/api/admin/bots/b2/plan';
+    assert.equal((await req('POST', path, { body: { plan: 'vip', days: 30 }, cookie: adminCookie, csrf: false })).status, 403);
+    assert.equal((await req('POST', path, { body: { plan: 'dewa' }, cookie: adminCookie })).status, 400);
+    assert.equal((await req('POST', path, { body: { plan: 'vip', days: 99999 }, cookie: adminCookie })).status, 400);
+    assert.equal((await req('POST', '/api/admin/bots/nope/plan', { body: { plan: 'vip' }, cookie: adminCookie })).status, 404);
+
+    calls.length = 0;
+    const r = await req('POST', path, { body: { plan: 'vip', days: 30 }, cookie: adminCookie });
+    assert.equal(r.status, 200);
+    assert.equal(bots.get('b2').plan, 'vip');
+    const days = (Date.parse(bots.get('b2').expires_at) - Date.now()) / 864e5;
+    assert.ok(days > 29.9 && days <= 30.01);
+    assert.ok(calls.some(c => c.path.endsWith('/restart')));
+    assert.equal((await store.getBot('b2')).plan, 'vip');
+    assert.equal((await req('GET', '/api/admin/orders', { cookie: adminCookie })).json.counts.pending >= 0, true);
+
+    await req('POST', path, { body: { plan: 'vvip', days: 0 }, cookie: adminCookie });
+    assert.equal(bots.get('b2').plan, 'vvip');
+    assert.equal(bots.get('b2').expires_at, null);
+
+    await req('POST', path, { body: { plan: 'free', days: 30 }, cookie: adminCookie });
+    assert.equal(bots.get('b2').plan, 'free');
+    assert.equal(bots.get('b2').expires_at, null);
+});
+
+test('admin set paket: bot mati -> 502 dan mirror tidak berubah', async () => {
+    failPlan = true;
+    const r = await req('POST', '/api/admin/bots/b3/plan', { body: { plan: 'vip', days: 30 }, cookie: adminCookie });
+    failPlan = false;
+    assert.equal(r.status, 502);
+    assert.notEqual((await store.getBot('b3')).plan, 'vip');
+});
