@@ -1222,11 +1222,12 @@ function renderItems(kind){
   renderPlugArea();
 }
 function plugCard(p,s,locked){
+  var mt=!!s.maintenance;if(mt)s={enabled:false};
   return '<article class="card plug'+(locked?' locked':'')+'" data-k="'+p.key+'"><div class="plug-top"><span class="plug-ic">'+ic(p.ic)+'</span>'+
     '<div style="min-width:0;flex:1"><h3>'+esc(p.name)+'</h3><div class="tags">'+(p.cmds?['Command']:['Otomatis']).concat(p.premium?['Premium']:[],p.tags).map(function(t){return '<span class="tg'+(t==='Premium'?' pr':'')+'">'+esc(t)+'</span>'}).join('')+'</div></div>'+
-    '<span class="pill"><i class="dot'+(s.enabled?' ok':'')+'"></i>'+(s.enabled?'Aktif':'Nonaktif')+'</span></div>'+
-    '<p>'+esc(p.desc)+'</p>'+(p.cmds?'<div class="cmds">'+p.cmds.map(function(c){return '<div><span class="cmd" data-copy="'+esc(PFX()+c.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+c.n)+'</span> <small>'+esc(c.u)+'</small></div>'}).join('')+'</div>':'')+'<div class="plug-foot"><button type="button" class="btn sm'+(s.enabled?' alt':'')+'" data-ap="ptoggle"'+(locked?' disabled':'')+'>'+(s.enabled?'Nonaktifkan':'Aktifkan')+'</button>'+
-    (p.cfg?'<button type="button" class="btn alt sm" data-ap="pcfg"'+(locked?' disabled':'')+'>Pengaturan</button>':'')+'</div></article>';
+    '<span class="pill"><i class="dot'+(s.enabled?' ok':'')+'"></i>'+(mt?'Maintenance':s.enabled?'Aktif':'Nonaktif')+'</span></div>'+
+    '<p>'+esc(p.desc)+'</p>'+(p.cmds?'<div class="cmds">'+p.cmds.map(function(c){return '<div><span class="cmd" data-copy="'+esc(PFX()+c.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+c.n)+'</span> <small>'+esc(c.u)+'</small></div>'}).join('')+'</div>':'')+'<div class="plug-foot"><button type="button" class="btn sm'+(s.enabled?' alt':'')+'" data-ap="ptoggle"'+(locked||mt?' disabled':'')+'>'+(mt?'Lagi maintenance':s.enabled?'Nonaktifkan':'Aktifkan')+'</button>'+
+    (p.cfg?'<button type="button" class="btn alt sm" data-ap="pcfg"'+(locked||mt?' disabled':'')+'>Pengaturan</button>':'')+'</div></article>';
 }
 function qm(x){var q=(APP.q||'').trim().toLowerCase();return!q||(x.name+' '+x.tags.join(' ')+' '+x.cmds.map(function(c){return c.n}).join(' ')).toLowerCase().indexOf(q)>-1}
 function plugGrid(l,st,locked){return '<div class="plugs">'+l.map(function(p){return plugCard(p,st[p.key]||{enabled:false},locked)}).join('')+'</div>'}
@@ -1243,7 +1244,7 @@ function renderPlugArea(){
     return;
   }
   var locked=!g.enabled;
-  area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+(APP.page==='commands'?CATS.map(function(c){var all=COMMANDS.filter(function(x){return x.cat===c.k}),l=all.filter(qm);return l.length?'<h2 class="cat-h">'+c.t+'<small>'+all.filter(function(x){return(st[x.key]||{}).enabled}).length+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked):''}).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked));
+  area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+(APP.page==='commands'?CATS.map(function(c){var all=COMMANDS.filter(function(x){return x.cat===c.k}),l=all.filter(qm);return l.length?'<h2 class="cat-h">'+c.t+'<small>'+all.filter(function(x){var q=st[x.key]||{};return q.enabled&&!q.maintenance}).length+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked):''}).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked));
 }
 function cloneCfg(o){return JSON.parse(JSON.stringify(o))}
 function vbar(keys){return '<div class="vbar"><span class="hint" style="margin:0">Variabel, klik untuk menyisipkan:</span>'+keys.map(function(k){return '<button type="button" class="cmd vbtn" data-ap="pvar" data-v="'+k+'" title="'+esc(VARS[k])+'">{'+k+'}</button>'}).join('')+'</div>'}
