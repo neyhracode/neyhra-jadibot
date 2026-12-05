@@ -639,6 +639,7 @@ var api={
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/commands');
     return later({eligible:true,max:20,plugins:[{key:'ping',name:'Ping',commands:['ping','p']},{key:'sticker',name:'Sticker Maker',commands:['s','sticker']}],custom:[]});
   },
+  vipOrder:function(id,gid,tier){return DEMO?later({code:'GV-DEMO23',amount:tier==='vip'?19000:30000,wa_url:'https://wa.me/6281234567890',demo:true}):http('POST','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/vip-order',{tier:tier})},
   setCustom:function(id,b){return DEMO?later({ok:true}):http('PUT','/api/bots/'+encodeURIComponent(id)+'/commands',b)},
   delCustom:function(id,n){return DEMO?later({ok:true}):http('DELETE','/api/bots/'+encodeURIComponent(id)+'/commands?name='+encodeURIComponent(n))},
   resetLb:function(id,gid){
@@ -887,9 +888,9 @@ var PLANS={
     {feat:1,label:'Server Prioritas',tag:'Bayar via WhatsApp',name:'Jadibot Pro',desc:'Pindahkan bot nomor kamu ke server khusus yang stabil, cepat, dan bebas iklan.',amount:'Rp10.000',per:'/bulan',
      benefits:['Server lebih stabil, responsif, dan uptime tinggi','Bebas pesan promosi sponsor otomatis','Bayar manual lewat chat WhatsApp admin, aktif setelah dikonfirmasi','Aktif 30 hari dan bisa di-extend kapan saja'],qris:1},
     {label:'Membership Grup',tag:'Khusus 1 Grup',name:'VIP Grup (Jadibot)',desc:'Aktifkan bot nomor kamu di 1 grup terdaftar.',amount:'Rp19.000',per:'/bulan',
-     benefits:['Memakai nomor WhatsApp kamu sendiri','Berlaku khusus untuk 1 grup terdaftar','Batas limit harian per anggota','Respon bot stabil, cepat, dan teratur'],how:'Cara beli di grup WhatsApp:',cmd:'!buyvip',note:'Ketik di grup setelah nomor kamu jadi bot'},
+     benefits:['Memakai nomor WhatsApp kamu sendiri','Berlaku khusus untuk 1 grup terdaftar','Batas limit harian per anggota','Respon bot stabil, cepat, dan teratur'],buy:'vip',how:'Atau ketik langsung di grup:',cmd:'!buyvip',note:'Pilih grup di dashboard, atau ketik di grup setelah nomor kamu jadi bot'},
     {label:'Power User',tag:'1 Grup · Bebas Limit',name:'VVIP Grup (Jadibot)',desc:'Khusus 1 grup, semua anggota bebas pakai tanpa limit harian.',amount:'Rp30.000',per:'/bulan',
-     benefits:['Berlaku khusus untuk 1 grup terdaftar','Tanpa limit harian','Bebas pesan promosi sponsor','Prioritas antrian respon bot pada server'],how:'Cara beli di grup WhatsApp:',cmd:'!buyvvip',note:'Ketik di grup setelah nomor kamu jadi bot'}
+     benefits:['Berlaku khusus untuk 1 grup terdaftar','Tanpa limit harian','Bebas pesan promosi sponsor','Prioritas antrian respon bot pada server'],buy:'vvip',how:'Atau ketik langsung di grup:',cmd:'!buyvvip',note:'Pilih grup di dashboard, atau ketik di grup setelah nomor kamu jadi bot'}
   ],
   premium:[
     {label:'Membership Pribadi',tag:'Akun Pribadi',name:'Premium Bulanan',desc:'Khusus akun pribadi kamu (bukan untuk bot grup).',amount:'Rp15.000',per:'/bulan',
@@ -905,6 +906,7 @@ function planCard(p){
     '<h3>'+p.name+'</h3><p class="desc">'+p.desc+'</p><div class="amount">'+p.amount+'<small>'+p.per+'</small></div>'+
     '<ul class="benefits">'+p.benefits.map(function(b){return '<li>'+b+'</li>'}).join('')+'</ul>';
   if(p.qris)h+='<button type="button" class="btn" data-buy="pro">Beli Jadibot Pro</button>';
+  else if(p.buy)h+='<button type="button" class="btn" data-buy="'+p.buy+'">Beli '+p.buy.toUpperCase()+' Grup</button><div class="buy"><div class="buy-title">'+p.how+'</div><div class="command"><code>'+p.cmd+'</code><button type="button" class="copy" data-copy="'+p.cmd+'">Salin</button></div><div class="note">'+p.note+'</div></div>';
   else h+='<div class="buy"><div class="buy-title">'+p.how+'</div><div class="command"><code>'+p.cmd+'</code><button type="button" class="copy" data-copy="'+p.cmd+'">Salin</button></div><div class="note">'+p.note+'</div></div>';
   return h+'</article>';
 }
@@ -916,8 +918,30 @@ $$('.switch-btn').forEach(function(b){b.addEventListener('click',function(){show
 showPlans('jadibot','plans','.switch-btn');
 
 /* Dialog beli Pro */
-var dlg=$('dlg'),dlgFixed=null;
+var dlg=$('dlg'),dlgFixed=null,dlgMode='pro',vipGroups=[];
+function vipBotId(){var s=$('vpBot');return s?s.value:dlgFixed}
+function loadVipGroups(){
+  var id=vipBotId(),sel=$('vpGrp');if(!id||!sel)return;
+  sel.innerHTML='<option>Memuat grup…</option>';$('dlgGo').hidden=true;
+  api.groups(id).then(function(r){
+    var gs=(r&&r.groups)||[];if(vipBotId()!==id)return;
+    if(!gs.length){sel.innerHTML='<option value="">Belum ada grup</option>';$('dlgGo').hidden=true;return}
+    sel.innerHTML=gs.map(function(g){return '<option value="'+esc(g.id)+'">'+esc(g.name||g.id)+(g.tier?' ('+esc(String(g.tier).toUpperCase())+')':'')+'</option>'}).join('');$('dlgGo').hidden=false;
+  }).catch(function(e){sel.innerHTML='<option value="">'+esc(e.message)+'</option>'});
+}
+function dlgVip(){
+  var body=$('dlgBody'),T=dlgMode.toUpperCase(),LIST=(dlgFixed?BOTS.filter(function(x){return x.id===dlgFixed}):BOTS).filter(function(b){return b.status==='connected'});
+  $('dlgT').textContent='Beli '+T+' Grup';$('dlgSub').hidden=false;$('dlgSub').textContent=(dlgMode==='vip'?'Rp19.000':'Rp30.000')+' untuk 30 hari. Pilih grup yang mau didaftarkan, lalu bayar lewat chat WhatsApp admin. Tidak bisa dipindah ke grup lain.';$('dlgErr').hidden=true;
+  if(!LIST.length){$('dlgGo').hidden=true;body.innerHTML='<p>Belum ada bot yang terhubung. Hubungkan bot dulu, lalu masukkan ke grup.</p>';return}
+  body.innerHTML=(LIST.length>1?'<label class="lab" for="vpBot">Bot</label><select class="inp" id="vpBot">'+LIST.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>'}).join('')+'</select>':'')+
+    '<label class="lab" for="vpGrp" style="margin-top:12px">Grup</label><select class="inp" id="vpGrp"></select>';
+  if(LIST.length===1)dlgFixed=LIST[0].id;
+  var s=$('vpBot');if(s)s.addEventListener('change',loadVipGroups);
+  loadVipGroups();
+}
 function dlgList(){
+  if(dlgMode!=='pro')return dlgVip();
+  $('dlgT').textContent='Beli Jadibot Pro';$('dlgSub').textContent='Rp10.000 untuk 30 hari. Pilih bot yang mau dipindah ke server prioritas, lalu bayar lewat chat WhatsApp admin.';
   var body=$('dlgBody'),go=$('dlgGo'),LIST=dlgFixed?BOTS.filter(function(x){return x.id===dlgFixed}):BOTS;
   $('dlgSub').hidden=false;$('dlgErr').hidden=true;
   if(!LIST.length&&!BOTS_LOADED){go.hidden=true;body.innerHTML='<p class="skel">Memuat bot…</p>';return}
@@ -932,13 +956,21 @@ function dlgList(){
   }).join('');
 }
 document.addEventListener('click',function(e){
-  if(e.target.closest('[data-buy]')){dlgFixed=(MODE==='bot'&&CUR)?CUR.id:null;dlgList();if(!dlg.open)dlg.showModal()}
+  var bb=e.target.closest('[data-buy]');
+  if(bb){dlgMode=bb.getAttribute('data-buy')||'pro';dlgFixed=(MODE==='bot'&&CUR)?CUR.id:null;dlgList();if(!dlg.open)dlg.showModal()}
   var g=e.target.closest('[data-goto]');
   if(g){if(dlg.open)dlg.close();select(parseInt(g.getAttribute('data-goto'),10))}
 });
 $('dlgClose').addEventListener('click',function(){dlg.close()});
 dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
 $('dlgGo').addEventListener('click',function(){
+  if(dlgMode!=='pro'){
+    var go2=$('dlgGo'),gid=$('vpGrp')&&$('vpGrp').value,bid=vipBotId();if(!gid||!bid||go2.getAttribute('aria-busy')==='true')return;
+    $('dlgErr').hidden=true;go2.setAttribute('aria-busy','true');go2.textContent='Membuat pesanan…';
+    api.vipOrder(bid,gid,dlgMode).then(function(res){$('dlgSub').hidden=true;$('dlgBody').innerHTML=orderHtml(res);go2.hidden=true})
+      .catch(function(err){var de=$('dlgErr');de.textContent=err.message;de.hidden=false}).then(function(){go2.removeAttribute('aria-busy');go2.textContent='Buat pesanan'});
+    return;
+  }
   var r=$$('input[name=probot]').filter(function(x){return x.checked})[0];if(!r)return;
   var go=$('dlgGo');if(go.getAttribute('aria-busy')==='true')return;$('dlgErr').hidden=true;go.setAttribute('aria-busy','true');go.textContent='Membuat tagihan…';
   api.checkout(r.value).then(function(res){

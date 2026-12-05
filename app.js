@@ -29,7 +29,7 @@ import {
     PLAN_PRICE, newId
 } from './lib/store.js';
 import { createBotClient } from './lib/bot-client.js';
-import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink } from './lib/payment.js';
+import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink, rupiah } from './lib/payment.js';
 import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin-auth.js';
 
 const env = k => process.env[k]?.trim();
@@ -374,6 +374,28 @@ app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsB
 app.put('/api/bots/:id/groups/:gid', forward(req => bot.setGroup(req.params.id, req.params.gid, { enabled: !!req.body?.enabled })));
 app.get('/api/bots/:id/groups/:gid/plugins', forward(req => bot.groupPlugins(req.params.id, req.params.gid)));
 app.put('/api/bots/:id/groups/:gid/plugins/:key', forward(req => bot.setGroupPlugin(req.params.id, req.params.gid, req.params.key, req.body)));
+// Beli VIP/VVIP untuk satu grup dari dashboard (bayar manual via WA admin)
+app.post('/api/bots/:id/groups/:gid/vip-order', rateLimit('vip-order', 20, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    if (!(await requireOwnBot(req, res))) return;
+    if (!ADMIN_WA_NUMBER) return res.status(503).json({ error: 'pembelian belum tersedia (nomor admin belum diatur)' });
+    const tier = req.body?.tier;
+    if (!['vip', 'vvip'].includes(tier)) return res.status(400).json({ error: 'paket tidak valid' });
+    try {
+        const { order: o } = await bot.createGroupOrder(req.params.id, req.params.gid, tier);
+        const msg = [
+            `Halo Admin NeyhraBot, saya mau beli ${tier.toUpperCase()} Grup.`, '',
+            `*Kode Pesanan:* ${o.code}`, `*Grup:* ${o.group_name || '-'}`,
+            `*Bot:* ${o.bot_name}${o.bot_number ? ` (${o.bot_number})` : ''}`,
+            `*Email Akun:* ${req.user.email}`, `*Nominal:* ${rupiah(o.amount)}`, '',
+            'Saya akan kirim bukti pembayaran di chat ini.'
+        ].join('\n');
+        res.json({ code: o.code, amount: o.amount, tier, group_name: o.group_name, wa_url: buildWaLink(ADMIN_WA_NUMBER, msg), payment_info: PAYMENT_INFO || null });
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
 app.get('/api/bots/:id/commands', forward(req => bot.customCmds(req.params.id)));
 app.put('/api/bots/:id/commands', forward(req => bot.setCustomCmd(req.params.id, {
     name: String(req.body?.name || ''), target: String(req.body?.target || ''), replace: !!req.body?.replace
