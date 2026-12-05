@@ -374,6 +374,11 @@ app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsB
 app.put('/api/bots/:id/groups/:gid', forward(req => bot.setGroup(req.params.id, req.params.gid, { enabled: !!req.body?.enabled })));
 app.get('/api/bots/:id/groups/:gid/plugins', forward(req => bot.groupPlugins(req.params.id, req.params.gid)));
 app.put('/api/bots/:id/groups/:gid/plugins/:key', forward(req => bot.setGroupPlugin(req.params.id, req.params.gid, req.params.key, req.body)));
+app.get('/api/bots/:id/commands', forward(req => bot.customCmds(req.params.id)));
+app.put('/api/bots/:id/commands', forward(req => bot.setCustomCmd(req.params.id, {
+    name: String(req.body?.name || ''), target: String(req.body?.target || ''), replace: !!req.body?.replace
+})));
+app.delete('/api/bots/:id/commands', forward(req => bot.delCustomCmd(req.params.id, String(req.query.name || ''))));
 app.delete('/api/bots/:id/leaderboard', forward(req => bot.resetLeaderboard(req.params.id, req.query.group)));
 app.get('/api/bots/:id/leaderboard', forward(req => bot.leaderboard(req.params.id, req.query.group)));
 

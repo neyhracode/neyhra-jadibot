@@ -635,6 +635,12 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins/'+encodeURIComponent(key),body);
     var st=demo.plug[gid]=demo.plug[gid]||{};st[key]=Object.assign({},st[key],body);return later({ok:true});
   },
+  customCmds:function(id){
+    if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/commands');
+    return later({eligible:true,max:20,plugins:[{key:'ping',name:'Ping',commands:['ping','p']},{key:'sticker',name:'Sticker Maker',commands:['s','sticker']}],custom:[]});
+  },
+  setCustom:function(id,b){return DEMO?later({ok:true}):http('PUT','/api/bots/'+encodeURIComponent(id)+'/commands',b)},
+  delCustom:function(id,n){return DEMO?later({ok:true}):http('DELETE','/api/bots/'+encodeURIComponent(id)+'/commands?name='+encodeURIComponent(n))},
   resetLb:function(id,gid){
     if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
     return later({ok:true});
@@ -1015,6 +1021,7 @@ var APAGES=[
  {k:'profil',t:'Profil Bot',ic:'user',sub:'Info bot dan grup yang diikutinya.'},
  {k:'plugins',t:'Plugins',ic:'blocks',sub:'Nyalakan bot dan atur plugin untuk tiap grup.'},
  {k:'commands',t:'Commands',ic:'terminal',sub:'Atur command bot untuk tiap grup.'},
+ {k:'custom',t:'Custom Command',ic:'terminal',sub:'Tambah alias atau ganti nama command (VIP/VVIP).'},
  {k:'ai',t:'AI Char',ic:'spark',sub:'Karakter AI untuk bot kamu.'},
  {k:'leaderboard',t:'Leaderboard',ic:'trophy',sub:'Peringkat anggota paling aktif.'},
  {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
@@ -1135,7 +1142,7 @@ function setPage(k){
   if(mobile())setSide(false);
   renderPage(k);
 }
-function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,premium:renderPremium,pengaturan:renderSettings})[k]()}
+function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,pengaturan:renderSettings})[k]()}
 function isPl(){return APP.page==='plugins'||APP.page==='commands'}
 function PFX(){return(CUR&&CUR.prefixes&&CUR.prefixes[0])||'!'}
 function rerender(){if(['profil','plugins','commands','leaderboard'].indexOf(APP.page)>-1)renderPage(APP.page)}
@@ -1450,6 +1457,37 @@ $('app').addEventListener('click',function(e){
   btn.setAttribute('aria-busy','true');
   api.resetLb(CUR.id,id).then(function(){toast('XP dan level direset');if(A===APP&&APP.page==='leaderboard')renderLb()})
     .catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+});
+
+/* Custom command (VIP/VVIP) */
+function renderCustom(){
+  var box=$('ab-custom'),A=APP;
+  if(CUR.status!=='connected'){box.innerHTML=noConn();return}
+  box.innerHTML='<p class="skel">Memuat…</p>';
+  api.customCmds(CUR.id).then(function(r){
+    if(A!==APP||APP.page!=='custom')return;
+    if(!r.eligible){box.innerHTML='<div class="card empty"><h3>Khusus VIP &amp; VVIP</h3><p>Upgrade paket bot ini untuk menambah alias command atau mengganti nama command utama.</p><a class="btn" href="'+hashFor('premium')+'">Lihat paket</a></div>';return}
+    var opts=r.plugins.map(function(p){return '<optgroup label="'+esc(p.name)+'">'+p.commands.map(function(c){return '<option value="'+esc(c)+'">'+esc(PFX()+c)+'</option>'}).join('')+'</optgroup>'}).join('');
+    var list=r.custom.length?r.custom.map(function(c){return '<div class="lb-row" style="grid-template-columns:1fr auto"><div><span class="cmd">'+esc(PFX()+c.name)+'</span> → <span class="cmd">'+esc(PFX()+c.target)+'</span> <small>'+(c.replace?'menggantikan nama asli':'alias')+'</small></div><button type="button" class="btn danger sm" data-cc="del" data-n="'+esc(c.name)+'">Hapus</button></div>'}).join(''):'<p class="skel">Belum ada custom command.</p>';
+    box.innerHTML='<div class="card"><div class="stack">'+
+      '<div><label class="lab" for="ccT">Command yang diubah</label><select class="inp" id="ccT">'+opts+'</select></div>'+
+      '<div><label class="lab" for="ccN">Nama baru</label><input class="inp" id="ccN" maxlength="20" placeholder="contoh: stiker" autocomplete="off"><p class="hint">Huruf kecil, angka, atau _ (maks 20). Maksimal '+r.max+' custom command.</p></div>'+
+      '<label class="sw"><input type="checkbox" role="switch" id="ccR"><span class="sw-t"></span><span>Ganti nama utama (command asli tidak lagi bisa dipakai)</span></label>'+
+      '<div><button type="button" class="btn" data-cc="save">Simpan</button></div></div></div>'+
+      '<div class="lb" style="margin-top:18px">'+list+'</div>';
+  }).catch(function(e){if(A===APP)box.innerHTML='<p class="skel">Gagal memuat: '+esc(e.message)+'</p>'});
+}
+$('app').addEventListener('click',function(e){
+  var b=e.target.closest('[data-cc]');if(!b)return;
+  var A=APP,p;
+  if(b.dataset.cc==='save'){
+    p=api.setCustom(CUR.id,{name:$('ccN').value.trim().toLowerCase(),target:$('ccT').value,replace:$('ccR').checked});
+  }else{
+    if(!confirm('Hapus custom command ini?'))return;
+    p=api.delCustom(CUR.id,b.dataset.n);
+  }
+  b.setAttribute('aria-busy','true');
+  p.then(function(){toast('Tersimpan');if(A===APP)renderCustom()}).catch(function(err){b.removeAttribute('aria-busy');toast(err.message)});
 });
 
 /* 5. Premium */
