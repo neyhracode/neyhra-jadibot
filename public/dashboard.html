@@ -1022,19 +1022,25 @@ var PLUGINS=[
  {key:'level',name:'Level & XP',ic:'level',tags:['Komunitas'],desc:'Hitung XP dan level anggota berdasarkan keaktifan di grup.'}
 ];
 /* Contoh command: sesuaikan dengan command asli bot kamu */
-var CATS=[{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'}];
+var CATS=[{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'},{k:'komunitas',t:'Komunitas'},{k:'developer',t:'Developer'}];
 var COMMANDS=[
  {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar atau video singkat jadi stiker. Nama pack dan author bisa diatur.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
   {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'},{n:'saudio',u:'Alias .as'}]},
  {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
  {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
  {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
- {key:'work',cat:'ekonomi',name:'Work',ic:'coin',tags:['Game'],cfg:1,desc:'Kerja untuk dapat uang. Daftar pekerjaan dan gajinya bisa diatur.',cmds:[{n:'work',u:'Bekerja dan terima gaji'}]},
+ {key:'coin',cat:'ekonomi',name:'Work',ic:'coin',tags:['Game'],cfg:1,desc:'Kerja untuk dapat uang. Daftar pekerjaan dan gajinya bisa diatur.',cmds:[{n:'work',u:'Bekerja dan terima gaji'},{n:'mycoin',u:'Cek saldo coin'}]},
  {key:'tiktok',cat:'downloader',name:'TikTok',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video TikTok dari link.',cmds:[{n:'tiktok',u:'Tempel link video TikTok'}],fields:[{k:'noWm',t:'sw',l:'Tanpa watermark'},{k:'audio',t:'sw',l:'Kirim audio terpisah'}]},
  {key:'instagram',cat:'downloader',name:'Instagram',ic:'download',tags:['Media'],desc:'Unduh foto, video, dan reels Instagram dari link.',cmds:[{n:'ig',u:'Tempel link postingan atau reels'}]},
  {key:'youtube',cat:'downloader',name:'YouTube',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video atau audio YouTube. Kualitas dan batas durasi bisa diatur.',cmds:[{n:'ytmp4',u:'Unduh sebagai video'},{n:'ytmp3',u:'Unduh sebagai audio'}],fields:[{k:'quality',t:'seg',l:'Kualitas video',o:[['360','360p'],['720','720p'],['1080','1080p']]},{k:'maxMin',t:'num',l:'Batas durasi (menit)',max:120}]},
  {key:'facebook',cat:'downloader',name:'Facebook',ic:'download',tags:['Media'],desc:'Unduh video Facebook dari link.',cmds:[{n:'fb',u:'Tempel link video Facebook'}]},
  {key:'tagall',cat:'grup',name:'Tag Semua',ic:'at',tags:['Admin'],desc:'Mention semua anggota grup sekaligus. Khusus admin grup.',cmds:[{n:'tagall',u:'Ketik di grup'}]},
+ {key:'cms',cat:'developer',name:'Code Generator',ic:'terminal',tags:['Owner'],desc:'Khusus owner bot: reply pesan apa pun, bot mengirim file .js berisi kode untuk mereproduksi pesan itu.',cmds:[{n:'cms',u:'Reply pesan yang mau di-generate codenya'}]},
+ {key:'ping',cat:'info',name:'Ping',ic:'spark',tags:['Info'],desc:'Cek bot masih hidup dan seberapa cepat balasnya.',cmds:[{n:'ping',u:'Cek kecepatan respons'}]},
+ {key:'owner',cat:'info',name:'Owner',ic:'user',tags:['Info'],desc:'Tampilkan nomor pemilik bot.',cmds:[{n:'owner',u:'Lihat kontak owner'}]},
+ {key:'afk',cat:'komunitas',name:'AFK',ic:'at',tags:['Komunitas'],desc:'Tandai dirimu sedang AFK; bot memberi tahu saat ada yang me-mention.',cmds:[{n:'afk <alasan>',u:'Set status AFK'}]},
+ {key:'rank',cat:'komunitas',name:'Rank',ic:'level',tags:['Komunitas'],desc:'Cek XP dan level kamu di grup.',cmds:[{n:'rank',u:'Lihat XP dan level'}]},
+ {key:'leaderboard',cat:'komunitas',name:'Leaderboard',ic:'trophy',tags:['Komunitas'],desc:'Peringkat anggota paling aktif di grup.',cmds:[{n:'leaderboard',u:'Lihat peringkat grup'}]},
  {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix','total'],cfg:1,desc:'Tampilkan daftar command per kategori. Pilih tampilan v1 (daftar) atau v2 (kartu bergambar).',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
 ];
 var ITEMS=PLUGINS.concat(COMMANDS);
@@ -1046,7 +1052,7 @@ var DEFAULTS={
  sticker:{pack:'{groupName}',author:'{user}'},
  tiktok:{noWm:true,audio:false},
  youtube:{quality:'720',maxMin:10},
- work:{currency:'koin',cooldown:60,jobs:[{name:'Kurir',pay:500},{name:'Petani',pay:300},{name:'Programmer',pay:1500}]},
+ coin:{currency:'koin',cooldown:60,jobs:[{name:'Kurir',pay:500},{name:'Petani',pay:300},{name:'Programmer',pay:1500}]},
  menu:{version:'v1',imageUrl:'',header:'Halo {user}! Ini menu {botName}.',footer:'Ketik {prefix}menu untuk membuka lagi.',style:'list',showDesc:true,
   body:'\u2618\uFE0F Welcome to *{botName}*\n\nPrefix: `{prefix}` [ON]\nTotal Fitur: *{total}*\n\nPilih kategori dari dropdown di bawah:',
   cardFooter:'\u257C  *Info Bot*\n\u256D\u257C\u2501\u2508\u2501\u2501\u2501\u2508\u2501\u2501\u2501\u23EC\u257C\n\u2586 Bot Name : *{botName}*\n\u2586 Total Fitur : *{total}*\n\u2570\u2501\u257C\u2501\u2508\u2501\u2501\u2501\u2508\u2501\u2501\u2501\u2508',
@@ -1265,7 +1271,7 @@ function editBody(k,c,p){
   if(p.fields)return p.fields.map(function(f){return fieldHtml(f,c)}).join('');
   if(k==='sticker')return '<div><label class="lab" for="cPack">Nama pack</label><input class="inp" id="cPack" maxlength="40" value="'+esc(c.pack)+'"></div>'+
     '<div><label class="lab" for="cAuth">Author</label><input class="inp" id="cAuth" maxlength="40" value="'+esc(c.author)+'"><p class="hint">Tampil di info stiker WhatsApp. Boleh dikosongkan.</p>'+vbar(p.vars)+'</div>';
-  if(k==='work')return '<div><label class="lab" for="cCur">Nama mata uang</label><input class="inp" id="cCur" maxlength="12" value="'+esc(c.currency)+'"></div>'+
+  if(k==='coin')return '<div><label class="lab" for="cCur">Nama mata uang</label><input class="inp" id="cCur" maxlength="12" value="'+esc(c.currency)+'"></div>'+
     '<div><label class="lab" for="cCd">Cooldown (menit)</label><input class="inp" id="cCd" type="number" min="0" max="1440" value="'+esc(c.cooldown)+'"></div>'+
     '<div><span class="lab">Daftar pekerjaan dan gaji</span><div id="jobs">'+c.jobs.map(jobRow).join('')+'</div><button type="button" class="btn alt sm" data-ap="jadd">+ Tambah pekerjaan</button><p class="hint">Maksimal 20 pekerjaan.</p></div>';
   if(k==='menu'){var v2=c.version==='v2';
@@ -1376,7 +1382,7 @@ function cardPrev(k,c,v){
 function drawPrev(){
   var e=APP.edit,c=e.cfg,g=groupById(APP.selPlug),pn=(e.key==='welcome'||e.key==='goodbye')?((APP.prevName==null?'Budi Santoso':APP.prevName).trim()||'Anggota baru'):'Budi',v={user:pn,groupName:g.name,count:String(e.key==='welcome'?g.members+1:g.members),botName:CUR.name,prefix:PFX(),total:String(menuTotal())},h;
   if(e.key==='sticker')h='<div class="stk"><span class="stk-i">S</span><div style="min-width:0"><b>'+esc(fill(c.pack,v)||'—')+'</b><small>'+esc(fill(c.author,v)||'—')+'</small></div></div>';
-  else if(e.key==='work')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
+  else if(e.key==='coin')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
   else if(e.key==='menu')h=c.version==='v2'?menuCardV2(c,v):'<div class="mnu">'+esc(menuText(c,v))+'</div>';
   else h=cardPrev(e.key,c,v);
@@ -1385,7 +1391,7 @@ function drawPrev(){
 function readEditor(){
   var c=APP.edit.cfg,k=APP.edit.key;
   if(k==='sticker'){c.pack=$('cPack').value;c.author=$('cAuth').value}
-  else if(k==='work'){c.currency=$('cCur').value;c.cooldown=Math.max(0,Math.floor(+$('cCd').value)||0);
+  else if(k==='coin'){c.currency=$('cCur').value;c.cooldown=Math.max(0,Math.floor(+$('cCd').value)||0);
     c.jobs=$$('#jobs .job').map(function(r){return{name:r.querySelector('.jn').value,pay:Math.max(0,Math.floor(+r.querySelector('.jp').value)||0)}})}
   else if(k==='menu'){var st=$$('input[name=cstyle]').filter(function(x){return x.checked})[0],vr=$$('input[name=cver]').filter(function(x){return x.checked})[0];
     c.version=vr?vr.value:'v1';$('cV1').hidden=c.version==='v2';$('cV2').hidden=c.version!=='v2';
@@ -1487,7 +1493,7 @@ $('app').addEventListener('click',function(e){
   else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]);renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
   else if(a==='psave'){
     var c=A.edit.cfg,ek=A.edit.key,gk=CUR.id+'|'+g.id;
-    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='work'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
+    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='coin'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
     if(bad){toast(bad);return}
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,ek,{config:c}).then(function(){
