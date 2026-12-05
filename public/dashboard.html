@@ -633,6 +633,10 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins/'+encodeURIComponent(key),body);
     var st=demo.plug[gid]=demo.plug[gid]||{};st[key]=Object.assign({},st[key],body);return later({ok:true});
   },
+  resetLb:function(id,gid){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
+    return later({ok:true});
+  },
   leaderboard:function(id,gid){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
     return later({entries:demoLb(id,gid)});
@@ -1416,7 +1420,7 @@ function renderLb(){
   if(!APP.groups.length){box.innerHTML=noGroups();return}
   var opts=[{id:'global',name:'Global (semua grup)',global:true,meta:APP.groups.length+' grup'}].concat(APP.groups.map(function(g){return{id:g.id,name:g.name,pfp:g.pfp,meta:fmtNum(g.members)+' anggota'}}));
   if(!opts.some(function(o){return o.id===APP.selLb}))APP.selLb='global';
-  box.innerHTML='<div class="card gp-bar" style="margin-bottom:0"><span class="lab">Grup</span><div id="lbSel"></div></div><div id="lbList"></div>';
+  box.innerHTML='<div class="card gp-bar" style="margin-bottom:0"><span class="lab">Grup</span><div id="lbSel"></div><p style="margin-top:12px"><button type="button" class="btn danger sm" id="lbReset">Reset XP &amp; level</button></p></div><div id="lbList"></div>';
   groupSelect($('lbSel'),{label:'Pilih grup atau global',options:opts,value:APP.selLb,onChange:function(id){APP.selLb=id;renderLb()}});
   var A=APP,id=APP.selLb,list=$('lbList');list.innerHTML='<p class="skel">Memuat leaderboard…</p>';
   api.leaderboard(CUR.id,id).then(function(r){
@@ -1430,6 +1434,16 @@ function renderLb(){
     bindAvatars(l);
   }).catch(function(e){if(A===APP&&$('lbList'))$('lbList').innerHTML='<p class="skel">Gagal memuat leaderboard: '+esc(e.message)+'</p>'});
 }
+
+$('app').addEventListener('click',function(e){
+  if(!e.target.closest('#lbReset'))return;
+  var A=APP,id=APP.selLb,btn=e.target.closest('#lbReset');
+  var nm=id==='global'?'SEMUA grup':'grup ini';
+  if(!confirm('Reset XP dan level di '+nm+'? Semua XP anggota jadi 0 dan tidak bisa dikembalikan.'))return;
+  btn.setAttribute('aria-busy','true');
+  api.resetLb(CUR.id,id).then(function(){toast('XP dan level direset');if(A===APP&&APP.page==='leaderboard')renderLb()})
+    .catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+});
 
 /* 5. Premium */
 function renderPremium(){
