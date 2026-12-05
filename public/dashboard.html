@@ -1025,6 +1025,7 @@ var PLUGINS=[
 var CATS=[{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'}];
 var COMMANDS=[
  {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar atau video singkat jadi stiker. Nama pack dan author bisa diatur.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
+  {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'},{n:'saudio',u:'Alias .as'}]},
  {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
  {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
  {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
