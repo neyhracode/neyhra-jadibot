@@ -47,9 +47,10 @@ const PAYMENT_INFO = env('PAYMENT_INFO') || ''; // opsional: "DANA 0812xxxx a.n.
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 const CRON_SECRET = env('CRON_SECRET');
 
-if (!SESSION_SECRET || !INTERNAL_KEY) {
-    throw new Error('Missing env: SESSION_SECRET / INTERNAL_KEY');
-}
+// Jangan throw saat import (di Vercel itu jadi FUNCTION_INVOCATION_FAILED tanpa petunjuk).
+// Env wajib yang kosong dijawab 500 yang menyebut NAMA variabelnya.
+const MISSING_ENV = ['SESSION_SECRET', 'INTERNAL_KEY', 'MONGODB_URI'].filter(k => !env(k));
+if (MISSING_ENV.length) console.error('[config] env wajib belum diisi:', MISSING_ENV.join(', '));
 // bot client tunggal per instance
 const bot = createBotClient({ baseUrl: BOT_INTERNAL_URL, internalKey: INTERNAL_KEY });
 
@@ -109,6 +110,10 @@ const cookie = (name, value, maxAgeMs, extra = '') =>
 // ── App ─────────────────────────────────────────────────
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+    if (!MISSING_ENV.length) return next();
+    res.status(500).type('text/plain').send(`Konfigurasi server belum lengkap. Isi environment variable di Vercel lalu redeploy: ${MISSING_ENV.join(', ')}`);
+});
 app.set('trust proxy', true); // di belakang Vercel proxy
 
 app.use(express.json({ limit: '64kb' }));
