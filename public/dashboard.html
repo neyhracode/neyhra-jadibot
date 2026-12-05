@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23111113'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
 :root{--bg:#E8E8EA;--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#6a6a71;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
@@ -188,19 +188,6 @@ dialog .sub{font-size:14px;color:var(--muted);margin-bottom:18px}
 .dlg-act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .pay{text-align:center}
 .pay .big{font:700 30px var(--disp);color:var(--ink);letter-spacing:-.03em;margin-bottom:10px}
-.pay .code{display:inline-block;font:600 15px var(--mono);letter-spacing:.06em;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r-s);padding:6px 14px;margin-bottom:14px}
-.pay .steps{text-align:left;margin:14px 0 18px;padding-left:20px;font-size:13.5px;line-height:1.6;color:var(--text)}
-.pay .steps li{margin-bottom:4px}
-.pay .info{text-align:left;font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:var(--r-s);padding:10px 14px;margin-bottom:14px;white-space:pre-wrap;color:var(--ink)}
-.orders{max-width:760px;margin:34px auto 0}
-.orders h3{font-size:17px;margin-bottom:10px}
-.ord{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--glass);margin-bottom:8px;font-size:13.5px}
-.ord .o-main{flex:1;min-width:180px;color:var(--ink);font-weight:600}
-.ord .o-main small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
-.ord .o-main code{font-family:var(--mono);font-size:12.5px}
-.pill{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
-.pill.approved{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.pill.rejected{background:var(--err-bg);border-color:var(--err-line);color:var(--err)}
 
 /* ===== Halaman kelola bot ===== */
 @keyframes rot{to{transform:rotate(360deg)}}
@@ -294,26 +281,17 @@ dialog .sub{font-size:14px;color:var(--muted);margin-bottom:18px}
 .edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:20px;align-items:start;margin-top:12px}
 @media (max-width:860px){.edit{grid-template-columns:1fr}}
 .edit .card{display:grid;gap:18px}
-.stack{display:grid;gap:18px}
 .edit h2{font-size:20px}
 textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .cnt{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
 .row-act{display:flex;gap:10px;flex-wrap:wrap}
-.wcard{--a1:#34d399;--a2:#22d3ee;--tx:#f8fafc;--mu:#94a3b8;--ct:#052e2b;display:flex;gap:22px;align-items:center;border-radius:var(--r-l);padding:24px;border:1px solid rgba(128,128,128,.25);background:linear-gradient(135deg,#0b1220,#16213e);color:var(--tx);overflow:hidden}
-.wcard.goodbye{--a1:#fb7185;--a2:#f59e0b;--ct:#3b0a14;background:linear-gradient(135deg,#190d14,#2a1426)}
-.wcard.light{--tx:#0f172a;--mu:#475569;--ct:#fff;background:linear-gradient(135deg,#ecfdf5,#e0f2fe)}
-.wcard.light.goodbye{background:linear-gradient(135deg,#fff1f2,#fff7ed)}
-.wcard .wc-av{flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:700 36px var(--disp);color:var(--ct);background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 4px rgba(128,128,128,.12),0 0 0 7px var(--a1)}
-.wcard .wc-b{min-width:0;display:grid;gap:6px;justify-items:start}
-.wcard .wc-pill{font:700 11px var(--disp);letter-spacing:.18em;padding:5px 12px;border-radius:99px;color:var(--ct);background:linear-gradient(90deg,var(--a1),var(--a2))}
-.wcard h4{font:700 22px var(--disp);color:var(--tx);overflow-wrap:anywhere}
-.wcard .wc-name{font:700 16px var(--disp);background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
-.wcard .wc-gr{font-size:13px;color:var(--mu);overflow-wrap:anywhere}
-.wcard .wc-chip{font:700 12px var(--disp);padding:5px 12px;border-radius:99px;background:rgba(128,128,128,.2);color:var(--tx)}
-.cv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r-s)}
-.pv-side{position:sticky;top:16px;display:grid;gap:10px}
-.wcap{margin-top:10px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
-@media(max-width:480px){.wcard{flex-direction:column;text-align:center}.wcard .wc-b{justify-items:center}}
+.wcard{border-radius:var(--r-l);padding:28px 24px;text-align:center;border:1px solid rgba(128,128,128,.25)}
+.wcard.dark{background:#17171a;color:#c9c9ce}.wcard.dark h4{color:#fff}
+.wcard.light{background:#fff;color:#444}.wcard.light h4{color:#111}
+.wcard .pf{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font:700 28px var(--disp);background:#6b6b72;color:#fff}
+.wcard h4{font:700 20px var(--disp);margin-bottom:8px}
+.wcard p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.wcard small{display:block;margin-top:16px;font-size:11.5px;opacity:.6}
 .lb{display:grid;gap:8px;margin-top:14px}
 .lb-row{display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--glass)}
 .lb-rank{font:700 15px var(--disp);color:var(--muted);text-align:center;border-radius:6px;padding:2px 0}
@@ -335,12 +313,6 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .cat-h{font-size:18px;margin:28px 0 12px}.cat-h:first-child{margin-top:0}
 .tg.pr{background:var(--ink);color:var(--on-ink)}
 .job{display:grid;grid-template-columns:minmax(0,1fr) 110px 38px;gap:8px;margin-bottom:8px}.job .icon-btn{height:46px;width:38px;font-size:20px}
-.mcard{border:1px solid var(--line);border-radius:var(--r-l);background:var(--glass);overflow:hidden;font:13px/1.5 var(--body);color:var(--ink)}
-.mcard img,.mcard-ph{display:block;width:100%;aspect-ratio:1/1;max-height:220px;object-fit:cover;background:var(--soft)}
-.mcard-ph{display:grid;place-items:center;color:var(--muted)}
-.mcard-b{padding:12px 14px}.mcard-b p{margin:0 0 8px}.mcard-s{color:var(--muted)}
-.mcard-f{padding:0 14px 12px;color:var(--muted);font-size:12px}
-.mcard-btn{display:flex;border-top:1px solid var(--line)}.mcard-btn span{flex:1;text-align:center;padding:10px;font-weight:600}.mcard-btn span+span{border-left:1px solid var(--line)}
 .mnu{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:var(--r-l);padding:16px}
 .cat-h small{font:400 13px var(--body);color:var(--muted);margin-left:10px}
 /* Toast */
@@ -454,8 +426,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
       <button type="button" class="switch-btn" data-plans="premium" aria-pressed="false">Premium (Pribadi)</button>
     </div>
     <div class="plans" id="plans"></div>
-    <p class="foot-note">VIP/VVIP dan Premium diproses lewat command bot WhatsApp. Jadibot Pro dibeli dari sini: buat pesanan, lalu bayar lewat chat WhatsApp admin.</p>
-    <div class="orders" id="orders" hidden></div>
+    <p class="foot-note">VIP/VVIP dan Premium diproses lewat command bot WhatsApp. Hanya Jadibot Pro yang dibeli langsung dari sini via QRIS.</p>
   </section>
 
   <!-- 4. Profil -->
@@ -467,10 +438,10 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 
 <dialog id="dlg" aria-labelledby="dlgT">
   <h3 id="dlgT">Beli Jadibot Pro</h3>
-  <p class="sub" id="dlgSub">Rp10.000 untuk 30 hari. Pilih bot yang mau dipindah ke server prioritas, lalu bayar lewat chat WhatsApp admin.</p>
+  <p class="sub" id="dlgSub">Rp10.000 untuk 30 hari. Pilih bot yang mau dipindah ke server prioritas.</p>
   <div id="dlgBody"></div>
   <div class="formerr" id="dlgErr" role="alert" hidden style="margin-top:14px"></div>
-  <div class="dlg-act"><button type="button" class="btn alt sm" id="dlgClose">Tutup</button><button type="button" class="btn sm" id="dlgGo">Buat pesanan</button></div>
+  <div class="dlg-act"><button type="button" class="btn alt sm" id="dlgClose">Tutup</button><button type="button" class="btn sm" id="dlgGo">Buat tagihan QRIS</button></div>
 </dialog>
 
 <div class="app open" id="app" hidden>
@@ -520,8 +491,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
    POST   /api/bots              -> {bot:Bot, link:{method,code,qr}}   body: {name,prefixes[],owner,method,number?}
    GET    /api/bots/:id          -> Bot (sertakan "link" selama status pending, qr bisa berganti)
    DELETE /api/bots/:id          -> 204
-   POST   /api/pro/checkout      -> {id,code,amount,status,wa_url,payment_info?,existing}  body: {bot_id}
-   GET    /api/orders            -> {orders:[{id,code,plan,amount,status,bot_name,wa_url?,note?}]}
+   POST   /api/pro/checkout      -> {amount,qr_image?,payment_url?}    body: {bot_id}
    POST   /api/logout            -> 204
    Bot = {id,name,number,prefixes[],owner,status:'connected'|'pending'|'disconnected',
           shard,plan:'free'|'pro'|'vip'|'vvip',expires_at,created_at,link?}
@@ -575,7 +545,6 @@ var DEMO=false;
 function http(method,url,body){
   var o={method:method,credentials:'same-origin',headers:{}};
   if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
-  if(method!=='GET'){var m=document.cookie.match(/(?:^|;\s*)neyhra_csrf=([^;]+)/);if(m)o.headers['x-csrf-token']=decodeURIComponent(m[1])}
   return fetch(url,o).catch(function(err){if(err instanceof TypeError)err.message='Tidak bisa terhubung ke server. Cek koneksimu.';throw err}).then(function(res){
     if(res.status===401){location.href=LOGIN_URL;throw new Error('Sesi berakhir')}
     if(res.status===404)return res.json().catch(function(){return null}).then(function(j){var e=new Error(j&&j.error||'Endpoint tidak ditemukan');e.noBackend=!(j&&j.error);throw e});
@@ -605,8 +574,7 @@ var api={
     return later({bot:bot,link:bot.link});
   },
   del:function(id){if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id));demo.bots=demo.bots.filter(function(b){return b.id!==id});return later(null)},
-  checkout:function(id){return DEMO?later({id:'o1',code:'NB-DEMO23',amount:10000,status:'pending',wa_url:'https://wa.me/6281234567890',payment_info:null,demo:true}):http('POST','/api/pro/checkout',{bot_id:id})},
-  orders:function(){return DEMO?later({orders:[]}):http('GET','/api/orders')},
+  checkout:function(id){return DEMO?later({amount:10000,demo:true}):http('POST','/api/pro/checkout',{bot_id:id})},
   logout:function(){return DEMO?later(null):http('POST','/api/logout')},
   groups:function(id,refresh){
     if(DEMO)return later({groups:demoGroups(id),synced_at:new Date().toISOString()});
@@ -615,14 +583,6 @@ var api={
   setGroup:function(id,gid,on){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid),{enabled:on});
     demoGroups(id).forEach(function(g){if(g.id===gid)g.enabled=on});return later({ok:true});
-  },
-  setAllGroups:function(id,on){
-    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups',{enabled:on});
-    demoGroups(id).forEach(function(g){g.enabled=on});return later({ok:true});
-  },
-  setPluginsBulk:function(id,gid,on,keys,kind){
-    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins',{enabled:on,keys:keys,kind:kind});
-    var st=demo.plug[gid]=demo.plug[gid]||{};keys.forEach(function(k){st[k]=Object.assign({},st[k],{enabled:on})});return later({ok:true});
   },
   plugins:function(id,gid){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins');
@@ -872,8 +832,8 @@ function startPoll(id){
 /* ---------- Tab 3: paket ---------- */
 var PLANS={
   jadibot:[
-    {feat:1,label:'Server Prioritas',tag:'Bayar via WhatsApp',name:'Jadibot Pro',desc:'Pindahkan bot nomor kamu ke server khusus yang stabil, cepat, dan bebas iklan.',amount:'Rp10.000',per:'/bulan',
-     benefits:['Server lebih stabil, responsif, dan uptime tinggi','Bebas pesan promosi sponsor otomatis','Bayar manual lewat chat WhatsApp admin, aktif setelah dikonfirmasi','Aktif 30 hari dan bisa di-extend kapan saja'],qris:1},
+    {feat:1,label:'Server Prioritas',tag:'Otomatis QRIS',name:'Jadibot Pro',desc:'Pindahkan bot nomor kamu ke server khusus yang stabil, cepat, dan bebas iklan.',amount:'Rp10.000',per:'/bulan',
+     benefits:['Server lebih stabil, responsif, dan uptime tinggi','Bebas pesan promosi sponsor otomatis','Pembayaran QRIS instan, aktif otomatis 24/7','Aktif 30 hari dan bisa di-extend kapan saja'],qris:1},
     {label:'Membership Grup',tag:'Khusus 1 Grup',name:'VIP Grup (Jadibot)',desc:'Aktifkan bot nomor kamu di 1 grup terdaftar.',amount:'Rp19.000',per:'/bulan',
      benefits:['Memakai nomor WhatsApp kamu sendiri','Berlaku khusus untuk 1 grup terdaftar','Batas limit harian per anggota','Respon bot stabil, cepat, dan teratur'],how:'Cara beli di grup WhatsApp:',cmd:'!buyvip',note:'Ketik di grup setelah nomor kamu jadi bot'},
     {label:'Power User',tag:'1 Grup · Bebas Limit',name:'VVIP Grup (Jadibot)',desc:'Khusus 1 grup, semua anggota bebas pakai tanpa limit harian.',amount:'Rp30.000',per:'/bulan',
@@ -892,7 +852,7 @@ function planCard(p){
   var h='<article class="price'+(p.feat?' featured':'')+'"><div class="price-top"><span class="label">'+p.label+'</span><span class="tag">'+p.tag+'</span></div>'+
     '<h3>'+p.name+'</h3><p class="desc">'+p.desc+'</p><div class="amount">'+p.amount+'<small>'+p.per+'</small></div>'+
     '<ul class="benefits">'+p.benefits.map(function(b){return '<li>'+b+'</li>'}).join('')+'</ul>';
-  if(p.qris)h+='<button type="button" class="btn" data-buy="pro">Beli Jadibot Pro</button>';
+  if(p.qris)h+='<button type="button" class="btn" data-buy="pro">Beli via QRIS</button>';
   else h+='<div class="buy"><div class="buy-title">'+p.how+'</div><div class="command"><code>'+p.cmd+'</code><button type="button" class="copy" data-copy="'+p.cmd+'">Salin</button></div><div class="note">'+p.note+'</div></div>';
   return h+'</article>';
 }
@@ -930,35 +890,13 @@ $('dlgGo').addEventListener('click',function(){
   var r=$$('input[name=probot]').filter(function(x){return x.checked})[0];if(!r)return;
   var go=$('dlgGo');if(go.getAttribute('aria-busy')==='true')return;$('dlgErr').hidden=true;go.setAttribute('aria-busy','true');go.textContent='Membuat tagihan…';
   api.checkout(r.value).then(function(res){
-    $('dlgSub').hidden=true;$('dlgBody').innerHTML=orderHtml(res);go.hidden=true;loadOrders();
-  }).catch(function(err){var de=$('dlgErr');de.textContent=err.message;de.hidden=false}).then(function(){go.removeAttribute('aria-busy');go.textContent='Buat pesanan'});
+    var h='<div class="pay"><div class="big">Rp'+Number(res.amount||10000).toLocaleString('id-ID')+'</div>';
+    if(res.qr_image)h+='<div class="qr"><img src="'+esc(res.qr_image)+'" alt="QRIS pembayaran Jadibot Pro"></div><p class="hint">Scan dengan aplikasi e-wallet atau mobile banking. Paket aktif otomatis setelah pembayaran terverifikasi.</p>';
+    if(res.payment_url&&/^https:\/\//.test(res.payment_url))h+='<p style="margin-top:12px"><a class="btn" href="'+esc(res.payment_url)+'">Buka halaman pembayaran</a></p>';
+    if(res.demo)h+='<p class="hint">Mode demo: tagihan tidak benar-benar dibuat.</p>';
+    $('dlgSub').hidden=true;$('dlgBody').innerHTML=h+'</div>';go.hidden=true;
+  }).catch(function(err){var de=$('dlgErr');de.textContent=err.message;de.hidden=false}).then(function(){go.removeAttribute('aria-busy');go.textContent='Buat tagihan QRIS'});
 });
-
-/* Tampilan pesanan manual: kode + tombol chat admin (pesan sudah berformat) */
-function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
-function orderHtml(o){
-  var h='<div class="pay"><div class="big">'+rp(o.amount)+'</div><div class="code">'+esc(o.code)+'</div>';
-  if(o.existing)h+='<p class="hint" style="margin:-6px 0 12px">Kamu sudah punya pesanan ini yang menunggu pembayaran.</p>';
-  if(o.payment_info)h+='<div class="info">'+esc(o.payment_info)+'</div>';
-  h+='<ol class="steps"><li>Klik tombol di bawah, chat WhatsApp admin terbuka dengan pesan berisi kode order.</li><li>Kirim pesannya, lalu kirim bukti pembayaran.</li><li>Admin memeriksa dan mengaktifkan paketmu. Status pesanan bisa dilihat di tab Paket.</li></ol>';
-  if(o.wa_url&&/^https:\/\/wa\.me\//.test(o.wa_url))h+='<a class="btn" href="'+esc(o.wa_url)+'" target="_blank" rel="noopener">Chat admin via WhatsApp</a>';
-  if(o.demo)h+='<p class="hint">Mode demo: pesanan tidak benar-benar dibuat.</p>';
-  return h+'</div>';
-}
-var ORD_LABEL={pending:'Menunggu pembayaran',approved:'Aktif',rejected:'Ditolak'};
-function loadOrders(){
-  api.orders().then(function(r){
-    var box=$('orders'),list=(r&&r.orders)||[];
-    if(!list.length){box.hidden=true;return}
-    box.innerHTML='<h3>Pesanan kamu</h3>'+list.map(function(o){
-      return '<div class="ord"><div class="o-main">'+esc(o.bot_name)+' · '+rp(o.amount)+'<small><code>'+esc(o.code)+'</code> · '+esc(fmtDate(o.created_at))+(o.note?' · '+esc(o.note):'')+'</small></div>'+
-        '<span class="pill '+esc(o.status)+'">'+esc(ORD_LABEL[o.status]||o.status)+'</span>'+
-        (o.wa_url&&/^https:\/\/wa\.me\//.test(o.wa_url)?'<a class="btn alt sm" href="'+esc(o.wa_url)+'" target="_blank" rel="noopener">Chat admin</a>':'')+'</div>';
-    }).join('');
-    box.hidden=false;
-  }).catch(function(){});
-}
-loadOrders();
 
 /* ---------- Tab 4: profil ---------- */
 function renderProfile(){
@@ -1034,22 +972,19 @@ var COMMANDS=[
  {key:'youtube',cat:'downloader',name:'YouTube',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video atau audio YouTube. Kualitas dan batas durasi bisa diatur.',cmds:[{n:'ytmp4',u:'Unduh sebagai video'},{n:'ytmp3',u:'Unduh sebagai audio'}],fields:[{k:'quality',t:'seg',l:'Kualitas video',o:[['360','360p'],['720','720p'],['1080','1080p']]},{k:'maxMin',t:'num',l:'Batas durasi (menit)',max:120}]},
  {key:'facebook',cat:'downloader',name:'Facebook',ic:'download',tags:['Media'],desc:'Unduh video Facebook dari link.',cmds:[{n:'fb',u:'Tempel link video Facebook'}]},
  {key:'tagall',cat:'grup',name:'Tag Semua',ic:'at',tags:['Admin'],desc:'Mention semua anggota grup sekaligus. Khusus admin grup.',cmds:[{n:'tagall',u:'Ketik di grup'}]},
- {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix','total'],cfg:1,desc:'Tampilkan daftar command per kategori. Pilih tampilan v1 (daftar) atau v2 (kartu bergambar).',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
+ {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix'],cfg:1,desc:'Tampilkan daftar command per kategori. Bentuk tampilannya bisa diatur.',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
 ];
 var ITEMS=PLUGINS.concat(COMMANDS);
-var VARS={total:'Jumlah command aktif',prefix:'Prefix bot',user:'Nama anggota',groupName:'Nama grup',count:'Jumlah anggota',botName:'Nama bot'};
+var VARS={prefix:'Prefix bot',user:'Nama anggota',groupName:'Nama grup',count:'Jumlah anggota',botName:'Nama bot'};
 var ALIAS={nama:'user',grup:'groupName',jumlah:'count'};
 var DEFAULTS={
- welcome:{title:'Selamat datang!',message:'Halo {user}, selamat datang di {groupName}! Kamu anggota ke-{count}. Jangan lupa baca deskripsi grup ya.',showPfp:true,theme:'dark',style:'classic',subtitle:'di {groupName}',showCount:true},
- goodbye:{title:'Sampai jumpa!',message:'{user} telah meninggalkan {groupName}. Semoga sukses selalu!',showPfp:true,theme:'dark',style:'classic',subtitle:'di {groupName}',showCount:true},
+ welcome:{title:'Selamat datang!',message:'Halo {user}, selamat datang di {groupName}! Kamu anggota ke-{count}. Jangan lupa baca deskripsi grup ya.',showPfp:true,theme:'dark'},
+ goodbye:{title:'Sampai jumpa!',message:'{user} telah meninggalkan {groupName}. Semoga sukses selalu!',showPfp:true,theme:'dark'},
  sticker:{pack:'{groupName}',author:'{user}'},
  tiktok:{noWm:true,audio:false},
  youtube:{quality:'720',maxMin:10},
  work:{currency:'koin',cooldown:60,jobs:[{name:'Kurir',pay:500},{name:'Petani',pay:300},{name:'Programmer',pay:1500}]},
- menu:{version:'v1',imageUrl:'',header:'Halo {user}! Ini menu {botName}.',footer:'Ketik {prefix}menu untuk membuka lagi.',style:'list',showDesc:true,
-  body:'\u2618\uFE0F Welcome to *{botName}*\n\nPrefix: `{prefix}` [ON]\nTotal Fitur: *{total}*\n\nPilih kategori dari dropdown di bawah:',
-  cardFooter:'\u257C  *Info Bot*\n\u256D\u257C\u2501\u2508\u2501\u2501\u2501\u2508\u2501\u2501\u2501\u23EC\u257C\n\u2586 Bot Name : *{botName}*\n\u2586 Total Fitur : *{total}*\n\u2570\u2501\u257C\u2501\u2508\u2501\u2501\u2501\u2508\u2501\u2501\u2501\u2508',
-  menuLabel:'\u2325 \u1D0D\u1D07\u0274\u1D1C',ownerLabel:'\u238B \u1D0F\u1D21\u0274\u1D07\u0280',selectTitle:'\u2630 MENU',allLabel:'Semua command'}
+ menu:{header:'Halo {user}! Ini menu {botName}.',footer:'Ketik {prefix}menu untuk membuka lagi.',style:'list',showDesc:true}
 };
 var MODE='home',CUR=null,APP=newApp(),gsN=0;
 var homeEls=[document.querySelector('header.top'),document.querySelector('main'),$('bar')];
@@ -1194,8 +1129,6 @@ function renderGroupList(){
   if(APP.groups===null){box.innerHTML='<p class="skel">Memuat grup…</p>';return}
   var h=APP.gerr?'<p class="err" style="display:block;margin-top:12px">Gagal memperbarui: '+esc(APP.gerr)+'</p>':'';
   if(!APP.groups.length){box.innerHTML=h+'<p class="skel">Bot belum masuk ke grup mana pun. Tambahkan nomor bot ke grup WhatsApp, lalu tekan Perbarui.</p>';return}
-  var anyOn=APP.groups.some(function(g){return g.enabled});
-  h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><button type="button" class="btn danger sm" data-ap="gall"'+(anyOn?'':' disabled')+'>Matikan semua grup</button></div>';
   box.innerHTML=h+'<div class="glist">'+APP.groups.map(function(g){
     return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+fmtNum(g.members)+' anggota · Masuk '+esc(fmtDate(g.joined_at))+'</small></div><span class="pill"><i class="dot'+(g.enabled?' ok':'')+'"></i>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></div>';
   }).join('')+'</div>';
@@ -1214,7 +1147,7 @@ function renderItems(kind){
   var g=groupById(APP.selPlug);
   box.innerHTML='<div class="card gp-bar"><span class="lab">Grup</span><div class="gp-row"><div id="gpSel"></div>'+
     '<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label></div>'+
-    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p>'+(g.enabled?'<p style="margin-top:12px"><button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button></p>':'')+'</div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih grup',value:g.id,
     options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:x.enabled?'Aktif':'Nonaktif'}}),
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
@@ -1266,29 +1199,13 @@ function editBody(k,c,p){
   if(k==='work')return '<div><label class="lab" for="cCur">Nama mata uang</label><input class="inp" id="cCur" maxlength="12" value="'+esc(c.currency)+'"></div>'+
     '<div><label class="lab" for="cCd">Cooldown (menit)</label><input class="inp" id="cCd" type="number" min="0" max="1440" value="'+esc(c.cooldown)+'"></div>'+
     '<div><span class="lab">Daftar pekerjaan dan gaji</span><div id="jobs">'+c.jobs.map(jobRow).join('')+'</div><button type="button" class="btn alt sm" data-ap="jadd">+ Tambah pekerjaan</button><p class="hint">Maksimal 20 pekerjaan.</p></div>';
-  if(k==='menu'){var v2=c.version==='v2';
-    return '<div><span class="lab" id="vLab">Versi menu</span><div class="seg" role="radiogroup" aria-labelledby="vLab"><label><input type="radio" name="cver" value="v1"'+(!v2?' checked':'')+'><span>V1 &middot; Daftar</span></label><label><input type="radio" name="cver" value="v2"'+(v2?' checked':'')+'><span>V2 &middot; Kartu gambar</span></label></div><p class="hint">Command tetap <strong>'+esc(PFX())+'menu</strong> untuk dua versi. Semua teks di bawah bisa kamu ubah bebas. {total} = jumlah command yang kamu aktifkan di grup ini.</p></div>'+
-    '<div id="cV1"'+(v2?' hidden':'')+' class="stack">'+
-      '<div><label class="lab" for="cHead">Teks pembuka</label><textarea class="inp" id="cHead" maxlength="200">'+esc(c.header)+'</textarea>'+vbar(p.vars)+'</div>'+
-      '<div><label class="lab" for="cFoot">Teks penutup</label><input class="inp" id="cFoot" maxlength="120" value="'+esc(c.footer)+'"></div>'+
-      '<div><span class="lab" id="stLab">Bentuk daftar</span><div class="seg" role="radiogroup" aria-labelledby="stLab"><label><input type="radio" name="cstyle" value="list"'+(c.style!=='box'?' checked':'')+'><span>Daftar</span></label><label><input type="radio" name="cstyle" value="box"'+(c.style==='box'?' checked':'')+'><span>Kotak</span></label></div></div>'+
-      '<label class="sw"><input type="checkbox" role="switch" id="cDesc"'+(c.showDesc?' checked':'')+'><span class="sw-t"></span><span>Tampilkan keterangan command</span></label>'+
-    '</div>'+
-    '<div id="cV2"'+(v2?'':' hidden')+' class="stack">'+
-      '<div><label class="lab" for="cImg">URL gambar kartu</label><input class="inp" id="cImg" type="text" inputmode="url" maxlength="500" placeholder="https://contoh.com/menu.png" value="'+esc(c.imageUrl||'')+'"><p class="hint">Gambar diambil oleh bot dari URL ini, tidak diunggah ke web. Harus https, maks 5 MB. Kosongkan untuk gambar bawaan bot.</p></div>'+
-      '<div><label class="lab" for="cBody">Teks kartu (isi pesan)</label><textarea class="inp" id="cBody" rows="6" maxlength="600">'+esc(c.body)+'</textarea>'+vbar(p.vars)+'</div>'+
-      '<div><label class="lab" for="cCFoot">Footer kartu</label><textarea class="inp" id="cCFoot" rows="5" maxlength="400">'+esc(c.cardFooter)+'</textarea></div>'+
-      '<div><label class="lab" for="cMLab">Tulisan tombol menu</label><input class="inp" id="cMLab" maxlength="30" value="'+esc(c.menuLabel)+'"></div>'+
-      '<div><label class="lab" for="cOLab">Tulisan tombol owner</label><input class="inp" id="cOLab" maxlength="30" value="'+esc(c.ownerLabel)+'"></div>'+
-      '<div><label class="lab" for="cSel">Judul dropdown</label><input class="inp" id="cSel" maxlength="30" value="'+esc(c.selectTitle)+'"></div>'+
-      '<div><label class="lab" for="cAll">Tulisan baris &ldquo;semua&rdquo;</label><input class="inp" id="cAll" maxlength="40" value="'+esc(c.allLabel)+'"></div>'+
-    '</div>';}
-  return '<div><span class="lab" id="stLab2">Gaya kartu</span><div class="seg" role="radiogroup" aria-labelledby="stLab2"><label><input type="radio" name="cstyle2" value="classic"'+(c.style!=='swiss'?' checked':'')+'><span>Klasik</span></label><label><input type="radio" name="cstyle2" value="swiss"'+(c.style==='swiss'?' checked':'')+'><span>Swiss mono</span></label></div></div>'+
-   '<div><label class="lab" for="cTitle">Judul kartu</label><input class="inp" id="cTitle" maxlength="40" value="'+esc(c.title)+'"></div>'+
-   '<div><label class="lab" for="cSub">Subjudul kartu</label><input class="inp" id="cSub" maxlength="60" value="'+esc(c.subtitle==null?'di {groupName}':c.subtitle)+'"><p class="hint">Baris di bawah nama anggota. Boleh dikosongkan.</p></div>'+
-   '<div><label class="lab" for="cMsg">Pesan (caption)</label><textarea class="inp" id="cMsg" maxlength="300">'+esc(c.message)+'</textarea><p class="cnt" id="cCnt"></p>'+vbar(p.vars)+'</div>'+
+  if(k==='menu')return '<div><label class="lab" for="cHead">Teks pembuka</label><textarea class="inp" id="cHead" maxlength="200">'+esc(c.header)+'</textarea>'+vbar(p.vars)+'</div>'+
+    '<div><label class="lab" for="cFoot">Teks penutup</label><input class="inp" id="cFoot" maxlength="120" value="'+esc(c.footer)+'"></div>'+
+    '<div><span class="lab" id="stLab">Bentuk daftar</span><div class="seg" role="radiogroup" aria-labelledby="stLab"><label><input type="radio" name="cstyle" value="list"'+(c.style!=='box'?' checked':'')+'><span>Daftar</span></label><label><input type="radio" name="cstyle" value="box"'+(c.style==='box'?' checked':'')+'><span>Kotak</span></label></div></div>'+
+    '<label class="sw"><input type="checkbox" role="switch" id="cDesc"'+(c.showDesc?' checked':'')+'><span class="sw-t"></span><span>Tampilkan keterangan command</span></label>';
+  return '<div><label class="lab" for="cTitle">Judul</label><input class="inp" id="cTitle" maxlength="40" value="'+esc(c.title)+'"></div>'+
+   '<div><label class="lab" for="cMsg">Pesan</label><textarea class="inp" id="cMsg" maxlength="300">'+esc(c.message)+'</textarea><p class="cnt" id="cCnt"></p>'+vbar(p.vars)+'</div>'+
    '<label class="sw"><input type="checkbox" role="switch" id="cPfp"'+(c.showPfp?' checked':'')+'><span class="sw-t"></span><span>Tampilkan foto profil anggota</span></label>'+
-   '<label class="sw"><input type="checkbox" role="switch" id="cCount"'+(c.showCount!==false?' checked':'')+'><span class="sw-t"></span><span>Tampilkan jumlah anggota di kartu</span></label>'+
    '<div><span class="lab" id="thLab">Tema kartu</span><div class="seg" role="radiogroup" aria-labelledby="thLab"><label><input type="radio" name="ctheme" value="dark"'+(c.theme!=='light'?' checked':'')+'><span>Gelap</span></label><label><input type="radio" name="ctheme" value="light"'+(c.theme==='light'?' checked':'')+'><span>Terang</span></label></div></div>';
 }
 function renderEditor(){
@@ -1296,19 +1213,10 @@ function renderEditor(){
   $('plugArea').innerHTML='<button type="button" class="ghost" data-ap="pback">&larr; Kembali</button>'+
    '<div class="edit" id="plugEdit"><div class="card"><div><h2>Pengaturan '+esc(p.name)+'</h2><p class="hint">Berlaku untuk grup <strong>'+esc(g.name)+'</strong>.</p></div>'+editBody(e.key,c,p)+
    '<div class="row-act"><button type="button" class="btn" data-ap="psave">Simpan</button><button type="button" class="btn alt" data-ap="preset">Kembalikan ke default</button></div></div>'+
-   '<div class="pv-side"><span class="lab">Pratinjau langsung</span>'+pvName(e.key)+'<div id="prev"></div><p class="hint">'+((e.key==='welcome'||e.key==='goodbye')?'Pratinjau memakai data contoh dan berubah saat kamu mengetik. Foto profil asli diambil dari WhatsApp anggota (jadi hitam putih di gaya Swiss).':'Pratinjau memakai data contoh. Hasil asli menyesuaikan anggota dan grupnya.')+'</p></div></div>';
+   '<div><span class="lab">Pratinjau</span><div id="prev"></div><p class="hint">Pratinjau memakai data contoh. Hasil asli menyesuaikan anggota dan grupnya.</p></div></div>';
   if($('cCnt'))$('cCnt').textContent=c.message.length+'/300';drawPrev();
 }
 function fill(t,v){return String(t).replace(/\{(\w+)\}/g,function(m,k){var a=ALIAS[k]||k;return v[a]!=null?v[a]:m})}
-function okImgUrl(u){return /^https:\/\/[^\s\/@]+(\/\S*)?$/.test(u||'')&&u.length<=500}
-function menuTotal(){var g=groupById(APP.selPlug),m=(APP.plug&&g&&APP.plug[CUR.id+'|'+g.id])||{};return COMMANDS.filter(function(it){return m[it.key]&&m[it.key].enabled}).length}
-function fmtMd(t){return esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>')}
-function menuCardV2(c,v){
-  var img=okImgUrl(c.imageUrl);
-  return '<div class="mcard">'+(img?'<img src="'+esc(c.imageUrl)+'" alt="" referrerpolicy="no-referrer">':'<div class="mcard-ph">Gambar bawaan bot</div>')+
-   '<div class="mcard-b"><p>'+fmtMd(fill(c.body,v))+'</p></div>'+
-   '<div class="mcard-f">'+fmtMd(fill(c.cardFooter,v))+'</div><div class="mcard-btn"><span>'+esc(fill(c.menuLabel,v))+' &#9662;</span><span>'+esc(fill(c.ownerLabel,v))+'</span></div></div>';
-}
 function menuText(c,v){
   var o=[fill(c.header,v),''];
   CATS.forEach(function(k){
@@ -1320,64 +1228,13 @@ function menuText(c,v){
   });
   o.push(fill(c.footer,v));return o.join('\n');
 }
-/*CARDSVG-START (port dari bot/lib/card.js; ubah keduanya bersamaan)*/
-var CVT={welcome:{dark:{bg1:'#0b1220',bg2:'#16213e',card:'#ffffff',cardOp:0.06,line:'#ffffff',lineOp:0.14,text:'#f8fafc',muted:'#94a3b8',a1:'#34d399',a2:'#22d3ee',chipText:'#052e2b'},light:{bg1:'#ecfdf5',bg2:'#e0f2fe',card:'#ffffff',cardOp:0.85,line:'#0f172a',lineOp:0.08,text:'#0f172a',muted:'#475569',a1:'#10b981',a2:'#0ea5e9',chipText:'#ffffff'}},
- goodbye:{dark:{bg1:'#190d14',bg2:'#2a1426',card:'#ffffff',cardOp:0.06,line:'#ffffff',lineOp:0.14,text:'#fdf2f8',muted:'#a8a0ad',a1:'#fb7185',a2:'#f59e0b',chipText:'#3b0a14'},light:{bg1:'#fff1f2',bg2:'#fff7ed',card:'#ffffff',cardOp:0.85,line:'#0f172a',lineOp:0.08,text:'#0f172a',muted:'#57534e',a1:'#f43f5e',a2:'#f97316',chipText:'#ffffff'}}};
-var CVS={dark:{bg:'#0a0a0a',ink:'#f5f5f5',mut:'#8c8c8c'},light:{bg:'#f5f5f5',ink:'#0a0a0a',mut:'#6b6b6b'}};
-var CVF="Inter,'Plus Jakarta Sans',system-ui,sans-serif";
-function cvFit(t,s,w){t=String(t==null?'':t).replace(/\s+/g,' ').trim();var m=Math.max(3,Math.floor(w/(s*.55)));return t.length<=m?t:t.slice(0,m-1).replace(/\s+$/,'')+'\u2026'}
-function cvInit(n){var m=String(n||'').trim().match(/[\p{L}\p{N}]/u);return (m?m[0]:'?').toUpperCase()}
-function cvNoName(n){return /^[+\d]|^Anggota/.test(String(n||'').trim())||!String(n||'').trim()}
-function cardSvg(o){
-  var kind=o.kind==='goodbye'?'goodbye':'welcome',theme=o.theme==='light'?'light':'dark',cnt=o.showCount!==false,sub=o.subtitle==null?'di '+o.groupName:o.subtitle,W=1000,H=420,F=CVF,out;
-  if(o.style==='swiss'){
-    var c=CVS[theme],label=kind==='goodbye'?'GOODBYE':'WELCOME',chip=(kind==='goodbye'?'Sisa anggota':'Anggota ke').toUpperCase(),ax=48,ay=132,as=168,av;
-    if(o.photo)av='<clipPath id="cvclip"><rect x="'+ax+'" y="'+ay+'" width="'+as+'" height="'+as+'"/></clipPath><rect x="'+ax+'" y="'+ay+'" width="'+as+'" height="'+as+'" fill="#8a8a8a"/><g clip-path="url(#cvclip)" fill="#c4c4c4"><circle cx="'+(ax+as/2)+'" cy="'+(ay+66)+'" r="28"/><ellipse cx="'+(ax+as/2)+'" cy="'+(ay+as+6)+'" rx="58" ry="62"/></g>';
-    else av='<rect x="'+ax+'" y="'+ay+'" width="'+as+'" height="'+as+'" fill="'+c.ink+'"/>'+(cvNoName(o.name)
-      ?'<clipPath id="cvclip"><rect x="'+ax+'" y="'+ay+'" width="'+as+'" height="'+as+'"/></clipPath><g clip-path="url(#cvclip)" fill="'+c.bg+'"><circle cx="'+(ax+as/2)+'" cy="'+(ay+66)+'" r="28"/><ellipse cx="'+(ax+as/2)+'" cy="'+(ay+as+6)+'" rx="58" ry="62"/></g>'
-      :'<text x="'+(ax+as/2)+'" y="'+(ay+as/2+38)+'" text-anchor="middle" font-family="'+F+'" font-weight="700" font-size="112" fill="'+c.bg+'">'+esc(cvInit(o.name))+'</text>');
-    out='<svg class="cv" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pratinjau kartu">'+
-      '<rect width="'+W+'" height="'+H+'" fill="'+c.bg+'"/><rect x="48" y="65" width="13" height="13" fill="'+c.ink+'"/>'+
-      '<text x="72" y="78" font-family="'+F+'" font-weight="700" font-size="15" letter-spacing="5" fill="'+c.ink+'">'+label+'</text>'+
-      '<text x="952" y="78" text-anchor="end" font-family="'+F+'" font-weight="500" font-size="15" letter-spacing="1" fill="'+c.mut+'">'+esc(cvFit(o.botName||'NeyhraBot',15,360))+'</text>'+
-      '<rect x="48" y="100" width="904" height="3" fill="'+c.ink+'"/>'+av+
-      '<text x="264" y="188" font-family="'+F+'" font-weight="700" font-size="58" letter-spacing="-1.5" fill="'+c.ink+'">'+esc(cvFit(o.title,58,688))+'</text>'+
-      '<text x="264" y="240" font-family="'+F+'" font-weight="500" font-size="34" fill="'+c.ink+'">'+esc(cvFit(o.name,34,688))+'</text>'+
-      '<text x="264" y="280" font-family="'+F+'" font-weight="500" font-size="22" fill="'+c.mut+'">'+esc(cvFit(sub,22,688))+'</text>'+
-      '<rect x="48" y="324" width="904" height="1" fill="'+c.ink+'" fill-opacity="0.28"/>'+
-      (cnt?'<text x="48" y="378" font-family="'+F+'" font-weight="700" font-size="16" letter-spacing="3" fill="'+c.mut+'">'+esc(chip)+'</text><text x="952" y="378" text-anchor="end" font-family="'+F+'" font-weight="700" font-size="52" letter-spacing="-1" fill="'+c.ink+'">'+esc(String(o.count==null?'':o.count))+'</text>':'')+'</svg>';
-    return out}
-  var t=CVT[kind][theme],lab=kind==='goodbye'?'GOODBYE':'WELCOME',chip2=kind==='goodbye'?'Sisa '+o.count+' anggota':'Anggota ke-'+o.count,chipW=Math.round(chip2.length*14.5+44),ax2=190,ay2=210,ar=92,av2;
-  var cl='<clipPath id="cvclip"><circle cx="'+ax2+'" cy="'+ay2+'" r="'+ar+'"/></clipPath>',sil=function(fill,op){return '<g clip-path="url(#cvclip)" fill="'+fill+'" opacity="'+op+'"><circle cx="'+ax2+'" cy="'+(ay2-24)+'" r="32"/><ellipse cx="'+ax2+'" cy="'+(ay2+78)+'" rx="62" ry="52"/></g>'};
-  if(o.photo)av2=cl+'<circle cx="'+ax2+'" cy="'+ay2+'" r="'+ar+'" fill="#8a8f98"/>'+sil('#c9ccd1',1);
-  else if(cvNoName(o.name))av2=cl+'<circle cx="'+ax2+'" cy="'+ay2+'" r="'+ar+'" fill="url(#cvacc)" opacity="0.9"/>'+sil(t.chipText,0.85);
-  else av2='<circle cx="'+ax2+'" cy="'+ay2+'" r="'+ar+'" fill="url(#cvacc)" opacity="0.9"/><text x="'+ax2+'" y="'+(ay2+34)+'" text-anchor="middle" font-family="'+F+'" font-weight="700" font-size="96" fill="'+t.chipText+'">'+esc(cvInit(o.name))+'</text>';
-  return '<svg class="cv" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pratinjau kartu"><defs>'+
-    '<linearGradient id="cvbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+t.bg1+'"/><stop offset="1" stop-color="'+t.bg2+'"/></linearGradient>'+
-    '<linearGradient id="cvacc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+t.a1+'"/><stop offset="1" stop-color="'+t.a2+'"/></linearGradient>'+
-    '<filter id="cvblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter></defs>'+
-    '<rect width="'+W+'" height="'+H+'" fill="url(#cvbg)"/><circle cx="90" cy="40" r="150" fill="'+t.a1+'" opacity="0.30" filter="url(#cvblur)"/><circle cx="930" cy="400" r="170" fill="'+t.a2+'" opacity="0.28" filter="url(#cvblur)"/>'+
-    '<rect x="28" y="28" width="'+(W-56)+'" height="'+(H-56)+'" rx="36" fill="'+t.card+'" fill-opacity="'+t.cardOp+'" stroke="'+t.line+'" stroke-opacity="'+t.lineOp+'" stroke-width="2"/>'+
-    '<circle cx="'+ax2+'" cy="'+ay2+'" r="'+(ar+14)+'" fill="none" stroke="url(#cvacc)" stroke-width="6"/>'+av2+
-    '<rect x="352" y="76" width="152" height="38" rx="19" fill="url(#cvacc)"/><text x="428" y="102" text-anchor="middle" font-family="'+F+'" font-weight="700" font-size="18" letter-spacing="3" fill="'+t.chipText+'">'+lab+'</text>'+
-    '<text x="352" y="178" font-family="'+F+'" font-weight="700" font-size="50" fill="'+t.text+'">'+esc(cvFit(o.title,50,590))+'</text>'+
-    '<text x="352" y="236" font-family="'+F+'" font-weight="700" font-size="36" fill="url(#cvacc)">'+esc(cvFit(o.name,36,590))+'</text>'+
-    '<text x="352" y="282" font-family="'+F+'" font-weight="500" font-size="26" fill="'+t.muted+'">'+esc(cvFit(sub,26,590))+'</text>'+
-    (cnt?'<rect x="352" y="312" width="'+chipW+'" height="44" rx="22" fill="'+t.text+'" fill-opacity="0.10"/><text x="'+(352+chipW/2)+'" y="342" text-anchor="middle" font-family="'+F+'" font-weight="700" font-size="21" fill="'+t.text+'">'+esc(chip2)+'</text>':'')+
-    '<text x="'+(W-60)+'" y="'+(H-52)+'" text-anchor="end" font-family="'+F+'" font-weight="500" font-size="18" fill="'+t.muted+'">'+esc(cvFit(o.botName||'NeyhraBot',18,260))+'</text></svg>'}
-/*CARDSVG-END*/
-function pvName(k){return (k==='welcome'||k==='goodbye')?'<input class="inp" id="pvName" maxlength="30" aria-label="Nama contoh untuk pratinjau" placeholder="Nama contoh (hanya untuk pratinjau)" value="'+esc(APP.prevName==null?'Budi Santoso':APP.prevName)+'">':''}
-function cardPrev(k,c,v){
-  var sub=c.subtitle==null?'di '+v.groupName:fill(c.subtitle,v);
-  return cardSvg({kind:k,theme:c.theme,style:c.style,title:fill(c.title,v),subtitle:sub,name:v.user,groupName:v.groupName,count:v.count,botName:v.botName,showCount:c.showCount!==false,photo:!!c.showPfp})+
-   '<p class="wcap">'+esc(fill(c.message,{user:'@'+v.user,groupName:v.groupName,count:v.count,botName:v.botName}))+'</p>'}
 function drawPrev(){
-  var e=APP.edit,c=e.cfg,g=groupById(APP.selPlug),pn=(e.key==='welcome'||e.key==='goodbye')?((APP.prevName==null?'Budi Santoso':APP.prevName).trim()||'Anggota baru'):'Budi',v={user:pn,groupName:g.name,count:String(e.key==='welcome'?g.members+1:g.members),botName:CUR.name,prefix:PFX(),total:String(menuTotal())},h;
+  var e=APP.edit,c=e.cfg,g=groupById(APP.selPlug),v={user:'Budi',groupName:g.name,count:fmtNum(e.key==='welcome'?g.members+1:g.members),botName:CUR.name,prefix:PFX()},h;
   if(e.key==='sticker')h='<div class="stk"><span class="stk-i">S</span><div style="min-width:0"><b>'+esc(fill(c.pack,v)||'—')+'</b><small>'+esc(fill(c.author,v)||'—')+'</small></div></div>';
   else if(e.key==='work')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
-  else if(e.key==='menu')h=c.version==='v2'?menuCardV2(c,v):'<div class="mnu">'+esc(menuText(c,v))+'</div>';
-  else h=cardPrev(e.key,c,v);
+  else if(e.key==='menu')h='<div class="mnu">'+esc(menuText(c,v))+'</div>';
+  else h='<div class="wcard '+(c.theme==='light'?'light':'dark')+'">'+(c.showPfp?'<div class="pf">B</div>':'')+'<h4>'+esc(fill(c.title,v))+'</h4><p>'+esc(fill(c.message,v))+'</p><small>NeyhraBot</small></div>';
   $('prev').innerHTML=h;
 }
 function readEditor(){
@@ -1385,15 +1242,10 @@ function readEditor(){
   if(k==='sticker'){c.pack=$('cPack').value;c.author=$('cAuth').value}
   else if(k==='work'){c.currency=$('cCur').value;c.cooldown=Math.max(0,Math.floor(+$('cCd').value)||0);
     c.jobs=$$('#jobs .job').map(function(r){return{name:r.querySelector('.jn').value,pay:Math.max(0,Math.floor(+r.querySelector('.jp').value)||0)}})}
-  else if(k==='menu'){var st=$$('input[name=cstyle]').filter(function(x){return x.checked})[0],vr=$$('input[name=cver]').filter(function(x){return x.checked})[0];
-    c.version=vr?vr.value:'v1';$('cV1').hidden=c.version==='v2';$('cV2').hidden=c.version!=='v2';
-    c.header=$('cHead').value;c.footer=$('cFoot').value;c.style=st?st.value:'list';c.showDesc=$('cDesc').checked;
-    c.imageUrl=$('cImg').value.trim();c.body=$('cBody').value;c.cardFooter=$('cCFoot').value;c.menuLabel=$('cMLab').value;c.ownerLabel=$('cOLab').value;c.selectTitle=$('cSel').value;c.allLabel=$('cAll').value}
+  else if(k==='menu'){var st=$$('input[name=cstyle]').filter(function(x){return x.checked})[0];c.header=$('cHead').value;c.footer=$('cFoot').value;c.style=st?st.value:'list';c.showDesc=$('cDesc').checked}
   else if(itemOf(k).fields){itemOf(k).fields.forEach(function(f){c[f.k]=readField(f)})}
   else{var r=$$('input[name=ctheme]').filter(function(x){return x.checked})[0];
-    var sr=$$('input[name=cstyle2]').filter(function(x){return x.checked})[0],pv=$('pvName');
-    c.style=sr?sr.value:'classic';c.title=$('cTitle').value;c.subtitle=$('cSub').value;c.message=$('cMsg').value;c.showPfp=$('cPfp').checked;c.showCount=$('cCount').checked;c.theme=r?r.value:'dark';
-    if(pv)APP.prevName=pv.value;$('cCnt').textContent=c.message.length+'/300'}
+    c.title=$('cTitle').value;c.message=$('cMsg').value;c.showPfp=$('cPfp').checked;c.theme=r?r.value:'dark';$('cCnt').textContent=c.message.length+'/300'}
   drawPrev();
 }
 
@@ -1447,22 +1299,6 @@ $('app').addEventListener('click',function(e){
   if(a==='refresh'){
     btn.setAttribute('aria-busy','true');
     loadGroups(true).then(function(){toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
-  }else if(a==='gall'){
-    if(!confirm('Matikan bot di SEMUA grup sekaligus? Pengaturan plugin tiap grup tidak dihapus.'))return;
-    btn.setAttribute('aria-busy','true');
-    api.setAllGroups(CUR.id,false).then(function(){
-      (A.groups||[]).forEach(function(x){x.enabled=false});A.edit=null;toast('Bot dimatikan di semua grup');
-      if(A===APP)renderGroupList();
-    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
-  }else if(a==='pall'){
-    var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS:PLUGINS).map(function(x){return x.key});
-    if(!confirm('Matikan semua '+lbl+' di grup \u201C'+g.name+'\u201D? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
-    btn.setAttribute('aria-busy','true');
-    api.setPluginsBulk(CUR.id,g.id,false,keys,isCmd?'commands':'plugins').then(function(){
-      var gk=CUR.id+'|'+g.id,m=A.plug[gk]=A.plug[gk]||{};
-      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false})});A.edit=null;
-      toast('Semua '+lbl+' dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
-    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='link'){
     var bb=CUR;closeBot();openLink(bb.id);
   }else if(a==='ptoggle'){
@@ -1485,7 +1321,7 @@ $('app').addEventListener('click',function(e){
   else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]);renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
   else if(a==='psave'){
     var c=A.edit.cfg,ek=A.edit.key,gk=CUR.id+'|'+g.id;
-    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='work'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
+    var k0=A.edit.key,bad=k0==='work'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
     if(bad){toast(bad);return}
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,ek,{config:c}).then(function(){
