@@ -148,16 +148,18 @@ main.container{padding-bottom:170px}
 .price .desc{font-size:13.5px;min-height:42px}
 .amount{font:700 30px var(--disp);color:var(--ink);letter-spacing:-.03em;margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .amount s{font-weight:500;text-decoration:line-through;text-decoration-thickness:1px}
+.amt-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
 .amt-now{display:block}
-.amt-was{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font:500 13.5px var(--body);letter-spacing:0;color:var(--muted)}
-.amt-save{font:700 12px var(--body);padding:2px 8px;border-radius:4px;color:var(--promo);background:var(--promo-bg);border:1px solid var(--promo-line)}
+.amt-save{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1;padding:7px 11px;border-radius:var(--r-s);color:var(--promo);background:var(--promo-bg);border:1px solid var(--promo-line);font:700 18px var(--disp);letter-spacing:-.02em}
+.amt-save b{font:600 11.5px var(--body);letter-spacing:0}
+.amt-was{margin-top:6px;font:500 13.5px var(--body);letter-spacing:0;color:var(--muted)}
+.amt-meta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-top:10px;font:600 12.5px/1.4 var(--body);letter-spacing:0;color:var(--promo)}
+.amt-meta::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--promo)}
+.amt-meta time{font-weight:500;color:var(--muted)}
 .promo-flag{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 12px;padding:9px 12px;margin-bottom:18px;border-radius:var(--r-s);border:1px solid var(--promo-line);background:var(--promo-bg);color:var(--promo);font:600 12.5px/1.35 var(--body)}
-.promo-flag time{font-weight:500;opacity:.85}
-.featured .amt-was{color:#a5a5ac}
-.featured .promo-flag,.featured .amt-save{--promo:#6fdba0;--promo-bg:rgba(111,219,160,.1);--promo-line:rgba(111,219,160,.35)}
-.pay .promo-flag{justify-content:center;text-align:center}
-.pay .amt-was{justify-content:center;margin:-2px 0 12px}
-.pay .amt-was s{font-weight:500}
+.featured .amt-was,.featured .amt-meta time{color:#a5a5ac}
+.featured .amt-save,.featured .amt-meta{--promo:#6fdba0;--promo-bg:rgba(111,219,160,.1);--promo-line:rgba(111,219,160,.35)}
+.pay .amt-was{margin:-2px 0 12px}
 .featured .amount{border-color:rgba(255,255,255,.16)}
 .amount small{font:400 13px var(--body);opacity:.7;margin-left:4px;letter-spacing:0}
 .benefits{flex:1;margin-bottom:18px}
@@ -913,14 +915,15 @@ function amountHtml(key,per){
   var p=priceOf(key);
   if(!p.promo)return rp(p.amount)+'<small>'+per+'</small>';
   var hemat=p.base>0?Math.round((1-p.amount/p.base)*100):0;
-  return '<span class="amt-now">'+rp(p.amount)+'<small>'+per+'</small></span>'+
-    '<span class="amt-was">Harga normal <s>'+rp(p.base)+'</s>'+(hemat>0?'<span class="amt-save">Hemat '+hemat+'%</span>':'')+'</span>';
+  return '<div class="amt-row"><span class="amt-now">'+rp(p.amount)+'<small>'+per+'</small></span>'+
+    (hemat>0?'<span class="amt-save"><b>Hemat</b>'+hemat+'%</span>':'')+'</div>'+
+    '<div class="amt-was">Harga normal <s>'+rp(p.base)+'</s></div>'+promoMeta(p.promo);
 }
 var BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 function tgl(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?(+m[3])+' '+BLN[+m[2]-1]+' '+m[1]:''}
-function promoFlag(label,until){
-  var t=tgl(until);
-  return '<div class="promo-flag"><span>'+esc(label||'Promo')+'</span>'+(t?'<time>Berlaku sampai '+t+'</time>':'')+'</div>';
+function promoMeta(promo){
+  var t=tgl(promo.until);
+  return '<div class="amt-meta"><span>'+esc(promo.label||'Promo')+'</span>'+(t?'<time>Berlaku sampai '+t+'</time>':'')+'</div>';
 }
 function priceLine(key){ // satu baris kalimat utk dialog: "Rp10.000 untuk 30 hari."
   var p=priceOf(key);
@@ -953,7 +956,6 @@ var PLANS={
 function planCard(p){
   var pr=priceOf(p.key);
   var per=p.key==='premium3'?'/3 bulan':p.key==='premium12'?'/1 tahun':'/bulan';
-  var badge=pr.promo?promoFlag(pr.promo.label,pr.promo.until):'';
   var ben=p.benefits.map(function(b){
     if(pr.days&&/Aktif \d+ hari/.test(b))return b.replace(/Aktif \d+ hari/,'Aktif '+pr.days+' hari');
     if(p.key==='premium12'&&/Hemat sekitar \d+%/.test(b)){
@@ -962,7 +964,7 @@ function planCard(p){
     }
     return b;
   });
-  var h='<article class="price'+(p.feat?' featured':'')+'">'+badge+'<div class="price-top"><span class="label">'+p.label+'</span><span class="tag">'+p.tag+'</span></div>'+
+  var h='<article class="price'+(p.feat?' featured':'')+'"><div class="price-top"><span class="label">'+p.label+'</span><span class="tag">'+p.tag+'</span></div>'+
     '<h3>'+p.name+'</h3><p class="desc">'+p.desc+'</p><div class="amount">'+amountHtml(p.key,per)+'</div>'+
     '<ul class="benefits">'+ben.map(function(b){return '<li>'+b+'</li>'}).join('')+'</ul>';
   if(p.qris)h+='<button type="button" class="btn" data-buy="pro">Beli Jadibot Pro</button>';
@@ -1046,9 +1048,10 @@ $('dlgGo').addEventListener('click',function(){
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function orderHtml(o){
   var promo=o.base_amount&&o.base_amount>o.amount;
-  var h='<div class="pay">'+(promo||o.promo_label?'<div class="promo-flag"><span>'+(o.promo_label?esc(o.promo_label):'Harga promo')+'</span></div>':'')+
+  var hm=promo?Math.round((1-o.amount/o.base_amount)*100):0;
+  var h='<div class="pay">'+(promo||o.promo_label?'<div class="promo-flag"><span>'+(o.promo_label?esc(o.promo_label):'Harga promo')+'</span>'+(hm>0?'<span>Hemat '+hm+'%</span>':'')+'</div>':'')+
     '<div class="big">'+rp(o.amount)+'</div>'+
-    (promo?'<div class="amt-was">Harga normal <s>'+rp(o.base_amount)+'</s><span class="amt-save">Hemat '+Math.round((1-o.amount/o.base_amount)*100)+'%</span></div>':'')+
+    (promo?'<div class="amt-was">Harga normal <s>'+rp(o.base_amount)+'</s></div>':'')+
     '<div class="code">'+esc(o.code)+'</div>';
   if(o.existing)h+='<p class="hint" style="margin:-6px 0 12px">Kamu sudah punya pesanan ini yang menunggu pembayaran.</p>';
   if(o.payment_info)h+='<div class="info">'+esc(o.payment_info)+'</div>';

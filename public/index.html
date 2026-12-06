@@ -137,13 +137,17 @@ a.cell-foot{text-decoration:underline;text-underline-offset:3px}
 .price .desc{font-size:13.5px;min-height:44px}
 .amount{font:700 32px var(--disp);color:var(--ink);letter-spacing:-.03em;margin:14px 0;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .amount s{font-weight:500;text-decoration:line-through;text-decoration-thickness:1px}
+.amt-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
 .amt-now{display:block}
-.amt-was{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font:500 13.5px var(--body);letter-spacing:0;color:var(--muted)}
-.amt-save{font:700 12px var(--body);padding:2px 8px;border-radius:4px;color:var(--promo);background:var(--promo-bg);border:1px solid var(--promo-line)}
+.amt-save{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1;padding:7px 11px;border-radius:var(--r-s);color:var(--promo);background:var(--promo-bg);border:1px solid var(--promo-line);font:700 18px var(--disp);letter-spacing:-.02em}
+.amt-save b{font:600 11.5px var(--body);letter-spacing:0}
+.amt-was{margin-top:6px;font:500 13.5px var(--body);letter-spacing:0;color:var(--muted)}
+.amt-meta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-top:10px;font:600 12.5px/1.4 var(--body);letter-spacing:0;color:var(--promo)}
+.amt-meta::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--promo)}
+.amt-meta time{font-weight:500;color:var(--muted)}
 .promo-flag{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 12px;padding:9px 12px;margin-bottom:18px;border-radius:var(--r-s);border:1px solid var(--promo-line);background:var(--promo-bg);color:var(--promo);font:600 12.5px/1.35 var(--body)}
-.promo-flag time{font-weight:500;opacity:.85}
-.featured .amt-was{color:#a5a5ac}
-.featured .promo-flag,.featured .amt-save{--promo:#6fdba0;--promo-bg:rgba(111,219,160,.1);--promo-line:rgba(111,219,160,.35)}
+.featured .amt-was,.featured .amt-meta time{color:#a5a5ac}
+.featured .amt-save,.featured .amt-meta{--promo:#6fdba0;--promo-bg:rgba(111,219,160,.1);--promo-line:rgba(111,219,160,.35)}
 .featured .amount{border-color:rgba(255,255,255,.16)}
 .amount small{font:400 13px var(--body);opacity:.7;margin-left:4px;letter-spacing:0}
 .benefits{flex:1;margin-bottom:18px}
@@ -1085,13 +1089,10 @@ const PLAN_KEY={pro:'pro',vip:'vip',vvip:'vvip','premium-1':'premium','premium-3
 const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const tgl=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?(+m[3])+' '+BLN[+m[2]-1]+' '+m[1]:''};
-function promoFlag(card,promo){
-  let f=card.querySelector('.promo-flag');
-  if(!f){f=document.createElement('div');f.className='promo-flag';card.insertBefore(f,card.firstChild)}
-  f.textContent='';
-  const a=document.createElement('span');a.textContent=promo.label||'Promo';f.appendChild(a);
+const escH=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function promoMeta(promo){
   const d=tgl(promo.until);
-  if(d){const t=document.createElement('time');t.textContent='Berlaku sampai '+d;f.appendChild(t)}
+  return '<div class="amt-meta"><span>'+escH(promo.label||'Promo')+'</span>'+(d?'<time>Berlaku sampai '+d+'</time>':'')+'</div>';
 }
 function applyPricing(plans){
   $$('.price[data-plan]').forEach(card=>{
@@ -1104,12 +1105,11 @@ function applyPricing(plans){
     const perTxt=card.dataset.per;
     if(p.promo&&p.promo.price<p.base){
       const hemat=p.base>0?Math.round((1-p.promo.price/p.base)*100):0;
-      box.innerHTML='<span class="amt-now">'+rp(p.promo.price)+'<small>'+perTxt+'</small></span>'+
-        '<span class="amt-was">Harga normal <s>'+rp(p.base)+'</s>'+(hemat>0?'<span class="amt-save">Hemat '+hemat+'%</span>':'')+'</span>';
-      promoFlag(card,p.promo);
+      box.innerHTML='<div class="amt-row"><span class="amt-now">'+rp(p.promo.price)+'<small>'+perTxt+'</small></span>'+
+        (hemat>0?'<span class="amt-save"><b>Hemat</b>'+hemat+'%</span>':'')+'</div>'+
+        '<div class="amt-was">Harga normal <s>'+rp(p.base)+'</s></div>'+promoMeta(p.promo);
     }else{
       box.innerHTML=rp(p.amount)+'<small>'+perTxt+'</small>';
-      const f=card.querySelector('.promo-flag');if(f)f.remove();
     }
     // teks benefit yang menyebut durasi/hemat menyesuaikan angka
     if(p.days)card.querySelectorAll('.benefits li').forEach(li=>{
