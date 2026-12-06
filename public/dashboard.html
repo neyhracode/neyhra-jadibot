@@ -383,6 +383,75 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .mcard-btn{display:flex;border-top:1px solid var(--line)}.mcard-btn span{flex:1;text-align:center;padding:10px;font-weight:600}.mcard-btn span+span{border-left:1px solid var(--line)}
 .mnu{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:var(--r-l);padding:16px}
 .cat-h small{font:400 13px var(--body);color:var(--muted);margin-left:10px}
+
+/* ===== Custom Command Builder ===== */
+.cc-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
+.cc-grid>*{min-width:0}
+.cc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.cc-head h2{font-size:18px}
+.cc-step{display:grid;gap:8px}
+.cc-step-h{display:flex;align-items:center;gap:8px;font:600 14px var(--body);color:var(--ink)}
+.cc-num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:inline-grid;place-items:center;font:700 11.5px var(--mono);flex:none}
+.cc-pick{position:relative}
+.cc-pick-btn{width:100%;min-height:48px;padding:10px 14px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--glass-hi);color:var(--ink);display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;transition:border-color .15s}
+.cc-pick-btn:hover,.cc-pick-btn[aria-expanded="true"]{border-color:var(--ink)}
+.cc-pick-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cc-pick-cmd{font:600 14px var(--mono);color:var(--ink)}
+.cc-pick-plg{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-pick-btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.cc-pick-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cc-drop{margin-top:8px;border:1px solid var(--alt-line);border-radius:var(--r);background:var(--bg);padding:10px;display:grid;gap:10px}
+.cc-drop-list{max-height:240px;overflow-y:auto;display:grid;gap:10px;padding-right:2px;overscroll-behavior:contain}
+.cc-grp-t{font-size:11.5px;font-weight:700;color:var(--muted);padding:0 4px 5px}
+.cc-opts{display:flex;flex-wrap:wrap;gap:6px}
+.cc-opt{min-height:40px;padding:7px 12px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--glass);color:var(--ink);font:500 13px var(--mono);cursor:pointer;transition:border-color .15s,background .15s}
+.cc-opt:hover{border-color:var(--ink);background:var(--glass-hi)}
+.cc-opt.sel{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.cc-inp-wrap{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:var(--r-s);background:var(--glass-hi);overflow:hidden;transition:border-color .15s}
+.cc-inp-wrap:focus-within{border-color:var(--ink)}
+.cc-inp-wrap.bad{border-color:var(--err)}
+.cc-pfx{display:grid;place-items:center;padding:0 13px;background:var(--soft);border-right:1px solid var(--line);font:700 15px var(--mono);color:var(--ink);user-select:none;flex:none}
+.cc-inp-wrap input{flex:1;min-width:0;border:0;background:transparent;padding:12px 13px;min-height:46px;font:500 15px var(--mono);color:var(--ink);outline:none}
+.cc-inp-wrap input::placeholder{font-family:var(--body);font-weight:400;color:var(--muted)}
+.cc-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.cc-meta .cc-err{color:var(--err);font-weight:500}
+.cc-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cc-mode{position:relative;display:flex;flex-direction:column;gap:3px;min-height:64px;padding:11px 13px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--glass);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.cc-mode:hover{border-color:var(--alt-line)}
+.cc-mode.on{border-color:var(--ink);background:var(--ink);color:var(--on-ink)}
+.cc-mode b{font-size:13.5px;font-weight:700;color:inherit}
+.cc-mode small{font-size:12px;line-height:1.35;color:var(--muted)}
+.cc-mode.on small{color:inherit;opacity:.8}
+.cc-prev{padding:12px 14px;border-radius:var(--r-s);background:var(--soft);border:1px solid var(--line);display:grid;gap:6px;font-size:13px}
+.cc-prev-l{font-size:11.5px;font-weight:600;color:var(--muted)}
+.cc-prev-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--ink)}
+.cc-prev-row s{color:var(--muted);text-decoration:line-through}
+.cc-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cc-quota{display:flex;align-items:center;gap:10px}
+.cc-qbar{width:64px;height:6px;border-radius:999px;background:var(--soft);overflow:hidden;flex:none}
+.cc-qbar i{display:block;height:100%;background:var(--ink);border-radius:999px;transition:width .25s ease}
+.cc-items{display:grid;gap:10px;margin-top:12px}
+.cc-item{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--glass)}
+.cc-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cc-map{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.cc-map .cmd{font-size:13px}
+.cc-item-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cc-item-act .btn.sm{min-height:40px;padding:7px 14px}
+.cc-item-conf{display:none;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--ink)}
+.cc-item.asking .cc-item-conf{display:flex}
+.cc-item.asking .cc-item-def{display:none}
+.cc-empty{text-align:center;padding:28px 16px;border:1px dashed var(--alt-line);border-radius:var(--r);color:var(--muted);font-size:13.5px;margin-top:12px}
+.cc-empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+@media (max-width:860px){
+ .cc-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+ .cc-inp-wrap input{font-size:16px}
+ .cc-opt{min-height:44px;padding:8px 14px;font-size:13.5px}
+ .cc-item-act .btn.sm{min-height:44px}
+}
+@media (max-width:440px){
+ .cc-modes{grid-template-columns:1fr}
+}
+
 /* Toast */
 .toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:60;background:var(--ink);color:var(--on-ink);font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -696,11 +765,30 @@ var api={
   },
   customCmds:function(id){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/commands');
-    return later({eligible:true,max:20,plugins:[{key:'ping',name:'Ping',commands:['ping','p']},{key:'sticker',name:'Sticker Maker',commands:['s','sticker']}],custom:[]});
+    demo.custom=demo.custom||{};
+    if(!demo.custom[id])demo.custom[id]=[];
+    return later({eligible:true,max:20,plugins:[
+      {key:'ping',name:'Ping',commands:['ping','p']},
+      {key:'sticker',name:'Sticker Maker',commands:['s','sticker','stiker']},
+      {key:'tiktok',name:'TikTok Downloader',commands:['tt','tiktok']},
+      {key:'youtube',name:'YouTube Downloader',commands:['yt','ytmp3','ytmp4']},
+      {key:'menu',name:'Menu & Info',commands:['menu','help','owner']}
+    ],custom:demo.custom[id].slice()});
   },
   vipOrder:function(id,gid,tier){return DEMO?later({code:'GV-DEMO23',amount:tier==='vip'?19000:30000,wa_url:'https://wa.me/6281234567890',demo:true}):http('POST','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/vip-order',{tier:tier})},
-  setCustom:function(id,b){return DEMO?later({ok:true}):http('PUT','/api/bots/'+encodeURIComponent(id)+'/commands',b)},
-  delCustom:function(id,n){return DEMO?later({ok:true}):http('DELETE','/api/bots/'+encodeURIComponent(id)+'/commands?name='+encodeURIComponent(n))},
+  setCustom:function(id,b){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/commands',b);
+    demo.custom=demo.custom||{};var arr=demo.custom[id]=demo.custom[id]||[];
+    var i=arr.findIndex(function(x){return x.name===b.name});
+    if(i>-1)arr[i]=Object.assign({},b);else arr.unshift(Object.assign({},b));
+    return later({ok:true});
+  },
+  delCustom:function(id,n){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/commands?name='+encodeURIComponent(n));
+    demo.custom=demo.custom||{};
+    demo.custom[id]=(demo.custom[id]||[]).filter(function(x){return x.name!==n});
+    return later({ok:true});
+  },
   resetLb:function(id,gid){
     if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
     return later({ok:true});
@@ -1643,34 +1731,222 @@ $('app').addEventListener('click',function(e){
 });
 
 /* Custom command (VIP/VVIP) */
+var CC={data:null,target:'',plugin:'',replace:false,editing:null,open:false,q:'',listQ:''};
+function ccFindPlugin(cmd){
+  var pl=(CC.data&&CC.data.plugins)||[];
+  for(var i=0;i<pl.length;i++){if(pl[i].commands.indexOf(cmd)>-1)return pl[i].name}
+  return '';
+}
+function ccSanitize(raw){
+  var pfx=PFX(),s=String(raw||'').trim().toLowerCase();
+  if(pfx&&s.indexOf(pfx.toLowerCase())===0)s=s.slice(pfx.length);
+  s=s.replace(/^[!.#/$]+/,'').replace(/\s+/g,'_');
+  return s;
+}
+function ccValidate(name){
+  if(!CC.target)return 'Pilih command asli dulu.';
+  if(!name)return '';
+  if(name.length>20)return 'Maksimal 20 karakter.';
+  if(!/^[a-z0-9_]+$/.test(name))return 'Gunakan huruf kecil, angka, atau garis bawah (_).';
+  if(name===CC.target)return 'Nama baru harus berbeda dari command asli.';
+  var list=(CC.data&&CC.data.custom)||[];
+  var dup=list.some(function(x){return x.name===name&&x.name!==CC.editing});
+  if(dup)return 'Nama '+PFX()+name+' sudah dipakai.';
+  if(!CC.editing&&list.length>=(CC.data.max||20))return 'Kuota custom command sudah penuh ('+CC.data.max+'). Hapus salah satu dulu.';
+  return '';
+}
+function ccRenderPicker(){
+  var el=$('ccDropList');if(!el||!CC.data)return;
+  var q=CC.q.trim().toLowerCase(),pfx=PFX(),html='';
+  CC.data.plugins.forEach(function(p){
+    var matchPlg=p.name.toLowerCase().indexOf(q)>-1;
+    var cmds=p.commands.filter(function(c){return !q||matchPlg||c.toLowerCase().indexOf(q)>-1||(pfx+c).toLowerCase().indexOf(q)>-1});
+    if(!cmds.length)return;
+    html+='<div><div class="cc-grp-t">'+esc(p.name)+'</div><div class="cc-opts">'+
+      cmds.map(function(c){return '<button type="button" class="cc-opt'+(c===CC.target?' sel':'')+'" data-cc="pick" data-cmd="'+esc(c)+'" data-plg="'+esc(p.name)+'">'+esc(pfx+c)+'</button>'}).join('')+
+    '</div></div>';
+  });
+  el.innerHTML=html||'<p class="hint" style="padding:8px 4px;margin:0">Tidak ada command yang cocok dengan "'+esc(CC.q)+'".</p>';
+}
+function ccRenderList(){
+  var el=$('ccList');if(!el||!CC.data)return;
+  var pfx=PFX(),all=CC.data.custom||[],q=CC.listQ.trim().toLowerCase();
+  if(!all.length){
+    el.innerHTML='<div class="cc-empty"><b>Belum ada custom command</b>Pilih command di formulir untuk membuat alias atau mengganti nama command utama.</div>';
+    return;
+  }
+  var items=q?all.filter(function(c){return c.name.indexOf(q)>-1||c.target.indexOf(q)>-1}):all;
+  if(!items.length){
+    el.innerHTML='<div class="cc-empty"><b>Tidak ditemukan</b>Tidak ada custom command yang cocok dengan "'+esc(CC.listQ)+'".</div>';
+    return;
+  }
+  el.innerHTML='<div class="cc-items">'+items.map(function(c){
+    return '<div class="cc-item" data-cc-name="'+esc(c.name)+'">'+
+      '<div class="cc-item-top">'+
+        '<div class="cc-map"><span class="cmd">'+esc(pfx+c.name)+'</span><span>→</span><span class="cmd">'+esc(pfx+c.target)+'</span></div>'+
+        '<span class="pill">'+(c.replace?'Ganti nama':'Alias')+'</span>'+
+      '</div>'+
+      '<div class="cc-item-act">'+
+        '<span class="cc-item-def" style="display:inline-flex;gap:8px;flex-wrap:wrap">'+
+          '<button type="button" class="btn alt sm" data-cc="edit" data-n="'+esc(c.name)+'">Ubah</button>'+
+          '<button type="button" class="ghost danger" data-cc="ask">Hapus</button>'+
+        '</span>'+
+        '<span class="cc-item-conf">Hapus '+esc(pfx+c.name)+'? '+
+          '<button type="button" class="btn danger sm" data-cc="del" data-n="'+esc(c.name)+'">Ya, hapus</button>'+
+          '<button type="button" class="ghost" data-cc="no">Batal</button>'+
+        '</span>'+
+      '</div></div>';
+  }).join('')+'</div>';
+}
+function ccSyncUI(){
+  var inp=$('ccN'),wrap=$('ccWrap'),errEl=$('ccErr'),cntEl=$('ccCnt'),prev=$('ccPrev'),save=$('ccSave');
+  if(!inp||!CC.data)return;
+  var pfx=PFX(),name=ccSanitize(inp.value),err=ccValidate(name);
+  if(wrap)wrap.classList.toggle('bad',!!err);
+  if(errEl){errEl.textContent=err||'Huruf kecil, angka, atau _ (tanpa spasi)';errEl.classList.toggle('cc-err',!!err)}
+  if(cntEl)cntEl.textContent=name.length+'/20';
+  if($('ccPickCmd'))$('ccPickCmd').textContent=CC.target?pfx+CC.target:'Pilih command…';
+  if($('ccPickPlg'))$('ccPickPlg').textContent=CC.plugin||'';
+  $$('[data-cc="mode"]').forEach(function(b){
+    var on=(b.dataset.m==='replace')===CC.replace;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+  });
+  if(prev){
+    var showName=name||'nama_baru';
+    if(CC.replace){
+      prev.innerHTML='<span class="cc-prev-l">Hasil di chat WhatsApp</span>'+
+        '<div class="cc-prev-row"><span class="cmd">'+esc(pfx+showName)+'</span><span>aktif</span><span>·</span><s>'+esc(pfx+CC.target)+'</s><span>nonaktif</span></div>';
+    }else{
+      prev.innerHTML='<span class="cc-prev-l">Hasil di chat WhatsApp</span>'+
+        '<div class="cc-prev-row"><span class="cmd">'+esc(pfx+showName)+'</span><span>dan</span><span class="cmd">'+esc(pfx+CC.target)+'</span><span>keduanya aktif</span></div>';
+    }
+  }
+  if(save){
+    save.disabled=!name||!!err;
+    save.textContent=CC.editing?'Perbarui custom command':'Simpan custom command';
+  }
+  if($('ccTitle'))$('ccTitle').textContent=CC.editing?'Ubah '+pfx+CC.editing:'Buat custom command';
+  if($('ccCancel'))$('ccCancel').hidden=!CC.editing;
+}
 function renderCustom(){
   var box=$('ab-custom'),A=APP;
   if(CUR.status!=='connected'){box.innerHTML=noConn();return}
-  box.innerHTML='<p class="skel">Memuat…</p>';
+  box.innerHTML='<p class="skel">Memuat daftar command…</p>';
   api.customCmds(CUR.id).then(function(r){
     if(A!==APP||APP.page!=='custom')return;
     if(!r.eligible){box.innerHTML='<div class="card empty"><h3>Khusus VIP &amp; VVIP</h3><p>Upgrade paket bot ini untuk menambah alias command atau mengganti nama command utama.</p><a class="btn" href="'+hashFor('premium')+'">Lihat paket</a></div>';return}
-    var opts=r.plugins.map(function(p){return '<optgroup label="'+esc(p.name)+'">'+p.commands.map(function(c){return '<option value="'+esc(c)+'">'+esc(PFX()+c)+'</option>'}).join('')+'</optgroup>'}).join('');
-    var list=r.custom.length?r.custom.map(function(c){return '<div class="lb-row" style="grid-template-columns:1fr auto"><div><span class="cmd">'+esc(PFX()+c.name)+'</span> → <span class="cmd">'+esc(PFX()+c.target)+'</span> <small>'+(c.replace?'menggantikan nama asli':'alias')+'</small></div><button type="button" class="btn danger sm" data-cc="del" data-n="'+esc(c.name)+'">Hapus</button></div>'}).join(''):'<p class="skel">Belum ada custom command.</p>';
-    box.innerHTML='<div class="card"><div class="stack">'+
-      '<div><label class="lab" for="ccT">Command yang diubah</label><select class="inp" id="ccT">'+opts+'</select></div>'+
-      '<div><label class="lab" for="ccN">Nama baru</label><input class="inp" id="ccN" maxlength="20" placeholder="contoh: stiker" autocomplete="off"><p class="hint">Huruf kecil, angka, atau _ (maks 20). Maksimal '+r.max+' custom command.</p></div>'+
-      '<label class="sw"><input type="checkbox" role="switch" id="ccR"><span class="sw-t"></span><span>Ganti nama utama (command asli tidak lagi bisa dipakai)</span></label>'+
-      '<div><button type="button" class="btn" data-cc="save">Simpan</button></div></div></div>'+
-      '<div class="lb" style="margin-top:18px">'+list+'</div>';
-  }).catch(function(e){if(A===APP)box.innerHTML='<p class="skel">Gagal memuat: '+esc(e.message)+'</p>'});
+    CC.data=r;CC.editing=null;CC.open=false;CC.q='';CC.listQ='';CC.replace=false;
+    var firstP=r.plugins[0],firstC=firstP&&firstP.commands[0]||'';
+    if(!CC.target||!ccFindPlugin(CC.target)){CC.target=firstC;CC.plugin=firstP?firstP.name:''}
+    var pfx=PFX(),used=r.custom.length,max=r.max||20,pct=Math.min(100,Math.round(used/max*100));
+    box.innerHTML=
+      '<div class="cc-grid">'+
+        '<div class="card"><div class="stack">'+
+          '<div class="cc-head"><h2 id="ccTitle">Buat custom command</h2></div>'+
+          '<div class="cc-step">'+
+            '<span class="cc-step-h"><i class="cc-num">1</i>Pilih command asli</span>'+
+            '<div class="cc-pick">'+
+              '<button type="button" class="cc-pick-btn" id="ccPickBtn" data-cc="toggle" aria-expanded="false" aria-controls="ccDrop">'+
+                '<span class="cc-pick-main"><span class="cc-pick-cmd" id="ccPickCmd">'+esc(pfx+CC.target)+'</span><span class="cc-pick-plg" id="ccPickPlg">'+esc(CC.plugin)+'</span></span>'+
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+
+              '</button>'+
+              '<div class="cc-drop" id="ccDrop" hidden>'+
+                '<input class="inp" id="ccSearch" type="search" placeholder="Cari nama command atau plugin…" autocomplete="off">'+
+                '<div class="cc-drop-list" id="ccDropList"></div>'+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+          '<div class="cc-step">'+
+            '<label class="cc-step-h" for="ccN"><i class="cc-num">2</i>Tulis nama baru</label>'+
+            '<div class="cc-inp-wrap" id="ccWrap"><span class="cc-pfx" aria-hidden="true">'+esc(pfx)+'</span><input id="ccN" maxlength="20" placeholder="misal: stiker" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
+            '<div class="cc-meta"><span id="ccErr">Huruf kecil, angka, atau _ (tanpa spasi)</span><span class="mono" id="ccCnt">0/20</span></div>'+
+          '</div>'+
+          '<div class="cc-step">'+
+            '<span class="cc-step-h"><i class="cc-num">3</i>Pilih cara kerja</span>'+
+            '<div class="cc-modes" role="group" aria-label="Cara kerja custom command">'+
+              '<button type="button" class="cc-mode on" data-cc="mode" data-m="alias" aria-pressed="true"><b>Tambah Alias</b><small>Command asli tetap bisa dipakai</small></button>'+
+              '<button type="button" class="cc-mode" data-cc="mode" data-m="replace" aria-pressed="false"><b>Ganti Nama</b><small>Command asli dinonaktifkan</small></button>'+
+            '</div>'+
+          '</div>'+
+          '<div class="cc-prev" id="ccPrev" aria-live="polite"></div>'+
+          '<div class="cc-act">'+
+            '<button type="button" class="btn" id="ccSave" data-cc="save" disabled>Simpan custom command</button>'+
+            '<button type="button" class="btn alt" id="ccCancel" data-cc="cancel" hidden>Batal</button>'+
+          '</div>'+
+        '</div></div>'+
+        '<div class="card">'+
+          '<div class="cc-head"><h2>Aktif di bot ini</h2><div class="cc-quota"><span class="mono" style="font-size:12.5px;color:var(--ink)">'+used+'/'+max+'</span><span class="cc-qbar" aria-hidden="true"><i style="width:'+pct+'%"></i></span></div></div>'+
+          (used>4?'<input class="inp" id="ccListQ" type="search" placeholder="Cari custom command…" style="margin-top:10px" autocomplete="off">':'')+
+          '<div id="ccList"></div>'+
+        '</div>'+
+      '</div>';
+    ccRenderPicker();ccRenderList();ccSyncUI();
+  }).catch(function(e){if(A===APP)box.innerHTML='<div class="card empty"><h3>Gagal memuat command</h3><p>'+esc(e.message)+'</p><button type="button" class="btn sm" data-cc="retry">Coba lagi</button></div>'});
 }
+$('app').addEventListener('input',function(e){
+  if(e.target.id==='ccN'){
+    var clean=ccSanitize(e.target.value);
+    if(e.target.value!==clean&&/^[!.#/$]/.test(e.target.value))e.target.value=clean;
+    ccSyncUI();
+  }else if(e.target.id==='ccSearch'){CC.q=e.target.value;ccRenderPicker()}
+  else if(e.target.id==='ccListQ'){CC.listQ=e.target.value;ccRenderList()}
+});
+$('app').addEventListener('keydown',function(e){
+  if(e.target.id==='ccN'&&e.key==='Enter'){e.preventDefault();var s=$('ccSave');if(s&&!s.disabled)s.click()}
+  else if(e.key==='Escape'&&CC.open){CC.open=false;var d=$('ccDrop'),btn=$('ccPickBtn');if(d)d.hidden=true;if(btn){btn.setAttribute('aria-expanded','false');btn.focus()}}
+});
 $('app').addEventListener('click',function(e){
   var b=e.target.closest('[data-cc]');if(!b)return;
-  var A=APP,p;
-  if(b.dataset.cc==='save'){
-    p=api.setCustom(CUR.id,{name:$('ccN').value.trim().toLowerCase(),target:$('ccT').value,replace:$('ccR').checked});
-  }else{
-    if(!confirm('Hapus custom command ini?'))return;
-    p=api.delCustom(CUR.id,b.dataset.n);
+  var act=b.dataset.cc,A=APP;
+  if(act==='retry'){renderCustom();return}
+  if(act==='toggle'){
+    CC.open=!CC.open;
+    var d=$('ccDrop');if(d)d.hidden=!CC.open;
+    b.setAttribute('aria-expanded',CC.open);
+    if(CC.open&&$('ccSearch')){$('ccSearch').focus()}
+    return;
   }
-  b.setAttribute('aria-busy','true');
-  p.then(function(){toast('Tersimpan');if(A===APP)renderCustom()}).catch(function(err){b.removeAttribute('aria-busy');toast(err.message)});
+  if(act==='pick'){
+    CC.target=b.dataset.cmd;CC.plugin=b.dataset.plg;CC.open=false;
+    if($('ccDrop'))$('ccDrop').hidden=true;
+    if($('ccPickBtn'))$('ccPickBtn').setAttribute('aria-expanded','false');
+    ccRenderPicker();ccSyncUI();
+    if($('ccN'))$('ccN').focus();
+    return;
+  }
+  if(act==='mode'){CC.replace=b.dataset.m==='replace';ccSyncUI();return}
+  if(act==='cancel'){
+    CC.editing=null;CC.replace=false;if($('ccN'))$('ccN').value='';
+    ccSyncUI();return;
+  }
+  if(act==='edit'){
+    var item=(CC.data&&CC.data.custom||[]).filter(function(x){return x.name===b.dataset.n})[0];
+    if(!item)return;
+    CC.editing=item.name;CC.target=item.target;CC.plugin=ccFindPlugin(item.target);CC.replace=!!item.replace;
+    if($('ccN'))$('ccN').value=item.name;
+    ccRenderPicker();ccSyncUI();
+    var card=$('ccTitle');if(card)card.scrollIntoView({behavior:'smooth',block:'nearest'});
+    if($('ccN'))$('ccN').focus();
+    return;
+  }
+  if(act==='ask'){var row=b.closest('.cc-item');if(row)row.classList.add('asking');return}
+  if(act==='no'){var row2=b.closest('.cc-item');if(row2)row2.classList.remove('asking');return}
+  if(act==='save'){
+    var name=ccSanitize($('ccN').value),err=ccValidate(name);
+    if(!name||err){toast(err||'Isi nama command dulu');return}
+    b.setAttribute('aria-busy','true');
+    var old=CC.editing;
+    var p=api.setCustom(CUR.id,{name:name,target:CC.target,replace:CC.replace});
+    if(old&&old!==name)p=p.then(function(){return api.delCustom(CUR.id,old)});
+    p.then(function(){toast(old?'Custom command diperbarui':'Custom command ditambahkan');if(A===APP)renderCustom()})
+      .catch(function(err2){b.removeAttribute('aria-busy');toast(err2.message)});
+    return;
+  }
+  if(act==='del'){
+    b.setAttribute('aria-busy','true');
+    api.delCustom(CUR.id,b.dataset.n).then(function(){toast('Custom command dihapus');if(A===APP)renderCustom()})
+      .catch(function(err3){b.removeAttribute('aria-busy');toast(err3.message)});
+  }
 });
 
 /* 5. Premium */
