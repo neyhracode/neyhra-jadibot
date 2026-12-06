@@ -768,11 +768,13 @@ var api={
     demo.custom=demo.custom||{};
     if(!demo.custom[id])demo.custom[id]=[];
     return later({eligible:true,max:20,plugins:[
-      {key:'ping',name:'Ping',commands:['ping','p']},
-      {key:'sticker',name:'Sticker Maker',commands:['s','sticker','stiker']},
-      {key:'tiktok',name:'TikTok Downloader',commands:['tt','tiktok']},
-      {key:'youtube',name:'YouTube Downloader',commands:['yt','ytmp3','ytmp4']},
-      {key:'menu',name:'Menu & Info',commands:['menu','help','owner']}
+      {key:'ping',name:'Ping',commands:['ping']},
+      {key:'sticker',name:'Sticker Maker',commands:['s','toimg']},
+      {key:'as',name:'Sound Sticker',commands:['as']},
+      {key:'brat',name:'Brat Sticker',commands:['brat']},
+      {key:'rank',name:'Rank',commands:['rank']},
+      {key:'leaderboard',name:'Leaderboard',commands:['leaderboard']},
+      {key:'menu',name:'Menu',commands:['menu']}
     ],custom:demo.custom[id].slice()});
   },
   vipOrder:function(id,gid,tier){return DEMO?later({code:'GV-DEMO23',amount:tier==='vip'?19000:30000,wa_url:'https://wa.me/6281234567890',demo:true}):http('POST','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/vip-order',{tier:tier})},
@@ -1271,7 +1273,7 @@ var PLUGINS=[
 var CATS=[{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'},{k:'komunitas',t:'Komunitas'},{k:'developer',t:'Developer'}];
 var COMMANDS=[
  {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar atau video singkat jadi stiker. Nama pack dan author bisa diatur.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
-  {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'},{n:'saudio',u:'Alias .as'}]},
+  {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'}]},
  {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
  {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
  {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
