@@ -1,0 +1,101 @@
+/* ===== Robot SVG Interaktif (Shared) ===== */
+.rb-stage{perspective:900px;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.rb-particles{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:20;overflow:visible}
+@keyframes rbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.rb-float{animation:rbFloat 3.8s ease-in-out infinite}
+.rb-card{position:relative;display:block;width:var(--rb-size,72px);height:var(--rb-size,72px);border-radius:22%;cursor:pointer;user-select:none;-webkit-user-select:none;transform-style:preserve-3d;will-change:transform;transition:box-shadow .35s cubic-bezier(.22,1,.36,1);box-shadow:0 14px 30px -12px rgba(0,0,0,.35);outline:none;touch-action:manipulation}
+.rb-card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.rb-svg{width:100%;height:100%;display:block;border-radius:inherit}
+.rb-ant{transform-origin:32px 19px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.rb-ear-l{transform-origin:14px 35px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.rb-ear-r{transform-origin:50px 35px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.rb-eye{transform-box:fill-box;transform-origin:center;transition:transform .14s cubic-bezier(.22,1,.36,1),opacity .15s ease}
+.rb-pill{transform-box:fill-box;transform-origin:center;transition:transform .25s ease}
+.rb-eye.rb-blink{transform:scaleY(.12)!important}
+
+/* Keyframes */
+@keyframes rbWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes rbRadar{0%{opacity:0;transform:translateY(1px) scale(.85)}40%{opacity:.9}100%{opacity:0;transform:translateY(-3.5px) scale(1.18)}}
+@keyframes rbDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.75)}}
+@keyframes rbPill{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.72);opacity:.7}}
+@keyframes rbZzz{0%{opacity:0;transform:translate(0,2px) scale(.7)}30%{opacity:.9}100%{opacity:0;transform:translate(4px,-7px) scale(1.1)}}
+@keyframes rbWake{0%{transform:scale(1)}40%{transform:scale(1.06) translateY(-3px)}100%{transform:scale(1)}}
+@keyframes rbScan{0%{transform:translateY(0)}100%{transform:translateY(14px)}}
+@keyframes rbJitter{0%,100%{transform:translate(0,0)}20%{transform:translate(-1.2px,.5px)}40%{transform:translate(1.2px,-.5px)}60%{transform:translate(-.8px,-.4px)}80%{transform:translate(.8px,.6px)}}
+@keyframes rbGlitchAnt{0%,100%{transform:translateX(0)}30%{transform:translateX(-1.5px)}60%{transform:translateX(1.5px)}}
+@keyframes rbFastBlink{0%,49%{opacity:1}50%,100%{opacity:.15}}
+@keyframes rbHop{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-3.5px) scale(.97,1.03)}60%{transform:translateY(.5px) scale(1.03,.97)}}
+@keyframes rbEarL{0%,100%{transform:rotate(0) translateX(0)}50%{transform:rotate(-12deg) translateX(-1px)}}
+@keyframes rbEarR{0%,100%{transform:rotate(0) translateX(0)}50%{transform:rotate(12deg) translateX(1px)}}
+@keyframes rbClick{0%{transform:scale(1)}25%{transform:scale(.91,1.08) translateY(2px)}55%{transform:scale(1.07,.94) translateY(-7px)}80%{transform:scale(.98,1.02) translateY(1px)}100%{transform:scale(1)}}
+@keyframes rbSpark{0%{transform:translate(0,0) scale(0);opacity:1}60%{opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(1.2);opacity:0}}
+
+/* Playful */
+.mode-playful.is-hovered .rb-ant{animation:rbWiggle .7s ease-in-out infinite}
+.mode-playful.is-hovered .rb-ear-l{transform:translateX(-1.4px) translateY(-.5px)}
+.mode-playful.is-hovered .rb-ear-r{transform:translateX(1.4px) translateY(-.5px)}
+.mode-playful.is-hovered .rb-rad-1{animation:rbRadar 1.1s ease-out infinite;transform-origin:32px 11px}
+.mode-playful.is-hovered .rb-rad-2{animation:rbRadar 1.1s ease-out .35s infinite;transform-origin:32px 11px}
+.mode-playful.is-hovered .rb-d1{animation:rbDot .9s ease-in-out 0s infinite;transform-box:fill-box;transform-origin:center}
+.mode-playful.is-hovered .rb-d2{animation:rbDot .9s ease-in-out .18s infinite;transform-box:fill-box;transform-origin:center}
+.mode-playful.is-hovered .rb-d3{animation:rbDot .9s ease-in-out .36s infinite;transform-box:fill-box;transform-origin:center}
+.mode-playful.is-hovered .rb-pill{animation:rbPill 1.1s ease-in-out infinite}
+
+/* Sleepy -> Wake */
+.mode-sleepy:not(.is-hovered) .rb-eye{transform:scaleY(.22) translateY(1px)}
+.mode-sleepy:not(.is-hovered) .rb-zzz{opacity:1}
+.mode-sleepy:not(.is-hovered) .rb-z1{animation:rbZzz 2.2s ease-in-out infinite}
+.mode-sleepy:not(.is-hovered) .rb-z2{animation:rbZzz 2.2s ease-in-out .8s infinite}
+.mode-sleepy.is-hovered .rb-zzz{opacity:0;transition:opacity .15s ease}
+.mode-sleepy.is-hovered .rb-inner{animation:rbWake .45s cubic-bezier(.34,1.56,.64,1);transform-origin:32px 32px}
+.mode-sleepy.is-hovered .rb-eye{transform:scale(1.12,1.18)}
+.mode-sleepy.is-hovered .rb-ear-l{transform:translateX(-1.6px) rotate(-6deg)}
+.mode-sleepy.is-hovered .rb-ear-r{transform:translateX(1.6px) rotate(6deg)}
+.mode-sleepy.is-hovered .rb-ant{transform:translateY(-1px)}
+
+/* Cyber Glitch */
+.mode-glitch.is-hovered .rb-scan{opacity:.35;animation:rbScan .8s linear infinite}
+.mode-glitch.is-hovered .rb-gc{opacity:.75;animation:rbJitter .22s steps(2) infinite}
+.mode-glitch.is-hovered .rb-gm{opacity:.75;animation:rbJitter .22s steps(2) reverse infinite}
+.mode-glitch.is-hovered .rb-ant{animation:rbGlitchAnt .18s steps(2) infinite}
+.mode-glitch.is-hovered .rb-d1{animation:rbFastBlink .24s infinite 0s}
+.mode-glitch.is-hovered .rb-d2{animation:rbFastBlink .24s infinite .08s}
+.mode-glitch.is-hovered .rb-d3{animation:rbFastBlink .24s infinite .16s}
+.mode-glitch.is-hovered .rb-pill{animation:rbFastBlink .35s infinite}
+
+/* Happy Bounce */
+.mode-bounce.is-hovered .rb-inner{animation:rbHop .55s cubic-bezier(.45,.05,.55,.95) infinite;transform-origin:32px 50px}
+.mode-bounce.is-hovered .rb-ear-l{animation:rbEarL .55s ease-in-out infinite}
+.mode-bounce.is-hovered .rb-ear-r{animation:rbEarR .55s ease-in-out infinite}
+.mode-bounce.is-hovered .rb-ant{animation:rbWiggle .55s ease-in-out infinite}
+.mode-bounce.is-hovered .rb-eye{opacity:0}
+.mode-bounce.is-hovered .rb-happy{opacity:1}
+
+/* Click / Tap */
+.rb-card.is-clicked .rb-inner{animation:rbClick .58s cubic-bezier(.34,1.56,.64,1)!important;transform-origin:32px 45px}
+.rb-card.is-clicked .rb-eye{opacity:0!important}
+.rb-card.is-clicked .rb-happy{opacity:1!important}
+.rb-spark{position:absolute;pointer-events:none;animation:rbSpark .65s cubic-bezier(.16,1,.3,1) forwards}
+
+/* Mini Navbar / Logo hover */
+.logo .mark .m-ant{transform-origin:32px 19px}
+.logo .mark .m-eyes{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.logo:hover .mark .m-ant,.logo:focus-visible .mark .m-ant{animation:rbWiggle .6s ease-in-out infinite}
+.logo:hover .mark .m-eyes,.logo:focus-visible .mark .m-eyes{transform:translateX(1.8px)}
+.logo:hover .mark .m-d1{animation:rbDot .8s infinite 0s;transform-box:fill-box;transform-origin:center}
+.logo:hover .mark .m-d2{animation:rbDot .8s infinite .15s;transform-box:fill-box;transform-origin:center}
+.logo:hover .mark .m-d3{animation:rbDot .8s infinite .3s;transform-box:fill-box;transform-origin:center}
+
+/* Showcase & Lab Card */
+.rb-lab{display:flex;flex-wrap:wrap;align-items:center;gap:20px}
+.rb-lab-ctl{flex:1;min-width:210px;display:grid;gap:12px}
+.rb-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rb-mbtn{min-height:38px;padding:7px 10px;border-radius:var(--r-s,6px);border:1px solid var(--line);background:var(--glass);color:var(--muted);font:600 12.5px var(--body);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.rb-mbtn:hover{color:var(--ink);border-color:var(--ink)}
+.rb-mbtn.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.cta .rb-mbtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#d4d4d8}
+.cta .rb-mbtn:hover{border-color:#fff;color:#fff}
+.cta .rb-mbtn.on{background:#fff;color:#111113;border-color:#fff}
+.rb-status{display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:100%;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:12.5px;font-weight:500;color:var(--ink)}
+.rb-status i{width:6px;height:6px;border-radius:50%;background:var(--ink);flex:none}
+@media (prefers-reduced-motion:reduce){.rb-float,.rb-card,.rb-card *{animation:none!important;transition:none!important}}

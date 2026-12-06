@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="/robot-mascot.css">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#6a6a71;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -448,6 +449,7 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
     <div class="vh"><h1 id="h-0" tabindex="-1">Bot kamu</h1><p id="botSum">Memuat…</p></div>
     <div class="bots" id="bots"></div>
     <div class="card empty" id="empty" hidden>
+      <div data-robot data-mode="sleepy" data-size="76" data-label="Robot menunggu bot baru" style="margin:0 auto 14px"></div>
       <h3>Belum ada bot</h3>
       <p>Buat bot pertamamu, lalu tautkan nomor WhatsApp lewat kode pairing atau scan QR.</p>
       <button type="button" class="btn" data-goto="1">Buat bot sekarang</button>
@@ -567,6 +569,7 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
   </div>
 </nav>
 
+<script src="/robot-mascot.js"></script>
 <script>
 (function(){
 'use strict';
@@ -745,10 +748,11 @@ function botRows(b){
     row('Masa aktif',esc(activeText(b)))+
     row('Dibuat',esc(fmtDate(b.created_at)));
 }
+function botMode(st){return st==='connected'?'playful':st==='pending'?'bounce':'glitch'}
 function botCard(b){
   var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending';
   return '<article class="card bot" data-id="'+esc(b.id)+'">'+
-    '<div class="bot-top"><div><h3>'+esc(b.name)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div>'+
+    '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div>'+
     '<span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     '<dl class="kv">'+botRows(b)+'</dl>'+
     '<div class="bot-foot">'+
@@ -1280,7 +1284,7 @@ function closeBot(){
 }
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
-  $('sideBot').innerHTML='<h2>'+esc(CUR.name)+'</h2><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span>';
+  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+'</h2><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
 }
 function refreshCur(){
   if(MODE!=='bot'||!CUR)return;
@@ -1578,7 +1582,28 @@ function readEditor(){
 }
 
 /* 3. AI Char (sementara kosong) */
-function renderAi(){$('ab-ai').innerHTML='<div class="card empty"><h3>Segera hadir</h3><p>Belum ada karakter AI. Bagian ini masih kosong dan akan diisi nanti.</p></div>'}
+function renderAi(){
+  $('ab-ai').innerHTML=
+    '<div class="card" style="margin-bottom:16px"><div class="rb-lab">'+
+      '<div id="aiRobot" data-robot data-mode="playful" data-size="96" data-status="#aiBotStatus" data-label="Maskot AI Char"></div>'+
+      '<div class="rb-lab-ctl">'+
+        '<div class="rb-status"><i></i><span id="aiBotStatus">Arahkan kursor atau klik aku!</span></div>'+
+        '<div class="rb-modes" id="aiModes">'+
+          '<button type="button" class="rb-mbtn on" data-rmode="playful">Playful</button>'+
+          '<button type="button" class="rb-mbtn" data-rmode="sleepy">Sleepy → Wake</button>'+
+          '<button type="button" class="rb-mbtn" data-rmode="glitch">Cyber Glitch</button>'+
+          '<button type="button" class="rb-mbtn" data-rmode="bounce">Happy Bounce</button>'+
+        '</div>'+
+      '</div>'+
+    '</div></div>'+
+    '<div class="card empty"><h3>Segera hadir</h3><p>Pengaturan karakter AI untuk bot ini sedang disiapkan dan akan segera tersedia.</p></div>';
+  $$('#aiModes .rb-mbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      $$('#aiModes .rb-mbtn').forEach(function(x){x.classList.toggle('on',x===b)});
+      window.RobotMascot&&RobotMascot.setMode('#aiRobot',b.getAttribute('data-rmode'));
+    });
+  });
+}
 
 /* 4. Leaderboard */
 function renderLb(){
