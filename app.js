@@ -529,7 +529,7 @@ app.put('/api/bots/:id/store/payments', forward(req => bot.setStorePayment(req.p
 })));
 app.delete('/api/bots/:id/store/payments', forward(req => bot.delStorePayment(req.params.id, String(req.query.name || ''))));
 app.put('/api/bots/:id/store/settings', forward(req => bot.setStoreSettings(req.params.id, req.body || {})));
-app.put('/api/bots/:id/store/qris', forward(req => bot.setStoreQris(req.params.id, { data: String(req.body?.data || '') })));
+app.put('/api/bots/:id/store/qris', rateLimit('qris-upload', 15, 15 * 60_000), forward(req => bot.setStoreQris(req.params.id, { data: String(req.body?.data || '') })));
 app.get('/api/bots/:id/store/qris', async (req, res) => {
     if (!req.user) return res.status(401).end();
     if (!(await requireOwnBot(req, res))) return;

@@ -1203,13 +1203,24 @@ function codeHtml(code){
 function qrHtml(src){
   return '<div class="qr" id="qrBox">'+(src?'<img src="'+esc(src)+'" alt="QR code WhatsApp">':'Menunggu QR dari server…')+'</div>';
 }
+var linkCountT=null;
+function stopLinkTimer(){if(linkCountT){clearInterval(linkCountT);linkCountT=null}}
+function linkExpired(){
+  stopPoll();stopLinkTimer();
+  var s=$('linkState'),tm=$('linkTimer');
+  if(s){s.innerHTML='<i class="dot err"></i><span>Waktu verifikasi habis. Silakan buat sesi baru atau hapus bot ini.</span>'}
+  if(tm){tm.innerHTML='Perhatian: melewatkan verifikasi <strong>2x</strong> akan mengenakan jeda <strong>30 menit</strong> sebelum bisa pairing lagi.'}
+  loadBots();
+}
 function showLink(bot,link,reqCode){
-  linkBot=bot;stopPoll();
+  linkBot=bot;stopPoll();stopLinkTimer();
   var box=$('link'),m=(link&&link.method)||(bot.number?'pairing':'qr'),h='';
   var code=(link&&link.code)||(link&&link.pendingCode)||reqCode||'';
   var ready=!!(link&&link.code);
+  var expMs=link&&link.expiresAt?Date.parse(link.expiresAt):(Date.now()+180000);
   h+='<h2>Tautkan WhatsApp</h2><p class="sub">Bot <strong>'+esc(bot.name)+'</strong> sudah disiapkan. Ikuti panduan singkat di bawah untuk menghubungkan.</p>';
   h+='<div class="state" id="linkState" role="status"><i class="dot wait"></i><span>'+(m==='pairing'?(ready?'Kode siap! Masukkan kode ini di WhatsApp kamu…':'Menyiapkan koneksi ke WhatsApp…'):'Scan QR di bawah dengan WhatsApp kamu…')+'</span></div>';
+  h+='<p class="hint center" id="linkTimer" style="margin:6px 0 12px">Batas waktu verifikasi: <strong class="mono">03:00</strong> · Melewatkan 2x verifikasi = jeda 30 menit.</p>';
   if(m==='pairing'){
     h+='<div id="pairCodeBox">'+(code
       ? codeHtml(code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(code)+'">Salin kode ('+esc(code.slice(0,4)+'-'+code.slice(4))+')</button></p>'
@@ -1235,23 +1246,37 @@ function showLink(bot,link,reqCode){
   }
   h+='<div class="row-act" id="linkActs" style="margin-top:16px"><button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button></div>';
   box.innerHTML=h;box.hidden=false;$('form').hidden=true;
-  $('linkDone').addEventListener('click',function(){stopPoll();closeLink();select(0)});
-  if(bot.status==='connected')linkConnected();else startPoll(bot.id);
+  $('linkDone').addEventListener('click',function(){stopPoll();stopLinkTimer();closeLink();select(0)});
+  if(bot.status==='connected'){
+    linkConnected();
+  }else{
+    var tick=function(){
+      var tm=$('linkTimer');if(!tm)return;
+      var rem=Math.max(0,Math.ceil((expMs-Date.now())/1000));
+      var mm=String(Math.floor(rem/60)).padStart(2,'0'),ss=String(rem%60).padStart(2,'0');
+      tm.innerHTML='Sisa waktu verifikasi: <strong class="mono">'+mm+':'+ss+'</strong> · Melewatkan 2x verifikasi = jeda 30 menit.';
+      if(rem<=0)linkExpired();
+    };
+    tick();
+    linkCountT=setInterval(tick,1000);
+    startPoll(bot.id);
+  }
 }
 function openLink(id){
   var b=BOTS.filter(function(x){return x.id===id})[0];if(!b)return;
   api.bot(id).then(function(f){return Object.assign({},b,f||{})}).catch(function(){return b}).then(function(nb){showLink(nb,nb.link);select(1,true)});
 }
-function closeLink(){$('link').hidden=true;$('form').hidden=false;resetForm();linkBot=null}
+function closeLink(){stopLinkTimer();$('link').hidden=true;$('form').hidden=false;resetForm();linkBot=null}
 function linkConnected(){
-  stopPoll();var s=$('linkState');
+  stopPoll();stopLinkTimer();var s=$('linkState'),tm=$('linkTimer');
   if(s){s.innerHTML='<i class="dot ok"></i><span>Terhubung! Bot sudah siap dipakai.</span>'}
+  if(tm){tm.hidden=true}
   var acts=$('linkActs');
   if(acts&&linkBot){
     var bid=linkBot.id;
     acts.innerHTML='<button type="button" class="btn block" id="linkOpenBot">Buka dashboard bot &rarr;</button><button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button>';
     $('linkOpenBot').addEventListener('click',function(){closeLink();openHash(bid,'profil')});
-    $('linkDone').addEventListener('click',function(){stopPoll();closeLink();select(0)});
+    $('linkDone').addEventListener('click',function(){stopPoll();stopLinkTimer();closeLink();select(0)});
   }
   loadBots();
 }
@@ -1262,6 +1287,7 @@ function startPoll(id){
     api.bot(id).then(function(b){
       if(!b||!b.status)return;
       if(b.status==='connected'){linkConnected();return}
+      if(b.status==='disconnected'){linkExpired();return}
       if(b.link&&b.link.code){
         var pb=$('pairCodeBox'),ls=$('linkState');
         if(pb){pb.innerHTML=codeHtml(b.link.code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(b.link.code)+'">Salin kode ('+esc(b.link.code.slice(0,4)+'-'+b.link.code.slice(4))+')</button></p>'}
