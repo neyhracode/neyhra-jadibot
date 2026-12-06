@@ -384,8 +384,35 @@ const forward = fn => async (req, res) => {
     }
 };
 
-app.get('/api/bots/:id/groups', forward(req => bot.groups(req.params.id)));
-app.post('/api/bots/:id/groups/refresh', forward(req => bot.refreshGroups(req.params.id)));
+const attachGroupPfp = (botId, data) => {
+    if (!data || !Array.isArray(data.groups)) return data;
+    return {
+        ...data,
+        groups: data.groups.map(g => ({
+            ...g,
+            pfp: g.pfp_updated_at
+                ? `/api/bots/${encodeURIComponent(botId)}/groups/${encodeURIComponent(g.id)}/pfp?v=${encodeURIComponent(g.pfp_updated_at)}`
+                : (g.pfp || null)
+        }))
+    };
+};
+
+app.get('/api/bots/:id/groups', forward(async req => attachGroupPfp(req.params.id, await bot.groups(req.params.id))));
+app.post('/api/bots/:id/groups/refresh', forward(async req => attachGroupPfp(req.params.id, await bot.refreshGroups(req.params.id))));
+app.get('/api/bots/:id/groups/:gid/pfp', async (req, res) => {
+    if (!req.user) return res.status(401).end();
+    if (!(await requireOwnBot(req, res))) return;
+    try {
+        const img = await bot.groupPfp(req.params.id, req.params.gid);
+        if (!img?.buffer?.length) return res.status(404).end();
+        res.setHeader('Content-Type', img.contentType || 'image/jpeg');
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.send(img.buffer);
+    } catch (err) {
+        res.status(err.statusCode || 502).end();
+    }
+});
 app.put('/api/bots/:id/groups', forward(req => bot.setAllGroups(req.params.id, { enabled: !!req.body?.enabled })));
 app.put('/api/bots/:id/groups/:gid/plugins', forward(req => bot.setGroupPluginsBulk(req.params.id, req.params.gid, {
     enabled: !!req.body?.enabled,

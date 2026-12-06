@@ -1417,7 +1417,7 @@ function loadGroups(force){
 function gav(g){
   if(g.global)return '<span class="gav glob">'+ic('globe')+'</span>';
   var h=0,n=String(g.name||'?');for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;
-  return '<span class="gav" style="--h:'+h+'"><b>'+esc((n.trim()[0]||'?').toUpperCase())+'</b>'+((g.pfp&&/^https:\/\//.test(g.pfp))?'<img src="'+esc(g.pfp)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'')+'</span>';
+  return '<span class="gav" style="--h:'+h+'"><b>'+esc((n.trim()[0]||'?').toUpperCase())+'</b>'+((g.pfp&&/^(https:\/\/|\/api\/)/.test(g.pfp))?'<img src="'+esc(g.pfp)+'" alt="" referrerpolicy="no-referrer" loading="lazy">':'')+'</span>';
 }
 function bindAvatars(r){$$('.gav img',r).forEach(function(im){im.addEventListener('error',function(){im.remove()})})}
 
@@ -1474,7 +1474,8 @@ function renderGroupList(){
   var anyOn=APP.groups.some(function(g){return g.enabled});
   h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><button type="button" class="btn danger sm" data-ap="gall"'+(anyOn?'':' disabled')+'>Matikan semua grup</button></div>';
   box.innerHTML=h+'<div class="glist">'+APP.groups.map(function(g){
-    return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+fmtNum(g.members)+' anggota · Masuk '+esc(fmtDate(g.joined_at))+'</small></div><span class="pill"><i class="dot'+(g.enabled?' ok':'')+'"></i>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></div>';
+    var mTxt=(g.members==null?'—':fmtNum(g.members))+' anggota';
+    return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+mTxt+' · Masuk '+esc(fmtDate(g.joined_at))+'</small></div><span class="pill"><i class="dot'+(g.enabled?' ok':'')+'"></i>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></div>';
   }).join('')+'</div>';
   bindAvatars(box);
 }
@@ -1774,7 +1775,7 @@ function renderLb(){
   if(CUR.status!=='connected'){box.innerHTML=noConn();return}
   if(APP.groups===null){box.innerHTML='<p class="skel">Memuat grup…</p>';return}
   if(!APP.groups.length){box.innerHTML=noGroups();return}
-  var opts=[{id:'global',name:'Global (semua grup)',global:true,meta:APP.groups.length+' grup'}].concat(APP.groups.map(function(g){return{id:g.id,name:g.name,pfp:g.pfp,meta:fmtNum(g.members)+' anggota'}}));
+  var opts=[{id:'global',name:'Global (semua grup)',global:true,meta:APP.groups.length+' grup'}].concat(APP.groups.map(function(g){return{id:g.id,name:g.name,pfp:g.pfp,meta:(g.members==null?'—':fmtNum(g.members))+' anggota'}}));
   if(!opts.some(function(o){return o.id===APP.selLb}))APP.selLb='global';
   box.innerHTML='<div class="card gp-bar" style="margin-bottom:0"><span class="lab">Grup</span><div id="lbSel"></div><p style="margin-top:12px"><button type="button" class="btn danger sm" id="lbReset">Reset XP &amp; level</button></p></div><div id="lbList"></div>';
   groupSelect($('lbSel'),{label:'Pilih grup atau global',options:opts,value:APP.selLb,onChange:function(id){APP.selLb=id;renderLb()}});
@@ -2047,7 +2048,7 @@ $('app').addEventListener('click',function(e){
   var a=btn.getAttribute('data-ap'),card=btn.closest('.plug'),k=card&&card.getAttribute('data-k'),A=APP,g=groupById(APP.selPlug);
   if(a==='refresh'){
     btn.setAttribute('aria-busy','true');
-    loadGroups(true).then(function(){toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
+    loadGroups(true).then(function(){btn.removeAttribute('aria-busy');toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
   }else if(a==='gall'){
     if(!confirm('Matikan bot di SEMUA grup sekaligus? Pengaturan plugin tiap grup tidak dihapus.'))return;
     btn.setAttribute('aria-busy','true');
