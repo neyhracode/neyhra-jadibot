@@ -40,6 +40,9 @@ process.env.BOT_INTERNAL_URL = `http://127.0.0.1:${botServer.address().port}`;
 process.env.ADMIN_WA_NUMBER = '+62 812-3456-7890';
 process.env.PAYMENT_INFO = 'DANA 0812 a.n. Admin';
 process.env.WEB_DEV_INSECURE_COOKIE = '1';
+// app.js menolak semua request saat env wajib kosong; Mongo asli tidak
+// dipakai (fake client disuntik di bawah), cukup nilai apa pun.
+process.env.MONGODB_URI ||= 'mongodb://test-local';
 delete process.env.ADMIN_USERNAME;
 delete process.env.ADMIN_PASSWORD_HASH;
 delete process.env.ADMIN_PASSWORD;

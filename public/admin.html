@@ -90,6 +90,20 @@ dialog h3{font-size:21px;margin-bottom:8px}
 dialog .sum{font-size:14px;line-height:1.7;margin-bottom:14px}
 dialog .sum b{color:var(--ink)}
 .dlg-act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+/* ── Form harga & promo ── */
+.pf{padding:20px;display:grid;gap:12px}
+.pf-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pf-head b{font-family:var(--disp);font-size:16px;color:var(--ink)}
+.pf-prev{font-size:13px;color:var(--muted)}
+.pf-prev s{opacity:.55;text-decoration:line-through}
+.pf-prev .hot{color:var(--err);font-weight:700}
+.pf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 12px}
+.pf-grid .f{margin:0;font-size:12.5px}
+.pf-grid .inp{margin-top:4px;min-height:40px}
+.pf-act{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
+.pf-act .meta{font-size:12.5px;color:var(--muted)}
+.warnbox{padding:11px 14px;border-radius:var(--r-s);background:var(--err-bg);border:1px solid var(--err-line);color:var(--err);font-size:13px;font-weight:500;margin-top:8px}
+@media(max-width:760px){.pf-grid{grid-template-columns:1fr 1fr}.pf{padding:16px}}
 [hidden]{display:none!important}
 @media(max-width:760px){.ord{grid-template-columns:1fr}.act{justify-content:flex-start}.search{max-width:none;margin-left:0}}
 </style>
@@ -126,6 +140,7 @@ dialog .sum b{color:var(--ink)}
         <button type="button" class="tab" data-s="bots" aria-pressed="false">Atur Bot</button>
         <button type="button" class="tab" data-s="plugins" aria-pressed="false">Command</button>
         <button type="button" class="tab" data-s="gvip" aria-pressed="false">Grup VIP</button>
+        <button type="button" class="tab" data-s="pricing" aria-pressed="false">Harga &amp; Promo</button>
       </div>
       <div class="search"><input class="inp" id="q" type="search" placeholder="Cari kode, email, nama bot…" aria-label="Cari pesanan"></div>
       <button type="button" class="btn alt sm" id="refresh">Muat ulang</button>
@@ -147,8 +162,11 @@ dialog .sum b{color:var(--ink)}
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i)};
+var $$=function(q,r){return Array.prototype.slice.call((r||document).querySelectorAll(q))};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
+/* harga pesanan: coret harga normal kalau order dibuat saat promo aktif */
+function priceHtml(o){return (o.base_amount&&o.base_amount>o.amount)?'<s style="opacity:.55">'+rp(o.base_amount)+'</s> '+rp(o.amount):rp(o.amount)}
 function fmt(iso){if(!iso)return '—';var d=new Date(iso);return isNaN(d)?'—':d.toLocaleString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 var PLAN={pro:'Jadibot Pro',vip:'VIP Grup',vvip:'VVIP Grup',premium:'Premium'};
 var STAT={pending:'Menunggu',approved:'Disetujui',rejected:'Ditolak'};
@@ -187,6 +205,7 @@ function load(){
   if(view==='bots')return loadBots();
   if(view==='plugins')return loadPlugins();
   if(view==='gvip')return loadGvip();
+  if(view==='pricing')return loadPricing();
   return call('GET','/api/admin/orders?status='+view).then(function(r){
     ORDERS=r.orders||[];
     ['pending','approved','rejected'].forEach(function(s){$('c-'+s).textContent=(r.counts&&r.counts[s])||0});
@@ -194,7 +213,7 @@ function load(){
     render();
   }).catch(function(err){if(err.status===401){show(false)}else toast(err.message,true)});
 }
-function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots'&&view!=='plugins'&&view!=='gvip')load()},30000)}
+function startPoll(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!$('dlg').open&&view!=='bots'&&view!=='plugins'&&view!=='gvip'&&view!=='pricing')load()},30000)}
 
 /* atur bot: set paket langsung tanpa order */
 var BOTS=[],PL={free:'Gratis',pro:'Pro',vip:'VIP',vvip:'VVIP',premium:'Premium'},bq;
@@ -251,6 +270,91 @@ $('list').addEventListener('click',function(e){
   p.then(function(){toast('Berhasil');return loadGvip()}).catch(function(err){if(err.status===401)show(false);else{toast(err.message,true);b.removeAttribute('aria-busy')}});
 });
 
+/* Harga & promo: sumber kebenaran Mongo, disimpan lalu didorong ke bot */
+var PRICING=null;
+var PF_KEYS=[['pro','Jadibot Pro','Server prioritas untuk bot'],['vip','VIP Grup','1 grup, limit dinaikkan'],['vvip','VVIP Grup','1 grup, tanpa limit'],['premium','Premium Bulanan','Akun pribadi'],['premium3','Premium 3 Bulan','Akun pribadi, 3 bulan'],['premium12','Premium 1 Tahun','Akun pribadi, 1 tahun']];
+function loadPricing(){
+  return call('GET','/api/admin/pricing').then(function(r){PRICING=r||{};renderPricing()})
+    .catch(function(err){if(err.status===401)show(false);else $('list').innerHTML='<div class="card empty">'+esc(err.message)+'</div>'});
+}
+function pfPreview(card){
+  var g=function(f){var el=card.querySelector('[data-f='+f+']');return el?String(el.value||'').trim():''};
+  var amount=Math.floor(Number(g('amount'))||0),days=card.querySelector('[data-f=days]')?Math.floor(Number(g('days'))||0):0;
+  var promo=g('promo')!==''?Math.floor(Number(g('promo'))||0):0,label=g('label'),until=g('until');
+  var per=card.getAttribute('data-pk');
+  var dur=per==='premium3'?' / 3 bulan':per==='premium12'?' / 1 tahun':days?' / '+days+' hari':'';
+  var pv=card.querySelector('.pf-prev');
+  if(!pv)return;
+  if(promo>0&&promo<amount){
+    var hemat=amount>0?Math.round((1-promo/amount)*100):0;
+    pv.innerHTML='<s>'+rp(amount)+'</s> <span class="hot">'+rp(promo)+'</span>'+dur+(label?' · '+esc(label):'')+(until?' · s/d '+esc(until):'')+(hemat>0?' · hemat '+hemat+'%':'');
+  }else if(promo>0&&promo>=amount){
+    pv.innerHTML='<span class="hot">harga promo harus di bawah '+rp(amount)+'</span>';
+  }else{
+    pv.textContent=rp(amount)+dur;
+  }
+}
+function renderPricing(){
+  var plans=(PRICING&&PRICING.plans)||{};
+  $('list').innerHTML=PF_KEYS.map(function(k){
+    var key=k[0],p=plans[key]||{},fixed=key==='premium3'||key==='premium12';
+    var promo=p.promo||{};
+    var until=promo.until?String(promo.until).slice(0,10):'';
+    return '<article class="card pf" data-pk="'+key+'">'+
+      '<div class="pf-head"><b>'+esc(k[1])+'</b><span class="pf-prev"></span></div>'+
+      '<div class="pf-grid">'+
+      '<label class="f">Harga normal (Rp)<input class="inp" data-f="amount" type="number" min="0" step="500" inputmode="numeric" value="'+(p.amount!=null?p.amount:0)+'"></label>'+
+      (fixed?'<label class="f">Durasi<span class="inp" style="display:block;margin-top:4px;min-height:40px;padding:9px 13px;background:var(--soft);border-color:transparent">'+(key==='premium3'?'3 bulan (tetap)':'12 bulan (tetap)')+'</span></label>'
+           :'<label class="f">Durasi (hari)<input class="inp" data-f="days" type="number" min="1" max="3650" inputmode="numeric" value="'+(p.days||30)+'"></label>')+
+      '<label class="f">Harga promo (kosong = nonaktif)<input class="inp" data-f="promo" type="number" min="0" step="500" inputmode="numeric" placeholder="—" value="'+(promo.price||'')+'"></label>'+
+      '<label class="f">Label promo<input class="inp" data-f="label" type="text" maxlength="40" placeholder="mis. PROMO RILIS" value="'+esc(promo.label||'')+'"></label>'+
+      '<label class="f">Promo berlaku s/d<input class="inp" data-f="until" type="date" value="'+esc(until)+'"></label>'+
+      '</div></article>';
+  }).join('')+
+  '<div class="pf-act"><button type="button" class="btn" id="savePricing">Simpan harga &amp; promo</button>'+
+  '<span class="meta">'+((PRICING&&PRICING.updated_at)?'Terakhir diubah '+esc(fmt(PRICING.updated_at))+((PRICING.updated_by)?' oleh '+esc(PRICING.updated_by):''):'Belum pernah diubah (nilai default)')+'</span></div>'+
+  '<p class="meta" style="margin-top:4px">Simpan juga otomatis mendorong harga ke bot service (!buyvip, pesanan grup, pesan sponsor). Kalau bot sedang offline, klik Simpan lagi setelah bot online.</p>';
+  $$('.pf').forEach(pfPreview);
+}
+function collectPricing(){
+  var out={};
+  PF_KEYS.forEach(function(k){
+    var card=document.querySelector('.pf[data-pk="'+k[0]+'"]');if(!card)return;
+    var g=function(f){var el=card.querySelector('[data-f='+f+']');return el?String(el.value||'').trim():''};
+    var o={amount:Math.floor(Number(g('amount'))||0)};
+    if(card.querySelector('[data-f=days]'))o.days=Math.floor(Number(g('days'))||30);
+    var pr=g('promo');
+    if(pr!==''&&Number(pr)>0){
+      o.promo={price:Math.floor(Number(pr))};
+      var lb=g('label');if(lb)o.promo.label=lb;
+      var un=g('until');if(un)o.promo.until=un;
+    }
+    out[k[0]]=o;
+  });
+  return {plans:out};
+}
+$('list').addEventListener('input',function(e){
+  var card=e.target.closest&&e.target.closest('.pf');
+  if(card)pfPreview(card);
+});
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#savePricing');if(!b)return;
+  var body=collectPricing();
+  // cek cepat di klien; server memvalidasi ulang
+  for(var k in body.plans){
+    var p=body.plans[k];
+    if(p.promo&&p.promo.price>=p.amount){toast('Harga promo '+(PF_NAME[k]||k)+' harus di bawah harga normal',true);return}
+  }
+  b.setAttribute('aria-busy','true');
+  call('PUT','/api/admin/pricing',body).then(function(r){
+    if(r.bot_synced)toast('Harga tersimpan & tersinkron ke bot');
+    else toast('Harga tersimpan, tapi bot belum tersinkron — klik Simpan lagi saat bot online',true);
+    return loadPricing();
+  }).catch(function(err){if(err.status===401)show(false);else toast(err.message,true)})
+    .then(function(){b.removeAttribute('aria-busy')});
+});
+var PF_NAME={pro:'Jadibot Pro',vip:'VIP Grup',vvip:'VVIP Grup',premium:'Premium',premium3:'Premium 3 Bulan',premium12:'Premium 1 Tahun'};
+
 /* command / plugin: toggle maintenance */
 var PLUGS=[];
 function loadPlugins(){
@@ -293,12 +397,12 @@ function render(){
     var done=o.decided_at?'<div class="meta">'+(o.status==='approved'?'Di-ACC ':'Ditolak ')+esc(fmt(o.decided_at))+(o.decided_by?' oleh '+esc(o.decided_by):'')+(o.expires_at&&o.status==='approved'?' · aktif s/d '+esc(fmt(o.expires_at)):'')+(o.note?' · '+esc(o.note):'')+'</div>':'';
     return '<article class="card ord"><div><div class="code">'+esc(o.code)+'</div><div class="meta">'+esc(fmt(o.created_at))+'</div>'+done+'</div>'+
       '<div class="who"><b>'+esc(o.user_name||o.user_email)+'</b><span>'+esc(o.user_email)+'</span></div>'+
-      '<div class="what"><b>'+esc(PLAN[o.plan]||o.plan)+' · '+rp(o.amount)+'</b><span>Bot: '+esc(o.bot_name)+(o.bot_number?' ('+esc(o.bot_number)+')':'')+'</span></div>'+
+      '<div class="what"><b>'+esc(PLAN[o.plan]||o.plan)+' · '+priceHtml(o)+'</b><span>Bot: '+esc(o.bot_name)+(o.bot_number?' ('+esc(o.bot_number)+')':'')+'</span></div>'+
       '<div class="act" style="grid-column:1/-1;justify-content:flex-end">'+act+'</div></article>';
   }).join('');
 }
 $('tabs').addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;view=t.dataset.s;$('q').placeholder=view==='bots'?'Cari nama bot, nomor, id…':'Cari kode, email, nama bot…';[].forEach.call(document.querySelectorAll('.tab'),function(x){x.setAttribute('aria-pressed',x===t)});load()});
-$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else if(view!=='gvip')render()});
+$('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else if(view!=='gvip'&&view!=='pricing')render()});
 $('refresh').addEventListener('click',function(){load().then(function(){toast('Dimuat ulang')})});
 
 /* konfirmasi ACC / tolak */
@@ -307,7 +411,7 @@ $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var o=ORDERS.filter(function(x){return x.id===b.dataset.id})[0];if(!o)return;
   pending={a:b.dataset.a,o:o};
-  var sum='Kode <b>'+esc(o.code)+'</b><br>'+esc(o.user_email)+'<br>'+esc(PLAN[o.plan]||o.plan)+' untuk bot <b>'+esc(o.bot_name)+'</b> · <b>'+rp(o.amount)+'</b>';
+  var sum='Kode <b>'+esc(o.code)+'</b><br>'+esc(o.user_email)+'<br>'+esc(PLAN[o.plan]||o.plan)+' untuk bot <b>'+esc(o.bot_name)+'</b> · <b>'+priceHtml(o)+'</b>';
   var ap=pending.a==='approve';
   $('dlgT').textContent=ap?'ACC pesanan ini?':'Tolak pesanan ini?';
   $('dlgSum').innerHTML=sum+(ap?'<br><br>Pastikan bukti pembayaran sudah kamu terima di WhatsApp. Paket langsung aktif 30 hari.':'');

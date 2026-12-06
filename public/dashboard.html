@@ -147,6 +147,9 @@ main.container{padding-bottom:170px}
 .featured h3,.featured .amount{color:#fff}
 .price .desc{font-size:13.5px;min-height:42px}
 .amount{font:700 30px var(--disp);color:var(--ink);letter-spacing:-.03em;margin:12px 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.amount s{font-weight:500;opacity:.45;text-decoration:line-through;margin-right:7px;font-size:24px}
+.promo-badge{display:inline-block;font:700 12px var(--body);letter-spacing:.03em;padding:3px 11px;border-radius:999px;border:1px solid var(--err-line);background:var(--err-bg);color:var(--err);margin:0 0 8px}
+.pay .big s{font-weight:500;opacity:.5;text-decoration:line-through;font-size:20px;margin-right:8px}
 .featured .amount{border-color:rgba(255,255,255,.16)}
 .amount small{font:400 13px var(--body);opacity:.7;margin-left:4px;letter-spacing:0}
 .benefits{flex:1;margin-bottom:18px}
@@ -888,39 +891,83 @@ function startPoll(id){
 }
 
 /* ---------- Tab 3: paket ---------- */
+/* Harga dinamis dari /api/pricing (diatur admin). Gagal/DEMO -> nilai default
+   yang sama dengan DEFAULT_PRICING di lib/pricing.js. */
+var PRICING={plans:null};
+var DEF_PRICE={pro:10000,vip:19000,vvip:30000,premium:15000,premium3:45000,premium12:155000};
+var DEF_DAYS={pro:30,vip:30,vvip:30,premium:30};
+function priceOf(key){
+  var p=PRICING.plans&&PRICING.plans[key];
+  return p?{base:p.base,amount:p.amount,promo:p.promo||null,days:p.days}:
+    {base:DEF_PRICE[key],amount:DEF_PRICE[key],promo:null,days:DEF_DAYS[key]};
+}
+function amountHtml(key){
+  var p=priceOf(key);
+  var h='';
+  if(p.promo){
+    var hemat=p.base>0?Math.round((1-p.amount/p.base)*100):0;
+    h='<s>'+rp(p.base)+'</s>'+rp(p.amount)+(hemat>0?'<small> · hemat '+hemat+'%</small>':'<small></small>');
+  }else h=rp(p.amount)+'<small></small>';
+  return h;
+}
+function priceLine(key){ // satu baris kalimat utk dialog: "Rp10.000 untuk 30 hari."
+  var p=priceOf(key);
+  var dur=p.days?p.days+' hari':(key==='premium3'?'3 bulan':key==='premium12'?'1 tahun':'');
+  var t=p.promo?rp(p.amount)+' (harga normal '+rp(p.base)+')':rp(p.amount);
+  return t+(dur?' untuk '+dur:'')+'.';
+}
+function apiPricing(){
+  if(DEMO)return Promise.resolve({plans:null});
+  return http('GET','/api/pricing').then(function(r){PRICING=r||{};return r}).catch(function(){return{plans:null}});
+}
 var PLANS={
   jadibot:[
-    {feat:1,label:'Server Prioritas',tag:'Bayar via WhatsApp',name:'Jadibot Pro',desc:'Pindahkan bot nomor kamu ke server khusus yang stabil, cepat, dan bebas iklan.',amount:'Rp10.000',per:'/bulan',
+    {feat:1,key:'pro',label:'Server Prioritas',tag:'Bayar via WhatsApp',name:'Jadibot Pro',desc:'Pindahkan bot nomor kamu ke server khusus yang stabil, cepat, dan bebas iklan.',
      benefits:['Server lebih stabil, responsif, dan uptime tinggi','Bebas pesan promosi sponsor otomatis','Bayar manual lewat chat WhatsApp admin, aktif setelah dikonfirmasi','Aktif 30 hari dan bisa di-extend kapan saja'],qris:1},
-    {label:'Membership Grup',tag:'Khusus 1 Grup',name:'VIP Grup (Jadibot)',desc:'Aktifkan bot nomor kamu di 1 grup terdaftar.',amount:'Rp19.000',per:'/bulan',
+    {key:'vip',label:'Membership Grup',tag:'Khusus 1 Grup',name:'VIP Grup (Jadibot)',desc:'Aktifkan bot nomor kamu di 1 grup terdaftar.',
      benefits:['Memakai nomor WhatsApp kamu sendiri','Berlaku khusus untuk 1 grup terdaftar','Batas limit harian per anggota','Respon bot stabil, cepat, dan teratur'],buy:'vip',how:'Atau ketik langsung di grup:',cmd:'!buyvip',note:'Pilih grup di dashboard, atau ketik di grup setelah nomor kamu jadi bot'},
-    {label:'Power User',tag:'1 Grup · Bebas Limit',name:'VVIP Grup (Jadibot)',desc:'Khusus 1 grup, semua anggota bebas pakai tanpa limit harian.',amount:'Rp30.000',per:'/bulan',
+    {key:'vvip',label:'Power User',tag:'1 Grup · Bebas Limit',name:'VVIP Grup (Jadibot)',desc:'Khusus 1 grup, semua anggota bebas pakai tanpa limit harian.',
      benefits:['Berlaku khusus untuk 1 grup terdaftar','Tanpa limit harian','Bebas pesan promosi sponsor','Prioritas antrian respon bot pada server'],buy:'vvip',how:'Atau ketik langsung di grup:',cmd:'!buyvvip',note:'Pilih grup di dashboard, atau ketik di grup setelah nomor kamu jadi bot'}
   ],
   premium:[
-    {label:'Membership Pribadi',tag:'Akun Pribadi',name:'Premium Bulanan',desc:'Khusus akun pribadi kamu (bukan untuk bot grup).',amount:'Rp15.000',per:'/bulan',
+    {key:'premium',label:'Membership Pribadi',tag:'Akun Pribadi',name:'Premium Bulanan',desc:'Khusus akun pribadi kamu (bukan untuk bot grup).',
      benefits:['Akses hampir seluruh fitur bot','Limit penggunaan unlimited','Bebas dipakai di grup maupun chat pribadi bot','Status tetap aktif meski bot ganti nomor'],how:'Cara aktivasi Premium:',cmd:'!buypremium',note:'Bebas ketik di grup maupun chat pribadi bot'},
-    {feat:1,label:'Rekomendasi',tag:'Paling Populer',name:'Premium 3 Bulan',desc:'Praktis tanpa perlu perpanjang setiap bulan.',amount:'Rp45.000',per:'/3 bulan',
+    {feat:1,key:'premium3',label:'Rekomendasi',tag:'Paling Populer',name:'Premium 3 Bulan',desc:'Praktis tanpa perlu perpanjang setiap bulan.',
      benefits:['Semua keuntungan Premium Bulanan','Durasi 3 bulan tanpa repot renew','Akses AI Assistant dan fitur terlengkap','Penggunaan bebas limit setiap hari'],how:'Cara aktivasi Premium:',cmd:'!buypremium',note:'Bebas ketik di grup maupun chat pribadi bot'},
-    {label:'Paket Tahunan',tag:'Paling Hemat',name:'Premium 1 Tahun',desc:'Paling hemat untuk penggunaan jangka panjang.',amount:'Rp155.000',per:'/1 tahun',
+    {key:'premium12',label:'Paket Tahunan',tag:'Paling Hemat',name:'Premium 1 Tahun',desc:'Paling hemat untuk penggunaan jangka panjang.',
      benefits:['Berlaku 1 tahun penuh selama bot beroperasi','Tidak hilang saat bot berganti nomor','Hemat sekitar 14% dibanding bayar bulanan'],how:'Cara aktivasi Premium:',cmd:'!buypremium',note:'Bebas ketik di grup maupun chat pribadi bot'}
   ]
 };
 function planCard(p){
-  var h='<article class="price'+(p.feat?' featured':'')+'"><div class="price-top"><span class="label">'+p.label+'</span><span class="tag">'+p.tag+'</span></div>'+
-    '<h3>'+p.name+'</h3><p class="desc">'+p.desc+'</p><div class="amount">'+p.amount+'<small>'+p.per+'</small></div>'+
-    '<ul class="benefits">'+p.benefits.map(function(b){return '<li>'+b+'</li>'}).join('')+'</ul>';
+  var pr=priceOf(p.key);
+  var per=p.key==='premium3'?'/3 bulan':p.key==='premium12'?'/1 tahun':'/bulan';
+  var badge=pr.promo?'<div class="promo-badge">🔥 '+esc(pr.promo.label||'PROMO')+(pr.promo.until?' · s/d '+esc(String(pr.promo.until).slice(0,10)):'')+'</div>':'';
+  var ben=p.benefits.map(function(b){
+    if(pr.days&&/Aktif \d+ hari/.test(b))return b.replace(/Aktif \d+ hari/,'Aktif '+pr.days+' hari');
+    if(p.key==='premium12'&&/Hemat sekitar \d+%/.test(b)){
+      var m=priceOf('premium'),y=Math.round((1-pr.amount/(m.amount*12))*100);
+      return b.replace(/Hemat sekitar \d+%/,'Hemat sekitar '+y+'%');
+    }
+    return b;
+  });
+  var h='<article class="price'+(p.feat?' featured':'')+'">'+badge+'<div class="price-top"><span class="label">'+p.label+'</span><span class="tag">'+p.tag+'</span></div>'+
+    '<h3>'+p.name+'</h3><p class="desc">'+p.desc+'</p><div class="amount">'+amountHtml(p.key)+'<small>'+per+'</small></div>'+
+    '<ul class="benefits">'+ben.map(function(b){return '<li>'+b+'</li>'}).join('')+'</ul>';
   if(p.qris)h+='<button type="button" class="btn" data-buy="pro">Beli Jadibot Pro</button>';
   else if(p.buy)h+='<button type="button" class="btn" data-buy="'+p.buy+'">Beli '+p.buy.toUpperCase()+' Grup</button><div class="buy"><div class="buy-title">'+p.how+'</div><div class="command"><code>'+p.cmd+'</code><button type="button" class="copy" data-copy="'+p.cmd+'">Salin</button></div><div class="note">'+p.note+'</div></div>';
   else h+='<div class="buy"><div class="buy-title">'+p.how+'</div><div class="command"><code>'+p.cmd+'</code><button type="button" class="copy" data-copy="'+p.cmd+'">Salin</button></div><div class="note">'+p.note+'</div></div>';
   return h+'</article>';
 }
+var PLANS_KEY='jadibot';
 function showPlans(k,host,sel){
+  PLANS_KEY=k;
   $(host).innerHTML=PLANS[k].map(planCard).join('');
   $$(sel).forEach(function(b){var on=b.getAttribute('data-plans')===k;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
 }
 $$('.switch-btn').forEach(function(b){b.addEventListener('click',function(){showPlans(b.getAttribute('data-plans'),'plans','.switch-btn')})});
 showPlans('jadibot','plans','.switch-btn');
+/* harga sampai setelah kartu dirender: gambar ulang kartu yang tampil */
+apiPricing().then(function(){showPlans(PLANS_KEY,'plans','.switch-btn')});
 
 /* Dialog beli Pro */
 var dlg=$('dlg'),dlgFixed=null,dlgMode='pro',vipGroups=[];
@@ -936,7 +983,7 @@ function loadVipGroups(){
 }
 function dlgVip(){
   var body=$('dlgBody'),T=dlgMode.toUpperCase(),LIST=(dlgFixed?BOTS.filter(function(x){return x.id===dlgFixed}):BOTS).filter(function(b){return b.status==='connected'});
-  $('dlgT').textContent='Beli '+T+' Grup';$('dlgSub').hidden=false;$('dlgSub').textContent=(dlgMode==='vip'?'Rp19.000':'Rp30.000')+' untuk 30 hari. Pilih grup yang mau didaftarkan, lalu bayar lewat chat WhatsApp admin. Tidak bisa dipindah ke grup lain.';$('dlgErr').hidden=true;
+  $('dlgT').textContent='Beli '+T+' Grup';$('dlgSub').hidden=false;$('dlgSub').textContent=priceLine(dlgMode)+' Pilih grup yang mau didaftarkan, lalu bayar lewat chat WhatsApp admin. Tidak bisa dipindah ke grup lain.';$('dlgErr').hidden=true;
   if(!LIST.length){$('dlgGo').hidden=true;body.innerHTML='<p>Belum ada bot yang terhubung. Hubungkan bot dulu, lalu masukkan ke grup.</p>';return}
   body.innerHTML=(LIST.length>1?'<label class="lab" for="vpBot">Bot</label><select class="inp" id="vpBot">'+LIST.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>'}).join('')+'</select>':'')+
     '<label class="lab" for="vpGrp" style="margin-top:12px">Grup</label><select class="inp" id="vpGrp"></select>';
@@ -946,7 +993,7 @@ function dlgVip(){
 }
 function dlgList(){
   if(dlgMode!=='pro')return dlgVip();
-  $('dlgT').textContent='Beli Jadibot Pro';$('dlgSub').textContent='Rp10.000 untuk 30 hari. Pilih bot yang mau dipindah ke server prioritas, lalu bayar lewat chat WhatsApp admin.';
+  $('dlgT').textContent='Beli Jadibot Pro';$('dlgSub').textContent=priceLine('pro')+' Pilih bot yang mau dipindah ke server prioritas, lalu bayar lewat chat WhatsApp admin.';
   var body=$('dlgBody'),go=$('dlgGo'),LIST=dlgFixed?BOTS.filter(function(x){return x.id===dlgFixed}):BOTS;
   $('dlgSub').hidden=false;$('dlgErr').hidden=true;
   if(!LIST.length&&!BOTS_LOADED){go.hidden=true;body.innerHTML='<p class="skel">Memuat bot…</p>';return}
@@ -986,7 +1033,9 @@ $('dlgGo').addEventListener('click',function(){
 /* Tampilan pesanan manual: kode + tombol chat admin (pesan sudah berformat) */
 function rp(n){return 'Rp'+Number(n||0).toLocaleString('id-ID')}
 function orderHtml(o){
-  var h='<div class="pay"><div class="big">'+rp(o.amount)+'</div><div class="code">'+esc(o.code)+'</div>';
+  var promo=o.base_amount&&o.base_amount>o.amount;
+  var h='<div class="pay">'+(promo||o.promo_label?'<div class="promo-badge">🔥 '+(o.promo_label?esc(o.promo_label):'Harga promo')+'</div>':'')+
+    '<div class="big">'+(promo?'<s>'+rp(o.base_amount)+'</s>':'')+rp(o.amount)+'</div><div class="code">'+esc(o.code)+'</div>';
   if(o.existing)h+='<p class="hint" style="margin:-6px 0 12px">Kamu sudah punya pesanan ini yang menunggu pembayaran.</p>';
   if(o.payment_info)h+='<div class="info">'+esc(o.payment_info)+'</div>';
   h+='<ol class="steps"><li>Klik tombol di bawah, chat WhatsApp admin terbuka dengan pesan berisi kode order.</li><li>Kirim pesannya, lalu kirim bukti pembayaran.</li><li>Admin memeriksa dan mengaktifkan paketmu. Status pesanan bisa dilihat di tab Paket.</li></ol>';

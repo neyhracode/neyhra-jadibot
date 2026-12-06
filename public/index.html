@@ -136,6 +136,10 @@ a.cell-foot{text-decoration:underline;text-underline-offset:3px}
 .featured h3,.featured .amount{color:#fff}
 .price .desc{font-size:13.5px;min-height:44px}
 .amount{font:700 32px var(--disp);color:var(--ink);letter-spacing:-.03em;margin:14px 0;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.amount s{font-weight:500;opacity:.45;text-decoration:line-through;margin-right:8px;font-size:24px}
+.promo-badge{display:inline-block;font:700 12px var(--body);letter-spacing:.03em;padding:3px 11px;border-radius:999px;border:1px solid rgba(180,30,30,.35);background:rgba(180,30,30,.08);color:#9b1c1c;margin:0 0 10px}
+:root[data-theme="dark"] .promo-badge{color:#ffb4b4;border-color:rgba(255,120,120,.4);background:rgba(255,120,120,.1)}
+.price.featured .promo-badge{border-color:rgba(255,138,138,.55);background:rgba(255,120,120,.16);color:#ffb4b4}
 .featured .amount{border-color:rgba(255,255,255,.16)}
 .amount small{font:400 13px var(--body);opacity:.7;margin-left:4px;letter-spacing:0}
 .benefits{flex:1;margin-bottom:18px}
@@ -1070,6 +1074,45 @@ function showPlan(id){
   $$('.pricing-panel').forEach(p=>p.classList.toggle('active',p.id===id));
 }
 $$('.switch-btn').forEach(b=>b.addEventListener('click',()=>{showPlan(b.dataset.target);history.replaceState(null,'','#'+b.dataset.target)}));
+
+// Harga dinamis dari /api/pricing (diatur admin di /admin, promo = harga dicoret).
+// Gagal / tanpa backend: harga statis di HTML tetap dipakai.
+const PLAN_KEY={pro:'pro',vip:'vip',vvip:'vvip','premium-1':'premium','premium-3':'premium3','premium-12':'premium12'};
+const rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+function applyPricing(plans){
+  $$('.price[data-plan]').forEach(card=>{
+    const key=PLAN_KEY[card.dataset.plan],p=plans&&plans[key];
+    if(!p)return;
+    const box=card.querySelector('.amount');
+    if(!box)return;
+    const per=box.querySelector('small');
+    const perTxt=per?per.textContent:'';
+    if(p.promo&&p.promo.price<p.base){
+      const hemat=p.base>0?Math.round((1-p.promo.price/p.base)*100):0;
+      box.innerHTML='<s>'+rp(p.base)+'</s>'+rp(p.promo.price)+'<small>'+perTxt+(hemat>0?' · hemat '+hemat+'%':'')+'</small>';
+      if(!card.querySelector('.promo-badge')){
+        const b=document.createElement('div');
+        b.className='promo-badge';
+        card.insertBefore(b,card.firstChild);
+      }
+      card.querySelector('.promo-badge').textContent='🔥 '+(p.promo.label||'PROMO')+(p.promo.until?' · s/d '+String(p.promo.until).slice(0,10):'');
+    }else{
+      box.innerHTML=rp(p.amount)+'<small>'+perTxt+'</small>';
+      const b=card.querySelector('.promo-badge');if(b)b.remove();
+    }
+    // teks benefit yang menyebut durasi/hemat menyesuaikan angka
+    if(p.days)card.querySelectorAll('.benefits li').forEach(li=>{
+      if(/Aktif \d+ hari/.test(li.textContent))li.textContent=li.textContent.replace(/Aktif \d+ hari/,'Aktif '+p.days+' hari');
+    });
+    if(key==='premium12'&&plans.premium){
+      const y=Math.round((1-p.amount/(plans.premium.amount*12))*100);
+      card.querySelectorAll('.benefits li').forEach(li=>{
+        if(/Hemat sekitar \d+%/.test(li.textContent))li.textContent=li.textContent.replace(/Hemat sekitar \d+%/, 'Hemat sekitar '+y+'%');
+      });
+    }
+  });
+}
+fetch('/api/pricing').then(r=>r.ok?r.json():null).then(d=>{if(d&&d.plans)applyPricing(d.plans)}).catch(()=>{});
 let hlT;function mark(list){
   $$('.price').forEach(c=>c.classList.toggle('hl',list.includes(c.dataset.plan)));
   clearTimeout(hlT);hlT=setTimeout(()=>$$('.price.hl').forEach(c=>c.classList.remove('hl')),3500);

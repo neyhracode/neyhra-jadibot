@@ -26,8 +26,9 @@ import {
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
     approveOrder, rejectOrder, markOrderActivated,
     putOauthState, takeOauthState, rateLimitHit,
-    PLAN_PRICE, newId
+    getPricingDoc, savePricingDoc, newId
 } from './lib/store.js';
+import { DEFAULT_PRICING, PLAN_KEYS, PLAN_NAME, effectivePrice } from './lib/pricing.js';
 import { createBotClient } from './lib/bot-client.js';
 import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink, rupiah } from './lib/payment.js';
 import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin-auth.js';
@@ -253,6 +254,26 @@ app.get('/api/me', (req, res) => {
     });
 });
 
+// ── API: harga & promo (PUBLIK — dipakai landing + dashboard) ──
+// Bentuk per plan: { amount: harga efektif, base: harga normal (untuk dicoret),
+// days?, months?, promo: {price,label,until} | null }. promo hanya disertakan
+// kalau AKTIF (kedaluwarsa otomatis disembunyikan). Mongo bermasalah -> default,
+// supaya halaman depan tetap tampil.
+const publicPricing = plans => {
+    const out = {};
+    for (const key of PLAN_KEYS) out[key] = effectivePrice(plans[key]);
+    return out;
+};
+app.get('/api/pricing', async (req, res) => {
+    try {
+        const { plans, updated_at } = await getPricingDoc();
+        res.json({ plans: publicPricing(plans), updated_at });
+    } catch (err) {
+        console.error('[pricing] baca gagal:', err?.message || err);
+        res.json({ plans: publicPricing(DEFAULT_PRICING), updated_at: null });
+    }
+});
+
 app.post('/api/logout', (req, res) => {
     res.setHeader('Set-Cookie', [
         `${COOKIE_NAME}=; Path=/;${cookieSecure} SameSite=Lax; Max-Age=0`,
@@ -412,13 +433,14 @@ const MAX_PENDING_PER_USER = 5;
 
 const publicOrder = o => ({
     id: o.id, code: o.code, plan: o.plan, amount: o.amount, status: o.status,
+    base_amount: o.base_amount ?? null, days: o.days ?? null,
     bot_id: o.bot_id, bot_name: o.bot_name, created_at: o.created_at,
     decided_at: o.decided_at, note: o.status === 'rejected' ? o.note : null,
     wa_url: o.status === 'pending' && ADMIN_WA_NUMBER ? waUrlFor(o) : null
 });
 
 const waUrlFor = o => buildWaLink(ADMIN_WA_NUMBER, buildOrderMessage({
-    code: o.code, plan: o.plan, amount: o.amount,
+    code: o.code, plan: o.plan, amount: o.amount, base: o.base_amount, days: o.days,
     botName: o.bot_name, botNumber: o.bot_number, email: o.user_email
 }));
 
@@ -431,7 +453,11 @@ app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, r
         if (!local || local.owner_user_id !== req.user.id) {
             return res.status(404).json({ error: 'bot tidak ditemukan' });
         }
-        const price = PLAN_PRICE[ORDER_PLAN];
+        // harga efektif saat order dibuat (promo aktif -> harga promo); harga
+        // disimpan di order (snapshot) supaya perubahan harga admin tidak
+        // mengubah nominal pesanan yang sudah dibuat.
+        const { plans: pricing } = await getPricingDoc();
+        const price = effectivePrice(pricing[ORDER_PLAN]);
 
         // satu order pending per bot+paket: klik berulang memakai order yang sama
         let order = await findPendingOrder({ userId: req.user.id, botId, plan: ORDER_PLAN });
@@ -447,7 +473,8 @@ app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, r
                         id: newId('ord'), code: makeOrderCode(),
                         userId: req.user.id, userEmail: req.user.email, userName: req.user.name,
                         botId, botName: local.name, botNumber: local.number,
-                        plan: ORDER_PLAN, amount: price.amount
+                        plan: ORDER_PLAN, amount: price.amount,
+                        baseAmount: price.base, days: price.days
                     });
                 } catch (err) {
                     if (err?.code !== 11000 || attempt === 2) throw err; // kode bentrok: coba kode baru
@@ -458,7 +485,8 @@ app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, r
             ...publicOrder(order),
             existing,
             admin_number: ADMIN_WA_NUMBER,
-            payment_info: PAYMENT_INFO || null
+            payment_info: PAYMENT_INFO || null,
+            promo_label: !existing && price.promo ? price.promo.label : null
         });
     } catch (err) {
         console.error('[checkout] gagal:', err?.message || err);
@@ -549,8 +577,10 @@ async function activateOrder(order) {
 }
 
 // Dasar perpanjangan: kalau bot masih punya paket yang sama & belum habis, sambung dari sana.
+// Durasi dari pengaturan harga (order lama tanpa snapshot -> 30 hari default).
 async function computeExpiry(order) {
-    const days = PLAN_PRICE[order.plan]?.days ?? 30;
+    const { plans } = await getPricingDoc();
+    const days = order.days ?? plans[order.plan]?.days ?? 30;
     let base = Date.now();
     try {
         const b = await bot.getBot(order.bot_id);
@@ -605,6 +635,92 @@ app.post('/api/admin/orders/:id/reject', requireAdmin, async (req, res) => {
     } catch (err) {
         console.error('[admin] reject error:', err?.message || err);
         res.status(500).json({ error: 'server error' });
+    }
+});
+
+// ── Admin: harga & promo (Mongo = sumber kebenaran, didorong ke bot) ──
+// PUT menerima parsial: hanya plan yang dikirim yang diubah, sisanya tetap.
+// Validasi ketat (400 + pesan jelas), bukan dibuang diam-diam, supaya admin
+// tahu persis apa yang salah.
+const validatePricingBody = body => {
+    const plans = body?.plans;
+    if (!plans || typeof plans !== 'object' || Array.isArray(plans)) {
+        return { error: 'body harus berupa { plans: { ... } }' };
+    }
+    const partial = {};
+    for (const key of PLAN_KEYS) {
+        const p = plans[key];
+        if (p == null) continue; // tidak dikirim: pertahankan nilai tersimpan
+        if (typeof p !== 'object' || Array.isArray(p)) return { error: `data paket ${key} tidak valid` };
+        const amount = Math.floor(Number(p.amount));
+        if (!Number.isFinite(amount) || amount < 0 || amount > 100_000_000) {
+            return { error: `harga ${PLAN_NAME[key]} harus 0 - 100.000.000` };
+        }
+        const o = { amount };
+        if (p.days !== undefined && DEFAULT_PRICING[key].days != null) {
+            const days = Math.floor(Number(p.days));
+            if (!Number.isFinite(days) || days < 1 || days > 3650) {
+                return { error: `durasi ${PLAN_NAME[key]} harus 1 - 3650 hari` };
+            }
+            o.days = days;
+        }
+        if (p.promo != null) {
+            if (typeof p.promo !== 'object' || Array.isArray(p.promo)) {
+                return { error: `promo ${PLAN_NAME[key]} tidak valid` };
+            }
+            const price = Math.floor(Number(p.promo.price));
+            if (!Number.isFinite(price) || price < 1) return { error: `harga promo ${PLAN_NAME[key]} minimal Rp1` };
+            if (price >= amount) return { error: `harga promo ${PLAN_NAME[key]} harus di bawah harga normal` };
+            o.promo = { price, label: String(p.promo.label || '').slice(0, 40) };
+            if (p.promo.until != null && p.promo.until !== '') {
+                if (Number.isNaN(Date.parse(p.promo.until))) {
+                    return { error: `tanggal berakhir promo ${PLAN_NAME[key]} tidak valid` };
+                }
+                o.promo.until = p.promo.until;
+            }
+        }
+        partial[key] = o;
+    }
+    if (!Object.keys(partial).length) return { error: 'tidak ada paket yang dikirim' };
+    return { partial };
+};
+
+app.get('/api/admin/pricing', requireAdmin, async (req, res) => {
+    try {
+        const { plans, updated_at, updated_by } = await getPricingDoc();
+        res.json({ plans, updated_at, updated_by });
+    } catch (err) {
+        console.error('[admin] baca harga gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal memuat harga' });
+    }
+});
+
+app.put('/api/admin/pricing', requireAdmin, rateLimit('admin-pricing', 30, 3600_000), async (req, res) => {
+    const v = validatePricingBody(req.body);
+    if (v.error) return res.status(400).json({ error: v.error });
+    try {
+        const cur = await getPricingDoc();
+        const doc = await savePricingDoc({ ...cur.plans, ...v.partial }, req.admin.username);
+        // dorong ke bot supaya !buyvip / pesanan grup / sponsor pakai harga sama.
+        // Bot offline BUKAN kegagalan simpan: balas bot_synced=false, admin cukup
+        // klik Simpan lagi setelah bot hidup (PUT idempotent).
+        let botSynced = true;
+        let botError = null;
+        try {
+            await bot.putPricing({ plans: doc.plans, updated_by: req.admin.username });
+        } catch (err) {
+            botSynced = false;
+            botError = err.message;
+            console.warn('[admin] dorong harga ke bot gagal:', err?.message || err);
+        }
+        console.log('[admin]', req.admin.username, 'simpan harga (bot sync:', botSynced ? 'ok' : 'gagal', ')');
+        res.json({
+            ok: true, plans: doc.plans, updated_at: doc.updated_at, updated_by: doc.updated_by,
+            bot_synced: botSynced, bot_error: botError
+        });
+    } catch (err) {
+        console.error('[admin] simpan harga error:', err?.message || err);
+        res.status(500).json({ error: 'gagal menyimpan harga' });
     }
 });
 
