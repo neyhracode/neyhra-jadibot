@@ -545,6 +545,14 @@ app.get('/api/bots/:id/store/qris', async (req, res) => {
     }
 });
 
+// Console log khusus 1 bot (forward() sudah memverifikasi req.user + requireOwnBot)
+app.get('/api/bots/:id/logs', forward(req => bot.getBotLogs(
+    req.params.id,
+    Math.max(0, Number(req.query.after) || 0),
+    Math.max(1, Math.min(250, Number(req.query.limit) || 150))
+)));
+app.delete('/api/bots/:id/logs', forward(req => bot.clearBotLogs(req.params.id)));
+
 // ── API: order manual (bayar lewat chat WhatsApp ke admin) ──
 // Dashboard memanggil path lama /api/pro/checkout; kini membuat ORDER (pending)
 // + link wa.me berisi pesan berformat. Paket baru aktif setelah admin ACC.

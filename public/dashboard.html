@@ -538,7 +538,29 @@ input,textarea,select{scroll-margin-bottom:108px}
  .store-row > div:last-child .btn{flex:1;min-height:42px}
  .st-modebar{flex-direction:column;align-items:stretch}
  .st-modebar .seg{width:100%}
+ .con-bar{flex-direction:column;align-items:stretch}
+ .con-acts{width:100%}
+ .con-acts .btn{flex:1}
 }
+/* ===== Per-bot Console Log ===== */
+.con-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.con-filters{display:flex;gap:6px;flex-wrap:wrap}
+.con-filters button{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:6px 12px;border-radius:999px;font:500 12.5px/1.2 var(--sans);min-height:34px}
+.con-filters button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.con-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.con-box{background:#0f1117;color:#e4e7ef;border-radius:14px;border:1px solid #232734;padding:12px 14px;font:12.5px/1.6 var(--mono);min-height:320px;max-height:62vh;overflow:auto;word-break:break-word}
+.con-empty{color:#8c95a6;padding:24px 8px;text-align:center}
+.con-row{display:flex;gap:8px;align-items:baseline;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.con-row:last-child{border-bottom:0}
+.con-ts{color:#7c8598;flex:none;font-size:11.5px;user-select:none}
+.con-lvl{flex:none;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;letter-spacing:.03em;text-transform:uppercase}
+.con-lvl.sys{background:rgba(99,102,241,.22);color:#a5b4fc}
+.con-lvl.cmd{background:rgba(34,197,94,.2);color:#86efac}
+.con-lvl.info{background:rgba(56,189,248,.2);color:#7dd3fc}
+.con-lvl.warn{background:rgba(245,158,11,.22);color:#fcd34d}
+.con-lvl.error{background:rgba(239,68,68,.24);color:#fca5a5}
+.con-msg{flex:1;min-width:0;white-space:pre-wrap;color:#e4e7ef}
+.con-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -941,6 +963,27 @@ var api={
   setStoreQris:function(id,data){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/qris',{data:data});
     return later({ok:true,qrisUpdatedAt:new Date().toISOString()});
+  },
+  logs:function(id,after){
+    if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/logs?after='+encodeURIComponent(after||0)+'&limit=150');
+    demo.logs=demo.logs||{};
+    if(!demo.logs[id]){
+      var b=demo.bots.filter(function(x){return x.id===id})[0]||{name:id,mode:'classic'};
+      var now=Date.now(),pfx=(b.prefixes&&b.prefixes[0])||'';
+      demo.logs[id]=[
+        {seq:1,ts:new Date(now-90000).toISOString(),level:'sys',text:'memulai bot "'+b.name+'" (mode: '+(b.mode||'classic')+')'},
+        {seq:2,ts:new Date(now-70000).toISOString(),level:'sys',text:'bot connected'},
+        {seq:3,ts:new Date(now-30000).toISOString(),level:'cmd',text:(b.mode==='store'?pfx+'list':pfx+'menu')+' oleh 6281234567890 (Grup)'}
+      ];
+    }
+    var arr=demo.logs[id],a=Number(after)||0;
+    var out=a>0?arr.filter(function(x){return x.seq>a}):arr.slice();
+    return later({ok:true,botId:id,logs:out,lastSeq:arr.length?arr[arr.length-1].seq:0});
+  },
+  clearLogs:function(id){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/logs');
+    demo.logs=demo.logs||{};demo.logs[id]=[];
+    return later({ok:true});
   }
 };
 demo.groups={};demo.plug={};
@@ -1459,6 +1502,7 @@ var APAGES=[
  {k:'ai',t:'AI Char',ic:'spark',sub:'Karakter AI untuk bot kamu.'},
  {k:'leaderboard',t:'Leaderboard',ic:'trophy',sub:'Peringkat anggota paling aktif.'},
  {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
+ {k:'console',t:'Console',ic:'terminal',sub:'Log aktivitas real-time khusus untuk bot ini saja.'},
  {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
 ];
 var STORE_APAGES=[
@@ -1469,6 +1513,7 @@ var STORE_APAGES=[
  {k:'storecmds',t:'Commands',ic:'terminal',sub:'Aktifkan atau nonaktifkan command mode Store.'},
  {k:'custom',t:'Custom Command',ic:'terminal',sub:'Tambah alias atau ganti nama command Store.'},
  {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
+ {k:'console',t:'Console',ic:'terminal',sub:'Log aktivitas real-time khusus untuk bot ini saja.'},
  {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
 ];
 var ALL_APAGES=(function(){
@@ -1581,7 +1626,7 @@ function openBot(id,page){
   var enter=MODE!=='bot'||!CUR||CUR.id!==id;
   CUR=b;
   if(enter){
-    MODE='bot';stopPoll();APP=newApp();
+    MODE='bot';stopPoll();stopConPoll();APP=newApp();
     homeEls.forEach(function(e){e.hidden=true});$('app').hidden=false;$('apDemo').hidden=!DEMO;
     renderSideBot();
     $('sideNav').innerHTML=pages.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
@@ -1592,6 +1637,7 @@ function openBot(id,page){
   setPage(page);
 }
 function closeBot(){
+  stopConPoll();
   MODE='home';CUR=null;$('app').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
 }
 function renderSideBot(){
@@ -1606,6 +1652,7 @@ function refreshCur(){
   else if(['profil','premium','pengaturan'].indexOf(APP.page)>-1)renderPage(APP.page);
 }
 function setPage(k){
+  if(k!=='console')stopConPoll();
   APP.page=k;var pages=botPages(CUR),p=pages.filter(function(x){return x.k===k})[0]||pages[0];
   $$('.apage').forEach(function(s){s.hidden=s.id!=='ap-'+k});
   $$('#sideNav a').forEach(function(a){if(a.getAttribute('data-pg')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1616,7 +1663,116 @@ function setPage(k){
   if(mobile())setSide(false);
   renderPage(k);
 }
-function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,pengaturan:renderSettings,catalog:renderStoreCatalog,payment:renderStorePayment,storecfg:renderStoreConfig,storecmds:renderStoreCmds})[k]()}
+function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,console:renderConsole,pengaturan:renderSettings,catalog:renderStoreCatalog,payment:renderStorePayment,storecfg:renderStoreConfig,storecmds:renderStoreCmds})[k]()}
+
+/* ===== Console Log Khusus 1 Bot (Terisolasi per botId) ===== */
+var conPollT=null;
+function stopConPoll(){if(conPollT){clearInterval(conPollT);conPollT=null}}
+function fmtLogTime(iso){
+  var d=new Date(iso);
+  if(isNaN(d))return '--:--:--';
+  return d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+function renderConsole(){
+  stopConPoll();
+  var box=$('ab-console');if(!box||!CUR)return;
+  var bid=CUR.id,bname=CUR.name;
+  var state={logs:[],lastSeq:0,filter:'all',paused:false,busy:false};
+  box.innerHTML=
+    '<div class="card">'+
+      '<div class="con-bar">'+
+        '<div class="con-filters" id="conFilters" role="group" aria-label="Filter level log">'+
+          '<button type="button" data-f="all" class="on">Semua</button>'+
+          '<button type="button" data-f="cmd">Command</button>'+
+          '<button type="button" data-f="sys">Sistem</button>'+
+          '<button type="button" data-f="error">Error</button>'+
+        '</div>'+
+        '<div class="con-acts">'+
+          '<button type="button" class="btn alt sm" id="conPause">Jeda</button>'+
+          '<button type="button" class="btn alt sm" id="conCopy">Salin</button>'+
+          '<button type="button" class="btn danger sm" id="conClear">Bersihkan</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="con-box" id="conOut" role="log" aria-live="polite"><div class="con-empty">Memuat log untuk '+esc(bname)+'…</div></div>'+
+      '<div class="con-meta">'+
+        '<span id="conStatus"><i class="dot ok" style="display:inline-block;vertical-align:middle;margin-right:6px"></i>Live · hanya menampilkan log milik <strong>'+esc(bname)+'</strong></span>'+
+        '<span class="mono" id="conCount">0 baris</span>'+
+      '</div>'+
+    '</div>';
+
+  var outEl=$('conOut'),cntEl=$('conCount'),stEl=$('conStatus'),pauseBtn=$('conPause');
+  function matches(e){
+    if(state.filter==='all')return true;
+    if(state.filter==='error')return e.level==='error'||e.level==='warn';
+    return e.level===state.filter;
+  }
+  function draw(stickBottom){
+    if(!CUR||CUR.id!==bid||APP.page!=='console')return;
+    var vis=state.logs.filter(matches);
+    cntEl.textContent=vis.length+' baris';
+    if(!vis.length){
+      outEl.innerHTML='<div class="con-empty">Belum ada log '+(state.filter==='all'?'':'pada filter ini ')+'untuk bot <strong>'+esc(bname)+'</strong>.</div>';
+      return;
+    }
+    var nearBottom=stickBottom||(outEl.scrollHeight-outEl.scrollTop-outEl.clientHeight<48);
+    outEl.innerHTML=vis.map(function(e){
+      return '<div class="con-row"><span class="con-ts">'+esc(fmtLogTime(e.ts))+'</span><span class="con-lvl '+esc(e.level)+'">'+esc(e.level)+'</span><span class="con-msg">'+esc(e.text)+'</span></div>';
+    }).join('');
+    if(nearBottom)outEl.scrollTop=outEl.scrollHeight;
+  }
+  function pull(initial){
+    if(state.busy||state.paused)return;
+    if(!CUR||CUR.id!==bid||APP.page!=='console'){stopConPoll();return}
+    state.busy=true;
+    api.logs(bid,initial?0:state.lastSeq).then(function(r){
+      state.busy=false;
+      // Guard ketat: tolak respons bila user sudah pindah bot / halaman atau botId tidak cocok
+      if(!CUR||CUR.id!==bid||APP.page!=='console')return;
+      if(r&&r.botId&&r.botId!==bid)return;
+      var incoming=(r&&Array.isArray(r.logs))?r.logs:[];
+      if(initial){
+        state.logs=incoming.slice(-250);
+      }else if(incoming.length){
+        state.logs=state.logs.concat(incoming).slice(-250);
+      }
+      if(r&&typeof r.lastSeq==='number'&&r.lastSeq>=state.lastSeq)state.lastSeq=r.lastSeq;
+      if(initial||incoming.length)draw(initial);
+    }).catch(function(err){
+      state.busy=false;
+      if(initial&&CUR&&CUR.id===bid&&APP.page==='console'){
+        outEl.innerHTML='<div class="con-empty">Gagal memuat log: '+esc(err.message||'server tidak merespons')+'</div>';
+      }
+    });
+  }
+  $('conFilters').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-f]');if(!b)return;
+    state.filter=b.getAttribute('data-f');
+    $$('#conFilters button').forEach(function(x){x.classList.toggle('on',x===b)});
+    draw(true);
+  });
+  pauseBtn.addEventListener('click',function(){
+    state.paused=!state.paused;
+    pauseBtn.textContent=state.paused?'Lanjut':'Jeda';
+    stEl.innerHTML=state.paused
+      ? '<i class="dot wait" style="display:inline-block;vertical-align:middle;margin-right:6px"></i>Dijeda · log milik <strong>'+esc(bname)+'</strong>'
+      : '<i class="dot ok" style="display:inline-block;vertical-align:middle;margin-right:6px"></i>Live · hanya menampilkan log milik <strong>'+esc(bname)+'</strong>';
+    if(!state.paused)pull(false);
+  });
+  $('conCopy').addEventListener('click',function(){
+    var txt=state.logs.filter(matches).map(function(e){return '['+fmtLogTime(e.ts)+'] ['+e.level.toUpperCase()+'] '+e.text}).join('\n');
+    if(!txt){toast('Belum ada log untuk disalin');return}
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){toast('Log disalin')},function(){toast('Gagal menyalin')});
+  });
+  $('conClear').addEventListener('click',function(){
+    if(!confirm('Bersihkan semua log untuk bot "'+bname+'"?'))return;
+    api.clearLogs(bid).then(function(){
+      if(!CUR||CUR.id!==bid)return;
+      state.logs=[];draw(true);toast('Log bot dibersihkan');
+    }).catch(function(err){toast(err.message)});
+  });
+  pull(true);
+  conPollT=setInterval(function(){if(!document.hidden)pull(false)},2500);
+}
 function isPl(){return APP.page==='plugins'||APP.page==='commands'}
 function PFX(){return (CUR&&Array.isArray(CUR.prefixes))?(CUR.prefixes[0]||''):'!'}
 function rerender(){if(['profil','plugins','commands','leaderboard'].indexOf(APP.page)>-1)renderPage(APP.page)}
