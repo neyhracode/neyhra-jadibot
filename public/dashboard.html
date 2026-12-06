@@ -1809,10 +1809,11 @@ function renderStorePayment(){
           '</div>'+
         '</div>'+
         '<div class="card"><h3>Metode Pembayaran</h3>'+
-          '<form id="stPayForm" class="pay-form">'+
+          '<p class="hint" style="margin-top:4px">Kamu bisa menambahkan lebih dari satu metode (DANA, GoPay, OVO, BCA, dll).</p>'+
+          '<form id="stPayForm" class="pay-form" style="margin-top:12px">'+
             '<div><label class="lab" for="stPayName">Metode</label><input class="inp" id="stPayName" maxlength="40" placeholder="dana / gopay / bca"></div>'+
             '<div><label class="lab" for="stPayVal">Nomor / Rekening</label><input class="inp" id="stPayVal" maxlength="160" placeholder="081234567890 a.n Toko"></div>'+
-            '<button type="submit" class="btn sm" id="stPaySave">Simpan</button>'+
+            '<button type="submit" class="btn sm" id="stPaySave">Tambah</button>'+
           '</form>'+
           (pays.length?'<div class="store-list">'+pays.map(function(m){
             return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(String(m.name).toUpperCase())+'</b><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
@@ -1892,7 +1893,7 @@ function renderStorePayment(){
     if(!n||!v){toast('Isi nama metode dan nomornya');return}
     api.setStorePayment(CUR.id,{name:n,value:v}).then(function(r){
       APP.store.payments=r.payments||APP.store.payments;
-      toast('Metode pembayaran disimpan');renderStorePayment();
+      toast('Metode pembayaran ditambahkan');renderStorePayment();
     }).catch(function(err){toast(err.message)});
   });
   $$('[data-st-dm]',box).forEach(function(b){b.addEventListener('click',function(){
