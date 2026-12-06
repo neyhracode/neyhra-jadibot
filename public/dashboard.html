@@ -928,6 +928,7 @@ var api={
       if(b.antipm)demo.store[id].antipm=Object.assign({},demo.store[id].antipm,b.antipm);
       if(b.self)demo.store[id].self=Object.assign({},demo.store[id].self,b.self);
       if(typeof b.groupNotifyEnabled==='boolean')demo.store[id].groupNotifyEnabled=b.groupNotifyEnabled;
+      if(typeof b.qrisEnabled==='boolean')demo.store[id].qrisEnabled=b.qrisEnabled;
       if(Array.isArray(b.disabledCmds))demo.store[id].disabledCmds=b.disabledCmds.slice();
       if(b.renderConfig){
         Object.keys(b.renderConfig).forEach(function(k){
@@ -1135,7 +1136,7 @@ $('form').addEventListener('submit',function(e){
   }
   var btn=$('submitBtn'),fe=$('formErr');fe.hidden=true;btn.setAttribute('aria-busy','true');btn.textContent='Membuat bot…';
   api.create(payload).then(function(r){
-    var bot=r.bot||r;showLink(bot,r.link||bot.link);loadBots();
+    var bot=r.bot||r;showLink(bot,r.link||bot.link,payload.pairing_code);loadBots();
   }).catch(function(err){fe.textContent=err.message;fe.hidden=false}).then(function(){
     btn.removeAttribute('aria-busy');btn.textContent='Buat bot';
   });
@@ -1153,27 +1154,43 @@ var pollT=null,linkBot=null;
 function stopPoll(){clearInterval(pollT);pollT=null}
 function codeHtml(code){
   code=String(code||'').toUpperCase();var h='<div class="code" role="img" aria-label="Kode pairing '+esc(code.split('').join(' '))+'">';
-  for(var i=0;i<8;i++){if(i===4)h+='<b></b>';h+='<i>'+esc(code[i]||'')+'</i>'}
+  for(var i=0;i<8;i++){if(i===4)h+='<b>-</b>';h+='<i>'+esc(code[i]||'')+'</i>'}
   return h+'</div>';
 }
 function qrHtml(src){
   return '<div class="qr" id="qrBox">'+(src?'<img src="'+esc(src)+'" alt="QR code WhatsApp">':'Menunggu QR dari server…')+'</div>';
 }
-function showLink(bot,link){
+function showLink(bot,link,reqCode){
   linkBot=bot;stopPoll();
   var box=$('link'),m=(link&&link.method)||(bot.number?'pairing':'qr'),h='';
-  h+='<h2>Tautkan WhatsApp</h2><p class="sub">Bot <strong>'+esc(bot.name)+'</strong> sudah dibuat. Tinggal satu langkah lagi.</p>';
-  h+='<div class="state" id="linkState" role="status"><i class="dot wait"></i><span>Menunggu kamu menautkan…</span></div>';
-  if(!link||(m==='pairing'&&!link.code)){
-    h+='<p>Kode sudah kedaluwarsa. Hapus bot ini dari tab Bot, lalu buat ulang.</p>';
-  }else if(m==='pairing'){
-    h+=codeHtml(link.code)+'<p class="center"><button type="button" class="btn alt sm" data-copy="'+esc(link.code)+'">Salin kode</button></p>';
-    h+='<ol class="steps"><li>Buka WhatsApp di nomor <strong class="mono">'+esc(fmtPhone(bot.number))+'</strong>.</li><li>Masuk ke <strong>Pengaturan → Perangkat tertaut → Tautkan perangkat</strong>.</li><li>Pilih <strong>Tautkan dengan nomor telepon saja</strong>, lalu masukkan kode di atas.</li></ol>';
+  var code=(link&&link.code)||(link&&link.pendingCode)||reqCode||'';
+  var ready=!!(link&&link.code);
+  h+='<h2>Tautkan WhatsApp</h2><p class="sub">Bot <strong>'+esc(bot.name)+'</strong> sudah disiapkan. Ikuti panduan singkat di bawah untuk menghubungkan.</p>';
+  h+='<div class="state" id="linkState" role="status"><i class="dot wait"></i><span>'+(m==='pairing'?(ready?'Kode siap! Masukkan kode ini di WhatsApp kamu…':'Menyiapkan koneksi ke WhatsApp…'):'Scan QR di bawah dengan WhatsApp kamu…')+'</span></div>';
+  if(m==='pairing'){
+    h+='<div id="pairCodeBox">'+(code
+      ? codeHtml(code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(code)+'">Salin kode ('+esc(code.slice(0,4)+'-'+code.slice(4))+')</button></p>'
+      : '<p class="skel">Mengambil kode pairing dari server…</p>')+'</div>';
+    h+='<div style="text-align:left;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">'+
+      '<strong style="display:block;margin-bottom:8px;font-size:14px">Cara menautkan dengan Kode Pairing:</strong>'+
+      '<ol class="steps" style="margin:0">'+
+        '<li>Buka aplikasi <strong>WhatsApp</strong> di HP dengan nomor <strong class="mono">'+esc(fmtPhone(bot.number))+'</strong>.</li>'+
+        '<li>Ketuk menu <strong>⋮ (Titik Tiga)</strong> di pojok kanan atas (atau <strong>Pengaturan</strong> di iPhone), lalu pilih <strong>Perangkat Tertaut</strong>.</li>'+
+        '<li>Ketuk tombol <strong>Tautkan Perangkat</strong>.</li>'+
+        '<li>Di bagian bawah layar kamera QR, ketuk <strong>Tautkan dengan nomor telepon saja</strong>.</li>'+
+        '<li>Masukkan 8 huruf kode di atas, lalu tunggu 3–5 detik sampai status di halaman ini berubah menjadi <strong>Terhubung</strong>.</li>'+
+      '</ol></div>';
   }else{
-    h+=qrHtml(link.qr);
-    h+='<ol class="steps"><li>Buka WhatsApp di nomor yang akan jadi bot.</li><li>Masuk ke <strong>Pengaturan → Perangkat tertaut → Tautkan perangkat</strong>.</li><li>Arahkan kamera ke QR di atas.</li></ol>';
+    h+=qrHtml(link&&link.qr);
+    h+='<div style="text-align:left;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">'+
+      '<strong style="display:block;margin-bottom:8px;font-size:14px">Cara menautkan dengan Scan QR:</strong>'+
+      '<ol class="steps" style="margin:0">'+
+        '<li>Buka aplikasi <strong>WhatsApp</strong> di HP yang akan dijadikan bot.</li>'+
+        '<li>Ketuk menu <strong>⋮ (Titik Tiga)</strong> → <strong>Perangkat Tertaut</strong> → <strong>Tautkan Perangkat</strong>.</li>'+
+        '<li>Arahkan kamera ke gambar QR di atas dan tunggu sampai status berubah menjadi <strong>Terhubung</strong>.</li>'+
+      '</ol></div>';
   }
-  h+='<button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button>';
+  h+='<div class="row-act" id="linkActs" style="margin-top:16px"><button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button></div>';
   box.innerHTML=h;box.hidden=false;$('form').hidden=true;
   $('linkDone').addEventListener('click',function(){stopPoll();closeLink();select(0)});
   if(bot.status==='connected')linkConnected();else startPoll(bot.id);
@@ -1186,6 +1203,13 @@ function closeLink(){$('link').hidden=true;$('form').hidden=false;resetForm();li
 function linkConnected(){
   stopPoll();var s=$('linkState');
   if(s){s.innerHTML='<i class="dot ok"></i><span>Terhubung! Bot sudah siap dipakai.</span>'}
+  var acts=$('linkActs');
+  if(acts&&linkBot){
+    var bid=linkBot.id;
+    acts.innerHTML='<button type="button" class="btn block" id="linkOpenBot">Buka dashboard bot &rarr;</button><button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button>';
+    $('linkOpenBot').addEventListener('click',function(){closeLink();openHash(bid,'profil')});
+    $('linkDone').addEventListener('click',function(){stopPoll();closeLink();select(0)});
+  }
   loadBots();
 }
 function startPoll(id){
@@ -1195,6 +1219,11 @@ function startPoll(id){
     api.bot(id).then(function(b){
       if(!b||!b.status)return;
       if(b.status==='connected'){linkConnected();return}
+      if(b.link&&b.link.code){
+        var pb=$('pairCodeBox'),ls=$('linkState');
+        if(pb){pb.innerHTML=codeHtml(b.link.code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(b.link.code)+'">Salin kode ('+esc(b.link.code.slice(0,4)+'-'+b.link.code.slice(4))+')</button></p>'}
+        if(ls){ls.innerHTML='<i class="dot wait"></i><span>Kode siap! Masukkan kode ini di WhatsApp kamu…</span>'}
+      }
       if(b.link&&b.link.qr){var q=$('qrBox');if(q){var cur=q.querySelector('img');if(!cur||cur.getAttribute('src')!==b.link.qr)q.innerHTML='<img src="'+esc(b.link.qr)+'" alt="QR code WhatsApp">'}}
     }).catch(function(){});
   },3000);
@@ -1760,19 +1789,23 @@ function renderStorePayment(){
   var box=$('ab-payment');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat pembayaran…</p>';loadStore(true);return}
   var pays=APP.store.payments||[],qv=APP.store.qrisUpdatedAt;
+  var qrisOn=APP.store.qrisEnabled!==false;
   var rc=(APP.store.renderConfig&&APP.store.renderConfig.payment)||STORE_DEF.payment;
-  var qrisSrc=(!DEMO&&qv)?('/api/bots/'+encodeURIComponent(CUR.id)+'/store/qris?v='+encodeURIComponent(qv)):'';
-  var bar=stModeBar('Fokus upload QRIS & atur rekening/e-wallet.','Atur QRIS, rekening, dan kustomisasi template caption payment.');
+  var qrisSrc=(!DEMO&&qv)?('/api/bots/'+encodeURIComponent(CUR.id)+'/store/qris?v='+encodeURIComponent(qv)):'/default-qris.jpg';
+  var bar=stModeBar('Fokus atur QRIS & rekening/e-wallet.','Atur QRIS, rekening, dan kustomisasi template caption payment.');
   var adv=!!APP.storeAdv;
   box.innerHTML=bar+
     '<div class="edit">'+
       '<div class="stack">'+
-        '<div class="card"><h3>Gambar QRIS Toko</h3>'+
-          '<p class="hint" style="margin-top:4px">Disimpan permanen di server bot dan dikirim bersama command <code>'+esc(PFX())+'payment</code>.</p>'+
-          '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px">'+
-            '<label class="lab" for="stQrisFile" style="margin:0">Pilih gambar QRIS</label>'+
-            '<input type="file" id="stQrisFile" accept="image/png,image/jpeg,image/webp">'+
-            '<p class="hint" style="margin:0">Format JPG/PNG/WebP, maks 2 MB. Bisa juga via WA: kirim gambar dengan caption <code>'+esc(PFX())+'setqris</code>.</p>'+
+        '<div class="card"><h3>Gambar QRIS Toko (Opsional)</h3>'+
+          '<p class="hint" style="margin-top:4px">Disimpan permanen di server bot dan dikirim bersama command <code>'+esc(PFX())+'payment</code>. Bisa dimatikan bila toko tidak memakai QRIS.</p>'+
+          '<div class="stack" style="margin-top:12px">'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stQrisOn"'+(qrisOn?' checked':'')+'><span class="sw-t"></span><span>Tampilkan gambar QRIS saat command payment</span></label>'+
+            '<div id="stQrisUpload"'+(qrisOn?'':' hidden')+' style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+
+              '<label class="lab" for="stQrisFile" style="margin:0">Ganti gambar QRIS</label>'+
+              '<input type="file" id="stQrisFile" accept="image/png,image/jpeg,image/webp">'+
+              '<p class="hint" style="margin:0">Format JPG/PNG/WebP, maks 2 MB. Bisa juga via WA: kirim gambar dengan caption <code>'+esc(PFX())+'setqris</code>.</p>'+
+            '</div>'+
           '</div>'+
         '</div>'+
         '<div class="card"><h3>Metode Pembayaran</h3>'+
@@ -1787,7 +1820,7 @@ function renderStorePayment(){
           }).join('')+'</div>':'<p class="hint" style="margin-top:12px">Belum ada metode pembayaran tambahan.</p>')+
         '</div>'+
         '<div class="card"'+(adv?'':' hidden')+'><h3>Template Payment</h3>'+
-          '<p class="hint" style="margin-top:4px">Template caption yang dikirim bersama gambar QRIS.</p>'+
+          '<p class="hint" style="margin-top:4px">Template pesan yang dikirim saat pembeli mengetik <code>'+esc(PFX())+'payment</code>.</p>'+
           '<form id="stPayTplForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stPayH">Header</label><textarea class="inp" id="stPayH" rows="4" maxlength="2000">'+esc(rc.header||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
             '<div><label class="lab" for="stPayM">Format tiap metode</label><input class="inp" id="stPayM" maxlength="200" value="'+esc(rc.method||'• {name} : {value}')+'">'+vbar(['name','value'])+'</div>'+
@@ -1797,7 +1830,7 @@ function renderStorePayment(){
           '</form>'+
         '</div>'+
       '</div>'+
-      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'payment)</span><div id="stPayPrev"></div><p class="hint">Gambar QRIS + caption langsung diperbarui saat kamu mengubah metode bayar atau template.</p></div>'+
+      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'payment)</span><div id="stPayPrev"></div><p class="hint">Frame gambar otomatis mengikuti ukuran QRIS. Jika QRIS dimatikan, bot hanya mengirim teks metode bayar.</p></div>'+
     '</div>';
   bindStModeBar(box,renderStorePayment);
 
@@ -1806,9 +1839,20 @@ function renderStorePayment(){
     var items=pays.length?pays:[{name:'DANA',value:'081234567890 a.n Contoh'}];
     var body=items.length?items.map(function(m){return stTpl(mt,Object.assign({name:String(m.name).toUpperCase(),value:m.value},nv))}).join('\n'):stTpl(em,nv);
     var cap=[stTpl(h,nv),body,stTpl(f,nv)].filter(function(s){return s!==''}).join('\n');
-    $('stPayPrev').innerHTML='<div class="mcard">'+(qrisSrc?'<img src="'+esc(qrisSrc)+'" alt="QRIS Toko" style="max-height:220px;object-fit:contain;background:#fff">':'<div class="mcard-ph">Gambar QRIS toko</div>')+'<div class="mcard-b"><p>'+fmtMd(cap)+'</p></div></div>';
+    var showQ=$('stQrisOn').checked;
+    $('stPayPrev').innerHTML=showQ
+      ? '<div class="mcard"><img src="'+esc(qrisSrc)+'" alt="QRIS Toko" style="width:100%;height:auto;display:block;max-height:none;object-fit:contain"><div class="mcard-b"><p>'+fmtMd(cap)+'</p></div></div>'
+      : '<div class="mnu">'+fmtMd(cap)+'</div>';
   }
   drawPayPrev();
+  $('stQrisOn').addEventListener('change',function(){
+    var on=$('stQrisOn').checked;
+    $('stQrisUpload').hidden=!on;
+    drawPayPrev();
+    api.setStoreSettings(CUR.id,{qrisEnabled:on}).then(function(){
+      APP.store.qrisEnabled=on;toast(on?'QRIS diaktifkan':'QRIS disembunyikan (hanya teks)');
+    }).catch(function(err){$('stQrisOn').checked=!on;$('stQrisUpload').hidden=on;drawPayPrev();toast(err.message)});
+  });
   ['stPayH','stPayM','stPayE','stPayF'].forEach(function(id){$(id).addEventListener('input',drawPayPrev)});
   $('stPayTplForm').addEventListener('click',function(e){
     var v=e.target.closest('[data-v]');if(!v)return;
