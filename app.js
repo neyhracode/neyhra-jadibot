@@ -300,8 +300,8 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
     const name = String(body.name || '').trim();
     if (!name || name.length > 60) return res.status(400).json({ error: 'nama bot 1-60 karakter' });
     const mode = body.mode === 'store' ? 'store' : 'classic';
-    const prefixes = Array.isArray(body.prefixes) ? body.prefixes.map(String).filter(Boolean) : ['.'];
-    if (!prefixes.length || prefixes.some(p => p.length > 3)) return res.status(400).json({ error: 'prefix tidak valid' });
+    const prefixes = Array.isArray(body.prefixes) ? body.prefixes.map(String).filter(Boolean) : [];
+    if (prefixes.length > 5 || prefixes.some(p => p.length > 5)) return res.status(400).json({ error: 'prefix tidak valid' });
     const method = body.method === 'qr' ? 'qr' : 'pairing';
     const number = digits(body.number);
     const owner = digits(body.owner);
