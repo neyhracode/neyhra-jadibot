@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /login
+
+Sitemap: https://jadibot.neyhraplayground.my.id/sitemap.xml
