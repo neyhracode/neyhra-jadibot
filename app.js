@@ -117,6 +117,7 @@ app.use((req, res, next) => {
 });
 app.set('trust proxy', true); // di belakang Vercel proxy
 
+app.use('/api/bots/:id/store/qris', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '64kb' }));
 
 // CSRF double-submit untuk POST/PUT/DELETE /api/*
@@ -298,6 +299,7 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
     const body = req.body || {};
     const name = String(body.name || '').trim();
     if (!name || name.length > 60) return res.status(400).json({ error: 'nama bot 1-60 karakter' });
+    const mode = body.mode === 'store' ? 'store' : 'classic';
     const prefixes = Array.isArray(body.prefixes) ? body.prefixes.map(String).filter(Boolean) : ['.'];
     if (!prefixes.length || prefixes.some(p => p.length > 3)) return res.status(400).json({ error: 'prefix tidak valid' });
     const method = body.method === 'qr' ? 'qr' : 'pairing';
@@ -313,6 +315,7 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
         const out = await bot.createBot({
             owner_user_id: req.user.id,
             name,
+            mode,
             number: number || null,
             prefixes,
             owner_number: owner || null,
@@ -323,7 +326,7 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
         const b = out.bot;
         try {
             await insertBot({
-                id: b.id, ownerUserId: req.user.id, name,
+                id: b.id, ownerUserId: req.user.id, name, mode,
                 number: b.number || number || null,
                 prefixes: JSON.stringify(prefixes),
                 ownerNumber: owner || null, plan: 'free'
@@ -451,6 +454,35 @@ app.put('/api/bots/:id/commands', forward(req => bot.setCustomCmd(req.params.id,
 app.delete('/api/bots/:id/commands', forward(req => bot.delCustomCmd(req.params.id, String(req.query.name || ''))));
 app.delete('/api/bots/:id/leaderboard', forward(req => bot.resetLeaderboard(req.params.id, req.query.group)));
 app.get('/api/bots/:id/leaderboard', forward(req => bot.leaderboard(req.params.id, req.query.group)));
+
+// ── API: Mode Store (katalog, payment, tema, keamanan, QRIS) ──
+app.get('/api/bots/:id/store', forward(req => bot.getStore(req.params.id)));
+app.put('/api/bots/:id/store/products', forward(req => bot.setStoreProduct(req.params.id, {
+    category: String(req.body?.category || ''),
+    detail: String(req.body?.detail || '')
+})));
+app.delete('/api/bots/:id/store/products', forward(req => bot.delStoreProduct(req.params.id, String(req.query.category || ''))));
+app.put('/api/bots/:id/store/payments', forward(req => bot.setStorePayment(req.params.id, {
+    name: String(req.body?.name || ''),
+    value: String(req.body?.value || '')
+})));
+app.delete('/api/bots/:id/store/payments', forward(req => bot.delStorePayment(req.params.id, String(req.query.name || ''))));
+app.put('/api/bots/:id/store/settings', forward(req => bot.setStoreSettings(req.params.id, req.body || {})));
+app.put('/api/bots/:id/store/qris', forward(req => bot.setStoreQris(req.params.id, { data: String(req.body?.data || '') })));
+app.get('/api/bots/:id/store/qris', async (req, res) => {
+    if (!req.user) return res.status(401).end();
+    if (!(await requireOwnBot(req, res))) return;
+    try {
+        const img = await bot.getStoreQris(req.params.id);
+        if (!img?.buffer?.length) return res.status(404).end();
+        res.setHeader('Content-Type', img.contentType || 'image/jpeg');
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.send(img.buffer);
+    } catch (err) {
+        res.status(err.statusCode || 502).end();
+    }
+});
 
 // ── API: order manual (bayar lewat chat WhatsApp ke admin) ──
 // Dashboard memanggil path lama /api/pro/checkout; kini membuat ORDER (pending)

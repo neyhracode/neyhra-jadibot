@@ -498,6 +498,24 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
  .vh{margin:14px 0 20px}
  .top{min-height:60px}
 }
+/* ===== Mode Bot (Classic vs Store) ===== */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode-opt{position:relative;display:block;cursor:pointer}
+.mode-opt input{position:absolute;opacity:0;pointer-events:none}
+.mode-box{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);transition:border-color .2s,background .2s,box-shadow .2s;height:100%}
+.mode-opt input:checked + .mode-box{border-color:var(--ink);background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent)}
+.mode-opt input:focus-visible + .mode-box{outline:2px solid var(--ink);outline-offset:2px}
+.mode-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}
+.mode-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--pill);color:var(--muted)}
+.mode-opt input:checked + .mode-box .mode-tag{background:var(--ink);color:var(--bg)}
+.mode-desc{font-size:12.5px;line-height:1.45;color:var(--muted);margin:0}
+.mode-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
+.mode-badge.store{border-color:color-mix(in srgb,var(--ink) 35%,transparent);color:var(--ink);background:var(--pill)}
+.store-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.store-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.store-row pre{margin:6px 0 0;font:12.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--muted);max-height:110px;overflow:auto}
+.qris-prev{width:180px;max-width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff}
+@media (max-width:600px){.mode-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -530,6 +548,26 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
     <div class="vh c"><h1 id="h-1" tabindex="-1">Buat bot</h1><p>Isi data bot, pilih cara menautkan WhatsApp, lalu bot langsung disiapkan.</p></div>
 
     <form class="card form" id="form" novalidate autocomplete="off">
+      <div class="field full" id="f-mode">
+        <span class="lab" id="modeLab">Mode bot</span>
+        <div class="mode-grid" role="radiogroup" aria-labelledby="modeLab">
+          <label class="mode-opt">
+            <input type="radio" name="botMode" value="classic" checked>
+            <span class="mode-box">
+              <span class="mode-top"><span>Classic</span><span class="mode-tag">Serbaguna</span></span>
+              <span class="mode-desc">Sticker, AFK &amp; AFK Mail, Moderator, Welcome Card, Leaderboard, AI, dan Custom Command.</span>
+            </span>
+          </label>
+          <label class="mode-opt">
+            <input type="radio" name="botMode" value="store">
+            <span class="mode-box">
+              <span class="mode-top"><span>Store</span><span class="mode-tag">Toko / Jualan</span></span>
+              <span class="mode-desc">Katalog produk &amp; auto-detail, Payment + QRIS, status order, Anti-PM, Anti-Link, Hidetag, dan Self mode.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
       <div class="field" id="f-name">
         <label for="fName">Nama bot</label>
         <input class="inp" id="fName" maxlength="24" placeholder="Contoh: NeyhraBot Utama" aria-describedby="e-name">
@@ -728,7 +766,7 @@ var api={
   bot:function(id){return DEMO?later(demo.bots.filter(function(b){return b.id===id})[0]||{}):http('GET','/api/bots/'+encodeURIComponent(id))},
   create:function(p){
     if(!DEMO)return http('POST','/api/bots',p);
-    var bot={id:'d'+Date.now(),name:p.name,number:p.method==='pairing'?p.number:null,prefixes:p.prefixes,owner:p.owner,status:'pending',shard:null,plan:'free',expires_at:null,created_at:new Date().toISOString()};
+    var bot={id:'d'+Date.now(),name:p.name,mode:p.mode==='store'?'store':'classic',number:p.method==='pairing'?p.number:null,prefixes:p.prefixes,owner:p.owner,status:'pending',shard:null,plan:'free',expires_at:null,created_at:new Date().toISOString()};
     bot.link={method:p.method,code:p.method==='pairing'?randCode():null,qr:null};
     demo.bots.unshift(bot);
     setTimeout(function(){bot.status='connected';bot.shard=1+Math.floor(Math.random()*2);if(!bot.number)bot.number='6281200000000';delete bot.link},9000);
@@ -798,6 +836,65 @@ var api={
   leaderboard:function(id,gid){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
     return later({entries:demoLb(id,gid)});
+  },
+  store:function(id){
+    if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/store');
+    demo.store=demo.store||{};
+    if(!demo.store[id])demo.store[id]={
+      products:[{category:'am',detail:'Halo {user}!\nAlight Motion Premium 1 Bulan: Rp15.000\nKetik *payment* untuk lanjut order.'}],
+      payments:[{name:'dana',value:'081234567890 a.n NeyhraStore'}],
+      renderConfig:{catalog:{header:'╭─ Katalog Toko ─╮',item:'• {value}',separator:'\n',empty:'Katalog kosong.',footer:'╰─ Ketik nama produk ─╯'},payment:{header:'╭─ Payment List ─╮',method:'• {name}: {value}',separator:'\n',empty:'Belum ada metode.',footer:'╰─ Sertakan bukti tf ─╯'},orderStatus:{pending:'⏳ Pesanan {user} diproses: {item}',done:'✅ Pesanan {user} selesai: {item}'}},
+      antipm:{enabled:false,warn:true,warnText:''},
+      trustedPm:[],
+      self:{global:false,groups:{}},
+      groupNotifyEnabled:false,
+      qrisUpdatedAt:null
+    };
+    return later(demo.store[id]);
+  },
+  setStoreProduct:function(id,b){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/products',b);
+    return api.store(id).then(function(s){
+      var a=demo.store[id].products,i=a.findIndex(function(x){return x.category.toLowerCase()===b.category.toLowerCase()});
+      if(i>-1)a[i]={category:b.category,detail:b.detail};else a.push({category:b.category,detail:b.detail});
+      return {ok:true,products:a.slice()};
+    });
+  },
+  delStoreProduct:function(id,cat){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/products?category='+encodeURIComponent(cat));
+    return api.store(id).then(function(){
+      demo.store[id].products=demo.store[id].products.filter(function(x){return x.category.toLowerCase()!==cat.toLowerCase()});
+      return {ok:true,products:demo.store[id].products.slice()};
+    });
+  },
+  setStorePayment:function(id,b){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/payments',b);
+    return api.store(id).then(function(){
+      var a=demo.store[id].payments,k=b.name.toLowerCase(),i=a.findIndex(function(x){return x.name===k});
+      if(i>-1)a[i]={name:k,value:b.value};else a.push({name:k,value:b.value});
+      return {ok:true,payments:a.slice()};
+    });
+  },
+  delStorePayment:function(id,name){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/payments?name='+encodeURIComponent(name));
+    return api.store(id).then(function(){
+      demo.store[id].payments=demo.store[id].payments.filter(function(x){return x.name!==name.toLowerCase()});
+      return {ok:true,payments:demo.store[id].payments.slice()};
+    });
+  },
+  setStoreSettings:function(id,b){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/settings',b);
+    return api.store(id).then(function(){
+      if(b.antipm)demo.store[id].antipm=Object.assign({},demo.store[id].antipm,b.antipm);
+      if(b.self)demo.store[id].self=Object.assign({},demo.store[id].self,b.self);
+      if(typeof b.groupNotifyEnabled==='boolean')demo.store[id].groupNotifyEnabled=b.groupNotifyEnabled;
+      if(b.renderConfig)demo.store[id].renderConfig=Object.assign({},demo.store[id].renderConfig,b.renderConfig);
+      return {ok:true};
+    });
+  },
+  setStoreQris:function(id,data){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/qris',{data:data});
+    return later({ok:true,qrisUpdatedAt:new Date().toISOString()});
   }
 };
 demo.groups={};demo.plug={};
@@ -829,9 +926,12 @@ function activeText(b){
   var d=daysLeft(b.expires_at);
   return (d>0?'Sisa '+d+' hari':'Berakhir')+' · '+fmtDate(b.expires_at);
 }
+function isStoreBot(b){return b&&b.mode==='store'}
+function modeBadge(b){return '<span class="mode-badge'+(isStoreBot(b)?' store':'')+'">'+(isStoreBot(b)?'Store':'Classic')+'</span>'}
 function botRows(b){
   var pref=(b.prefixes||[]).map(function(p){return '<span class="cmd">'+esc(p)+'</span>'}).join('')||'—';
-  return row('Prefix',pref)+
+  return row('Mode',isStoreBot(b)?'Store (Toko)':'Classic')+
+    row('Prefix',pref)+
     row('Owner','<span class="mono">'+esc(fmtPhone(b.owner))+'</span>')+
     row('Server',b.shard?'Shard '+pad(b.shard):'—')+
     row('Paket',esc(PLAN[b.plan]||'Gratis'))+
@@ -842,7 +942,7 @@ function botMode(st){return st==='connected'?'playful':st==='pending'?'bounce':'
 function botCard(b){
   var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending';
   return '<article class="card bot" data-id="'+esc(b.id)+'">'+
-    '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div>'+
+    '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+modeBadge(b)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div>'+
     '<span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     '<dl class="kv">'+botRows(b)+'</dl>'+
     '<div class="bot-foot">'+
@@ -963,7 +1063,8 @@ $('form').addEventListener('submit',function(e){
   e.preventDefault();if($('submitBtn').getAttribute('aria-busy')==='true')return;
   if(pIn.value.trim()&&addPrefix(pIn.value))pIn.value='';
   if(!validate())return;
-  var m=method(),payload={name:$('fName').value.trim(),prefixes:prefixes.slice(),owner:normPhone($('fOwner').value),method:m};
+  var bmEl=document.querySelector('input[name=botMode]:checked'),bMode=bmEl&&bmEl.value==='store'?'store':'classic';
+  var m=method(),payload={name:$('fName').value.trim(),mode:bMode,prefixes:prefixes.slice(),owner:normPhone($('fOwner').value),method:m};
   if(m==='pairing')payload.number=normPhone($('fNumber').value);
   var btn=$('submitBtn'),fe=$('formErr');fe.hidden=true;btn.setAttribute('aria-busy','true');btn.textContent='Membuat bot…';
   api.create(payload).then(function(r){
@@ -1249,7 +1350,9 @@ var ICONS={
  download:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
  coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
  search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
- sticker:'<path d="M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h6l7 7z"/><path d="M14 4v4a3 3 0 0 0 3 3h3"/>'
+ sticker:'<path d="M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h6l7 7z"/><path d="M14 4v4a3 3 0 0 0 3 3h3"/>',
+ bag:'<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>'
 };
 function ic(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>'}
 var APAGES=[
@@ -1262,6 +1365,21 @@ var APAGES=[
  {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
  {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
 ];
+var STORE_APAGES=[
+ {k:'profil',t:'Profil Bot',ic:'user',sub:'Info bot Store dan grup yang diikutinya.'},
+ {k:'catalog',t:'Katalog Produk',ic:'bag',sub:'Kelola produk katalog & respon auto-detail saat pembeli mengetik nama produk.'},
+ {k:'payment',t:'Pembayaran & QRIS',ic:'card',sub:'Atur metode pembayaran dan gambar QRIS toko kamu.'},
+ {k:'storecfg',t:'Tema & Keamanan',ic:'shield',sub:'Atur template katalog/payment/order, Anti-PM, Self mode, dan notif grup.'},
+ {k:'storecmds',t:'Daftar Command',ic:'terminal',sub:'Referensi seluruh command mode Store yang aktif di WhatsApp.'},
+ {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
+ {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
+];
+var ALL_APAGES=(function(){
+  var seen={},out=[];
+  APAGES.concat(STORE_APAGES).forEach(function(p){if(!seen[p.k]){seen[p.k]=1;out.push(p)}});
+  return out;
+})();
+function botPages(b){return isStoreBot(b)?STORE_APAGES:APAGES}
 var PLUGINS=[
  {key:'welcome',name:'Welcome Card',ic:'welcome',tags:['Sambutan','Gambar'],vars:['user','groupName','count','botName'],desc:'Kirim kartu sambutan otomatis saat ada anggota baru masuk grup.',cfg:1},
  {key:'goodbye',name:'Goodbye Card',ic:'goodbye',tags:['Sambutan','Gambar'],vars:['user','groupName','count','botName'],desc:'Kirim kartu perpisahan saat ada anggota yang keluar dari grup.',cfg:1},
@@ -1313,7 +1431,7 @@ var DEFAULTS={
 };
 var MODE='home',CUR=null,APP=newApp(),gsN=0;
 var homeEls=[document.querySelector('header.top'),document.querySelector('main'),$('bar')];
-function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:null,selLb:'global',edit:null,page:null,delAsk:false}}
+function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:null,selLb:'global',edit:null,page:null,delAsk:false,store:null}}
 function mobile(){return matchMedia('(max-width:860px)').matches}
 function fmtNum(n){return Number(n||0).toLocaleString('id-ID')}
 function fmtTime(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
@@ -1322,7 +1440,7 @@ function hashFor(k){return '#b/'+encodeURIComponent(CUR.id)+'/'+k}
 function openHash(id,k){location.hash='b/'+encodeURIComponent(id)+'/'+k}
 function parseHash(){var m=location.hash.slice(1).match(/^b\/([^\/]+)(?:\/([a-z]+))?$/);if(!m)return null;try{return{id:decodeURIComponent(m[1]),page:m[2]||'profil'}}catch(e){return null}}
 
-$('appContent').innerHTML=APAGES.map(function(p){
+$('appContent').innerHTML=ALL_APAGES.map(function(p){
   return '<section class="apage" id="ap-'+p.k+'" aria-labelledby="ah-'+p.k+'" hidden><div class="vh"><h1 id="ah-'+p.k+'" tabindex="-1">'+p.t+'</h1><p>'+p.sub+'</p></div><div id="ab-'+p.k+'"></div></section>';
 }).join('');
 $('sideToggle').innerHTML=ic('panel');$('sideHide').innerHTML=ic('left');
@@ -1361,16 +1479,18 @@ function route(){
 function openBot(id,page){
   var b=BOTS.filter(function(x){return x.id===id})[0];
   if(!b){if(BOTS_LOADED){toast('Bot tidak ditemukan');location.hash='bot'}return}
-  if(!APAGES.some(function(p){return p.k===page}))page='profil';
+  var pages=botPages(b);
+  if(!pages.some(function(p){return p.k===page}))page='profil';
   var enter=MODE!=='bot'||!CUR||CUR.id!==id;
   CUR=b;
   if(enter){
     MODE='bot';stopPoll();APP=newApp();
     homeEls.forEach(function(e){e.hidden=true});$('app').hidden=false;$('apDemo').hidden=!DEMO;
     renderSideBot();
-    $('sideNav').innerHTML=APAGES.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
+    $('sideNav').innerHTML=pages.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
     setSide(!mobile());
     loadGroups(false);
+    if(isStoreBot(b))loadStore(false);
   }
   setPage(page);
 }
@@ -1379,7 +1499,7 @@ function closeBot(){
 }
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
-  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+'</h2><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
+  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+modeBadge(CUR)+'</h2><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
 }
 function refreshCur(){
   if(MODE!=='bot'||!CUR)return;
@@ -1389,7 +1509,7 @@ function refreshCur(){
   else if(['profil','premium','pengaturan'].indexOf(APP.page)>-1)renderPage(APP.page);
 }
 function setPage(k){
-  APP.page=k;var p=APAGES.filter(function(x){return x.k===k})[0];
+  APP.page=k;var pages=botPages(CUR),p=pages.filter(function(x){return x.k===k})[0]||pages[0];
   $$('.apage').forEach(function(s){s.hidden=s.id!=='ap-'+k});
   $$('#sideNav a').forEach(function(a){if(a.getAttribute('data-pg')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('crumb').innerHTML='<small>'+esc(CUR.name)+'</small><b>'+esc(p.t)+'</b>';
@@ -1399,10 +1519,198 @@ function setPage(k){
   if(mobile())setSide(false);
   renderPage(k);
 }
-function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,pengaturan:renderSettings})[k]()}
+function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,pengaturan:renderSettings,catalog:renderStoreCatalog,payment:renderStorePayment,storecfg:renderStoreConfig,storecmds:renderStoreCmds})[k]()}
 function isPl(){return APP.page==='plugins'||APP.page==='commands'}
 function PFX(){return(CUR&&CUR.prefixes&&CUR.prefixes[0])||'!'}
 function rerender(){if(['profil','plugins','commands','leaderboard'].indexOf(APP.page)>-1)renderPage(APP.page)}
+
+/* ===== Mode Store: Data & Halaman Khusus ===== */
+function loadStore(force){
+  var A=APP;
+  if(!CUR||!isStoreBot(CUR))return Promise.resolve();
+  if(A.store&&!force)return Promise.resolve(A.store);
+  return api.store(CUR.id).then(function(r){
+    if(A!==APP)return;A.store=r;
+    if(['catalog','payment','storecfg'].indexOf(APP.page)>-1)renderPage(APP.page);
+  }).catch(function(e){if(A===APP)toast(e.message)});
+}
+
+function renderStoreCatalog(){
+  var box=$('ab-catalog');if(!box)return;
+  if(!APP.store){box.innerHTML='<p class="skel">Memuat katalog…</p>';loadStore(true);return}
+  var prods=APP.store.products||[];
+  box.innerHTML=
+    '<div class="card"><h3>Tambah / Edit Produk</h3>'+
+    '<p class="hint" style="margin-top:4px">Pembeli cukup mengetik nama produk (tanpa prefix) untuk menerima detail otomatis. Pakai <code>{user}</code> untuk mention pembeli.</p>'+
+    '<form id="stProdForm" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">'+
+    '<div><label class="lab" for="stProdCat">Nama produk / kata kunci</label><input class="inp" id="stProdCat" maxlength="60" placeholder="Contoh: am, netflix, spotify"></div>'+
+    '<div><label class="lab" for="stProdDet">Detail produk</label><textarea class="inp" id="stProdDet" rows="4" maxlength="4000" placeholder="Halo {user}! Harga & detail produk..."></textarea></div>'+
+    '<div><button type="submit" class="btn sm" id="stProdSave">Simpan produk</button></div>'+
+    '</form></div>'+
+    '<div class="card" style="margin-top:16px"><h3>Daftar Katalog ('+prods.length+')</h3>'+
+    (prods.length?'<div class="store-list">'+prods.map(function(p){
+      return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(p.category)+'</b><pre>'+esc(p.detail)+'</pre></div>'+
+        '<div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="btn alt sm" data-st-ep="'+esc(p.category)+'">Edit</button><button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus</button></div></div>';
+    }).join('')+'</div>':'<p class="hint" style="margin-top:10px">Belum ada produk. Tambahkan dari form di atas atau lewat WhatsApp dengan <code>'+esc(PFX())+'addlist &lt;nama&gt;</code>.</p>')+
+    '</div>';
+  $('stProdForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var cat=$('stProdCat').value.trim(),det=$('stProdDet').value.trim();
+    if(!cat||!det){toast('Isi nama produk dan detailnya dulu');return}
+    var btn=$('stProdSave');btn.disabled=true;
+    api.setStoreProduct(CUR.id,{category:cat,detail:det}).then(function(r){
+      APP.store.products=r.products||APP.store.products;
+      toast('Produk disimpan');renderStoreCatalog();
+    }).catch(function(err){btn.disabled=false;toast(err.message)});
+  });
+  $$('[data-st-ep]',box).forEach(function(b){b.addEventListener('click',function(){
+    var cat=b.getAttribute('data-st-ep'),p=prods.filter(function(x){return x.category===cat})[0];
+    if(!p)return;$('stProdCat').value=p.category;$('stProdDet').value=p.detail;$('stProdCat').focus();
+  })});
+  $$('[data-st-dp]',box).forEach(function(b){b.addEventListener('click',function(){
+    var cat=b.getAttribute('data-st-dp');if(!confirm('Hapus produk "'+cat+'"?'))return;
+    api.delStoreProduct(CUR.id,cat).then(function(r){
+      APP.store.products=r.products||[];toast('Produk dihapus');renderStoreCatalog();
+    }).catch(function(err){toast(err.message)});
+  })});
+}
+
+function renderStorePayment(){
+  var box=$('ab-payment');if(!box)return;
+  if(!APP.store){box.innerHTML='<p class="skel">Memuat pembayaran…</p>';loadStore(true);return}
+  var pays=APP.store.payments||[],qv=APP.store.qrisUpdatedAt;
+  var qrisSrc=(!DEMO&&qv)?('/api/bots/'+encodeURIComponent(CUR.id)+'/store/qris?v='+encodeURIComponent(qv)):'';
+  box.innerHTML=
+    '<div class="card"><h3>Gambar QRIS Toko</h3>'+
+    '<p class="hint" style="margin-top:4px">Disimpan permanen di server bot dan otomatis dikirim bersama command <code>'+esc(PFX())+'payment</code>.</p>'+
+    '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:14px">'+
+    (qrisSrc?'<img class="qris-prev" id="stQrisImg" src="'+esc(qrisSrc)+'" alt="QRIS Toko">':'<div class="qris-prev" style="display:grid;place-items:center;color:var(--muted);font-size:12px">Belum ada QRIS</div>')+
+    '<div style="display:flex;flex-direction:column;gap:8px"><input type="file" id="stQrisFile" accept="image/png,image/jpeg,image/webp"><p class="hint" style="margin:0">Format JPG/PNG/WebP, maks 2 MB. Bisa juga lewat WA: kirim gambar dengan caption <code>'+esc(PFX())+'setqris</code>.</p></div>'+
+    '</div></div>'+
+    '<div class="card" style="margin-top:16px"><h3>Tambah Metode Pembayaran</h3>'+
+    '<form id="stPayForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:12px">'+
+    '<div><label class="lab" for="stPayName">Metode</label><input class="inp" id="stPayName" maxlength="40" placeholder="dana / gopay / bca"></div>'+
+    '<div><label class="lab" for="stPayVal">Nomor / Rekening</label><input class="inp" id="stPayVal" maxlength="160" placeholder="081234567890 a.n Toko"></div>'+
+    '<button type="submit" class="btn sm" id="stPaySave">Simpan</button>'+
+    '</form>'+
+    (pays.length?'<div class="store-list">'+pays.map(function(m){
+      return '<div class="store-row"><div style="min-width:0"><b>'+esc(String(m.name).toUpperCase())+'</b><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
+        '<button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus</button></div>';
+    }).join('')+'</div>':'<p class="hint" style="margin-top:12px">Belum ada metode pembayaran.</p>')+
+    '</div>';
+  var qf=$('stQrisFile');
+  if(qf)qf.addEventListener('change',function(){
+    var f=qf.files&&qf.files[0];if(!f)return;
+    if(f.size>2*1024*1024){toast('Ukuran gambar maksimal 2 MB');qf.value='';return}
+    var rd=new FileReader();
+    rd.onload=function(){
+      api.setStoreQris(CUR.id,String(rd.result||'')).then(function(r){
+        APP.store.qrisUpdatedAt=r.qrisUpdatedAt||new Date().toISOString();
+        toast('QRIS berhasil disimpan');renderStorePayment();
+      }).catch(function(err){toast(err.message)});
+    };
+    rd.readAsDataURL(f);
+  });
+  $('stPayForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var n=$('stPayName').value.trim(),v=$('stPayVal').value.trim();
+    if(!n||!v){toast('Isi nama metode dan nomornya');return}
+    api.setStorePayment(CUR.id,{name:n,value:v}).then(function(r){
+      APP.store.payments=r.payments||APP.store.payments;
+      toast('Metode pembayaran disimpan');renderStorePayment();
+    }).catch(function(err){toast(err.message)});
+  });
+  $$('[data-st-dm]',box).forEach(function(b){b.addEventListener('click',function(){
+    var n=b.getAttribute('data-st-dm');if(!confirm('Hapus metode "'+n+'"?'))return;
+    api.delStorePayment(CUR.id,n).then(function(r){
+      APP.store.payments=r.payments||[];toast('Metode dihapus');renderStorePayment();
+    }).catch(function(err){toast(err.message)});
+  })});
+}
+
+function renderStoreConfig(){
+  var box=$('ab-storecfg');if(!box)return;
+  if(!APP.store){box.innerHTML='<p class="skel">Memuat pengaturan Store…</p>';loadStore(true);return}
+  var st=APP.store,rc=st.renderConfig||{},apm=st.antipm||{},sf=st.self||{};
+  box.innerHTML=
+    '<form id="stCfgForm" style="display:flex;flex-direction:column;gap:16px">'+
+    '<div class="card"><h3>Keamanan &amp; Operasional</h3>'+
+    '<div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">'+
+    '<label class="sw"><input type="checkbox" role="switch" id="stApmOn"'+(apm.enabled?' checked':'')+'><span class="sw-t"></span><span>Anti-PM (blokir otomatis chat pribadi dari non-trusted)</span></label>'+
+    '<label class="sw"><input type="checkbox" role="switch" id="stApmWarn"'+(apm.warn!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim pesan peringatan sebelum memblokir PM</span></label>'+
+    '<div><label class="lab" for="stApmTxt">Pesan peringatan Anti-PM</label><textarea class="inp" id="stApmTxt" rows="3" maxlength="1000" placeholder="Kosongkan untuk pakai pesan default">'+esc(apm.warnText||'')+'</textarea></div>'+
+    '<label class="sw"><input type="checkbox" role="switch" id="stSelfGlobal"'+(sf.global?' checked':'')+'><span class="sw-t"></span><span>Self Mode Global (hanya owner yang bisa memakai command bot)</span></label>'+
+    '<label class="sw"><input type="checkbox" role="switch" id="stGrpNotif"'+(st.groupNotifyEnabled?' checked':'')+'><span class="sw-t"></span><span>Notifikasi Grup (sambutan masuk/keluar/promote/demote)</span></label>'+
+    '</div></div>'+
+    '<div class="card"><h3>Template Katalog &amp; Pembayaran</h3>'+
+    '<p class="hint" style="margin-top:4px">Bisa juga diubah langsung via WhatsApp dengan <code>'+esc(PFX())+'storetheme</code>.</p>'+
+    '<div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">'+
+    '<div><label class="lab" for="stCatH">Header Katalog</label><textarea class="inp" id="stCatH" rows="3">'+esc((rc.catalog&&rc.catalog.header)||'')+'</textarea></div>'+
+    '<div><label class="lab" for="stCatF">Footer Katalog</label><textarea class="inp" id="stCatF" rows="2">'+esc((rc.catalog&&rc.catalog.footer)||'')+'</textarea></div>'+
+    '<div><label class="lab" for="stPayH">Header Payment</label><textarea class="inp" id="stPayH" rows="3">'+esc((rc.payment&&rc.payment.header)||'')+'</textarea></div>'+
+    '<div><label class="lab" for="stPayF">Footer Payment</label><textarea class="inp" id="stPayF" rows="2">'+esc((rc.payment&&rc.payment.footer)||'')+'</textarea></div>'+
+    '</div></div>'+
+    '<div><button type="submit" class="btn" id="stCfgSave">Simpan pengaturan Store</button></div>'+
+    '</form>';
+  $('stCfgForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var btn=$('stCfgSave');btn.disabled=true;
+    var payload={
+      antipm:{enabled:$('stApmOn').checked,warn:$('stApmWarn').checked,warnText:$('stApmTxt').value},
+      self:{global:$('stSelfGlobal').checked},
+      groupNotifyEnabled:$('stGrpNotif').checked,
+      renderConfig:{
+        catalog:{header:$('stCatH').value,footer:$('stCatF').value},
+        payment:{header:$('stPayH').value,footer:$('stPayF').value}
+      }
+    };
+    api.setStoreSettings(CUR.id,payload).then(function(){
+      APP.store=null;toast('Pengaturan Store disimpan');loadStore(true);
+    }).catch(function(err){btn.disabled=false;toast(err.message)});
+  });
+}
+
+function renderStoreCmds(){
+  var box=$('ab-storecmds');if(!box)return;
+  var p=PFX();
+  var groups=[
+    {t:'Katalog Produk',items:[
+      [p+'list','Tampilkan katalog produk toko'],
+      [p+'addlist <nama>','Tambah produk (reply pesan detail, khusus owner)'],
+      [p+'editlist <nama>','Edit detail produk (reply pesan baru, khusus owner)'],
+      [p+'dellist <nama>','Hapus produk dari katalog (khusus owner)'],
+      ['<nama produk>','Auto-detail tanpa prefix (mendukung {user} / @user)']
+    ]},
+    {t:'Pembayaran & Order',items:[
+      [p+'payment / '+p+'pay','Kirim daftar metode pembayaran + QRIS'],
+      [p+'addpayment <nama> | <no>','Tambah/ubah metode pembayaran (khusus owner)'],
+      [p+'delpayment <nama>','Hapus metode pembayaran (khusus owner)'],
+      [p+'setqris','Simpan gambar QRIS baru (kirim/reply gambar, owner)'],
+      [p+'proses [catatan]','Kirim status pesanan sedang diproses (owner)'],
+      [p+'done [catatan]','Kirim status pesanan selesai (owner)']
+    ]},
+    {t:'Grup & Moderasi',items:[
+      [p+'hidetag <teks> / @all <teks>','Tag seluruh anggota grup'],
+      [p+'opengc / '+p+'closegc','Buka / tutup grup'],
+      [p+'kick <@tag/reply/nomor>','Keluarkan anggota dari grup'],
+      [p+'antilink on|off|status|reset','Kelola anti-link grup (auto-kick 3x warn)'],
+      [p+'swgc <teks/reply media>','Kirim pengumuman/media ke semua anggota'],
+      ['React 👻 (owner)','Hapus pesan di grup secara cepat']
+    ]},
+    {t:'Tema & Keamanan',items:[
+      [p+'storetheme','Lihat / ubah / reset template Store dari WhatsApp'],
+      [p+'antipm on|off|status|warn|warntext','Atur auto-block PM non-trusted (owner)'],
+      [p+'trustpm [on|off|del|list|clear]','Kelola whitelist user yang boleh PM (owner)'],
+      [p+'self on|off / -gc on|off','Aktifkan mode self global atau per grup (owner)'],
+      [p+'ping / '+p+'menu','Cek latensi bot / lihat menu Store']
+    ]}
+  ];
+  box.innerHTML='<div class="plugs">'+groups.map(function(g){
+    return '<article class="card plug"><h3>'+esc(g.t)+'</h3><div class="cmds" style="margin-top:10px">'+g.items.map(function(it){
+      return '<div><span class="cmd" data-copy="'+esc(it[0])+'" style="cursor:pointer">'+esc(it[0])+'</span> <small>'+esc(it[1])+'</small></div>';
+    }).join('')+'</div></article>';
+  }).join('')+'</div>';
+}
 
 /* Grup */
 function loadGroups(force){
