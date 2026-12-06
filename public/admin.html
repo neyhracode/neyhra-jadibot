@@ -104,6 +104,35 @@ dialog .sum b{color:var(--ink)}
 .pf-act .meta{font-size:12.5px;color:var(--muted)}
 .warnbox{padding:11px 14px;border-radius:var(--r-s);background:var(--err-bg);border:1px solid var(--err-line);color:var(--err);font-size:13px;font-weight:500;margin-top:8px}
 @media(max-width:760px){.pf-grid{grid-template-columns:1fr 1fr}.pf{padding:16px}}
+/* ── Tab Command ── */
+.csum{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.cstat{display:flex;align-items:baseline;gap:8px;padding:9px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--edge)}
+.cstat b{font:600 20px var(--mono);color:var(--ink);line-height:1}
+.cstat span{font-size:12.5px;color:var(--muted);font-weight:500}
+.cstat.mt b{color:var(--err)}
+.seg{margin-left:auto;display:inline-flex;gap:2px;padding:3px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--glass)}
+.seg button{border:0;background:transparent;color:var(--text);font:600 13px var(--body);padding:6px 13px;border-radius:calc(var(--r-s) - 2px);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.clist{overflow:hidden}
+.cmd{display:grid;grid-template-columns:1fr auto;gap:10px 18px;align-items:center;padding:14px 20px;border-top:1px solid var(--line);transition:background .15s}
+.cmd:first-child{border-top:0}
+.cmd:hover{background:var(--soft)}
+.cmd .code{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cmd .key{font:500 11.5px var(--mono);color:var(--muted);letter-spacing:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font:500 12px var(--mono);padding:2px 9px;border-radius:var(--r-s);background:var(--soft);border:1px solid var(--line);color:var(--text)}
+.chip::before{content:".";opacity:.55}
+.cctl{display:flex;align-items:center;gap:14px}
+.st{display:inline-flex;align-items:center;gap:7px;font:600 12px var(--body);padding:3px 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.cmd.mt .st{background:var(--err-bg);border-color:var(--err-line);color:var(--err)}
+.cmd.mt .st::before{background:var(--err)}
+.sw{position:relative;flex:none;width:46px;height:26px;padding:0;border-radius:999px;border:1px solid var(--alt-line);background:var(--soft);cursor:pointer;transition:background .15s,border-color .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.sw[aria-checked="true"]{background:var(--ink);border-color:var(--ink)}
+.sw[aria-checked="true"]::after{transform:translateX(20px);background:var(--on-ink)}
+.sw[aria-busy="true"]{opacity:.5;pointer-events:none}
+@media(max-width:760px){.seg{margin-left:0;width:100%}.seg button{flex:1}.cmd{grid-template-columns:1fr;padding:14px 16px}.cctl{justify-content:space-between}}
 [hidden]{display:none!important}
 @media(max-width:760px){.ord{grid-template-columns:1fr}.act{justify-content:flex-start}.search{max-width:none;margin-left:0}}
 </style>
@@ -361,16 +390,33 @@ function loadPlugins(){
   return call('GET','/api/admin/plugins').then(function(r){PLUGS=r.plugins||[];renderPlugins()})
     .catch(function(err){if(err.status===401)show(false);else{$('list').innerHTML='<div class="card empty">'+esc(err.message)+'</div>'}});
 }
+var PLUG_F='all';
 function renderPlugins(){
   var q=$('q').value.trim().toLowerCase();
-  var rows=PLUGS.filter(function(p){return!q||(p.key+' '+p.name+' '+p.commands.join(' ')).toLowerCase().indexOf(q)>-1});
-  if(!rows.length){$('list').innerHTML='<div class="card empty">Tidak ada command.</div>';return}
-  $('list').innerHTML=rows.map(function(p){
-    return '<article class="card ord"><div><div class="code">'+esc(p.name)+'</div><div class="meta">'+esc(p.commands.join(', '))+'</div></div>'+
-      '<div class="what"><span class="pill '+(p.maintenance?'warn':'approved')+'">'+(p.maintenance?'Maintenance':'Normal')+'</span></div>'+
-      '<div class="act" style="grid-column:1/-1;justify-content:flex-end"><button type="button" class="btn sm'+(p.maintenance?'':' alt')+'" data-mt="'+esc(p.key)+'" data-on="'+(p.maintenance?'0':'1')+'">'+(p.maintenance?'Aktifkan lagi':'Maintenance')+'</button></div></article>';
-  }).join('');
+  var mtN=PLUGS.filter(function(p){return p.maintenance}).length;
+  var rows=PLUGS.filter(function(p){
+    if(PLUG_F==='ok'&&p.maintenance)return false;
+    if(PLUG_F==='mt'&&!p.maintenance)return false;
+    return!q||(p.key+' '+p.name+' '+p.commands.join(' ')).toLowerCase().indexOf(q)>-1;
+  });
+  var head='<div class="csum"><div class="cstat"><b>'+PLUGS.length+'</b><span>Total</span></div>'+
+    '<div class="cstat"><b>'+(PLUGS.length-mtN)+'</b><span>Normal</span></div>'+
+    '<div class="cstat mt"><b>'+mtN+'</b><span>Maintenance</span></div>'+
+    '<div class="seg" role="group" aria-label="Filter command">'+
+    [['all','Semua'],['ok','Normal'],['mt','Maintenance']].map(function(f){return '<button type="button" data-pf="'+f[0]+'" aria-pressed="'+(PLUG_F===f[0])+'">'+f[1]+'</button>'}).join('')+'</div></div>';
+  if(!rows.length){$('list').innerHTML=head+'<div class="card empty">Tidak ada command yang cocok.</div>';return}
+  $('list').innerHTML=head+'<div class="card clist">'+rows.map(function(p){
+    var mt=!!p.maintenance;
+    return '<div class="cmd'+(mt?' mt':'')+'"><div><div class="code">'+esc(p.name)+'<span class="key">'+esc(p.key)+'</span></div>'+
+      '<div class="chips">'+p.commands.map(function(c){return '<span class="chip">'+esc(c)+'</span>'}).join('')+'</div></div>'+
+      '<div class="cctl"><span class="st">'+(mt?'Maintenance':'Normal')+'</span>'+
+      '<button type="button" class="sw" role="switch" aria-checked="'+(!mt)+'" aria-label="Command '+esc(p.name)+' aktif" title="'+(mt?'Aktifkan lagi':'Set maintenance')+'" data-mt="'+esc(p.key)+'" data-on="'+(mt?'0':'1')+'"></button></div></div>';
+  }).join('')+'</div>';
 }
+$('list').addEventListener('click',function(e){
+  var f=e.target.closest('button[data-pf]');if(!f)return;
+  PLUG_F=f.dataset.pf;renderPlugins();
+});
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-mt]');if(!b)return;
   b.setAttribute('aria-busy','true');
@@ -401,7 +447,7 @@ function render(){
       '<div class="act" style="grid-column:1/-1;justify-content:flex-end">'+act+'</div></article>';
   }).join('');
 }
-$('tabs').addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;view=t.dataset.s;$('q').placeholder=view==='bots'?'Cari nama bot, nomor, id…':'Cari kode, email, nama bot…';[].forEach.call(document.querySelectorAll('.tab'),function(x){x.setAttribute('aria-pressed',x===t)});load()});
+$('tabs').addEventListener('click',function(e){var t=e.target.closest('.tab');if(!t)return;view=t.dataset.s;$('q').placeholder=view==='bots'?'Cari nama bot, nomor, id…':view==='plugins'?'Cari nama, alias, atau key command…':'Cari kode, email, nama bot…';[].forEach.call(document.querySelectorAll('.tab'),function(x){x.setAttribute('aria-pressed',x===t)});load()});
 $('q').addEventListener('input',function(){if(view==='bots'){clearTimeout(bq);bq=setTimeout(loadBots,300)}else if(view==='plugins')renderPlugins();else if(view!=='gvip'&&view!=='pricing')render()});
 $('refresh').addEventListener('click',function(){load().then(function(){toast('Dimuat ulang')})});
 
