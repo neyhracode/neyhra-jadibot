@@ -112,6 +112,14 @@ const cookie = (name, value, maxAgeMs, extra = '') =>
 const app = express();
 app.disable('x-powered-by');
 app.use((req, res, next) => {
+    res.setHeader('Content-Security-Policy', CSP);
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+});
+app.use((req, res, next) => {
     if (!MISSING_ENV.length) return next();
     res.status(500).type('text/plain').send(`Konfigurasi server belum lengkap. Isi environment variable di Vercel lalu redeploy: ${MISSING_ENV.join(', ')}`);
 });
@@ -952,13 +960,6 @@ app.get('/login', (req, res) => res.sendFile(path.join(PUBLIC, 'login.html')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(PUBLIC, 'dashboard.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
 
-app.use((req, res, next) => {
-    res.setHeader('Content-Security-Policy', CSP);
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    next();
-});
 app.use(express.static(PUBLIC, { extensions: ['html'] }));
 
 app.use((req, res) => {
