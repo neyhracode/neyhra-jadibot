@@ -512,10 +512,33 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
 .mode-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle}
 .mode-badge.store{border-color:color-mix(in srgb,var(--ink) 35%,transparent);color:var(--ink);background:var(--pill)}
 .store-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.store-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.store-row pre{margin:6px 0 0;font:12.5px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--muted);max-height:110px;overflow:auto}
+.store-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);flex-wrap:wrap}
+.store-row pre{margin:6px 0 0;font:12.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--muted);max-height:110px;overflow:auto}
 .qris-prev{width:180px;max-width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff}
-@media (max-width:600px){.mode-grid{grid-template-columns:1fr}}
+/* ===== antislop-human: affordance, keyboard, mobile UX ===== */
+button:not(:disabled),summary,select:not(:disabled),label[for],.sw,.mode-opt{cursor:pointer}
+button:disabled,input:disabled,select:disabled{cursor:not-allowed}
+input,textarea,select{scroll-margin-bottom:108px}
+.st-modebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.st-modebar p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.pay-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:12px}
+.owner-list{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.owner-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:500 13px/1.2 var(--mono);color:var(--ink)}
+.owner-chip button{border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:0 2px;min-width:24px;min-height:24px;border-radius:999px}
+.owner-chip button:hover{color:var(--ink);background:var(--pill)}
+.owner-add{display:flex;gap:8px;align-items:stretch}
+.owner-add .inp{flex:1;min-width:0}
+@media (max-width:640px){
+ .mode-grid{grid-template-columns:1fr}
+ .pay-form{grid-template-columns:1fr}
+ .pay-form .btn,.owner-add .btn,.row-act .btn{min-height:44px}
+ .owner-add{flex-direction:column}
+ .store-row{flex-direction:column}
+ .store-row > div:last-child{width:100%;display:flex;gap:8px}
+ .store-row > div:last-child .btn{flex:1;min-height:42px}
+ .st-modebar{flex-direction:column;align-items:stretch}
+ .st-modebar .seg{width:100%}
+}
 </style>
 </head>
 <body>
@@ -600,8 +623,14 @@ body.typing .bar{transform:translateY(calc(100% + 40px));opacity:0;pointer-event
       <div class="field full" id="f-number">
         <label for="fNumber">Nomor WhatsApp untuk bot</label>
         <input class="inp" id="fNumber" type="tel" inputmode="tel" placeholder="6281234567890" aria-describedby="h-number e-number">
-        <p class="hint" id="h-number">Nomor yang akan dijadikan bot. Kode pairing 8 karakter akan dibuat untuk nomor ini.</p>
+        <p class="hint" id="h-number">Nomor yang akan dijadikan bot. Kode pairing 8 huruf akan dibuat untuk nomor ini.</p>
         <p class="err" id="e-number" role="alert"></p>
+      </div>
+      <div class="field full" id="f-paircode">
+        <label for="fPairCode">Kode pairing kustom (opsional)</label>
+        <input class="inp mono" id="fPairCode" maxlength="8" placeholder="NEYHRAXD" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="h-paircode e-paircode" style="text-transform:uppercase;letter-spacing:.08em">
+        <p class="hint" id="h-paircode">Kosongkan untuk default <strong>NEYHRAXD</strong>. Hanya 8 huruf A–Z biasa, tanpa huruf terlarang <strong>I, O, U</strong>, dan tanpa angka <strong>0</strong>.</p>
+        <p class="err" id="e-paircode" role="alert"></p>
       </div>
       <p class="hint full" id="qrNote" hidden>Tidak perlu isi apa-apa lagi. Setelah klik Buat bot, QR muncul dan tinggal kamu scan dari WhatsApp.</p>
 
@@ -766,11 +795,21 @@ var api={
   bot:function(id){return DEMO?later(demo.bots.filter(function(b){return b.id===id})[0]||{}):http('GET','/api/bots/'+encodeURIComponent(id))},
   create:function(p){
     if(!DEMO)return http('POST','/api/bots',p);
-    var bot={id:'d'+Date.now(),name:p.name,mode:p.mode==='store'?'store':'classic',number:p.method==='pairing'?p.number:null,prefixes:p.prefixes,owner:p.owner,status:'pending',shard:null,plan:'free',expires_at:null,created_at:new Date().toISOString()};
-    bot.link={method:p.method,code:p.method==='pairing'?randCode():null,qr:null};
+    var bot={id:'d'+Date.now(),name:p.name,mode:p.mode==='store'?'store':'classic',number:p.method==='pairing'?p.number:null,prefixes:p.prefixes,owner:p.owner,owners:p.owners||[p.owner],status:'pending',shard:null,plan:'free',expires_at:null,created_at:new Date().toISOString()};
+    bot.link={method:p.method,code:p.method==='pairing'?(p.pairing_code||'NEYHRAXD'):null,qr:null};
     demo.bots.unshift(bot);
     setTimeout(function(){bot.status='connected';bot.shard=1+Math.floor(Math.random()*2);if(!bot.number)bot.number='6281200000000';delete bot.link},9000);
     return later({bot:bot,link:bot.link});
+  },
+  updateBot:function(id,b){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id),b);
+    var cur=demo.bots.filter(function(x){return x.id===id})[0];
+    if(cur){
+      if(b.name!==undefined)cur.name=b.name;
+      if(b.prefixes!==undefined)cur.prefixes=b.prefixes.slice();
+      if(b.owners!==undefined){cur.owners=b.owners.slice();cur.owner=b.owners[0]||null}
+    }
+    return later(cur||{});
   },
   del:function(id){if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id));demo.bots=demo.bots.filter(function(b){return b.id!==id});return later(null)},
   checkout:function(id){return DEMO?later({id:'o1',code:'NB-DEMO23',amount:10000,status:'pending',wa_url:'https://wa.me/6281234567890',payment_info:null,demo:true}):http('POST','/api/pro/checkout',{bot_id:id})},
@@ -934,11 +973,16 @@ function activeText(b){
 }
 function isStoreBot(b){return b&&b.mode==='store'}
 function modeBadge(b){return '<span class="mode-badge'+(isStoreBot(b)?' store':'')+'">'+(isStoreBot(b)?'Store':'Classic')+'</span>'}
+function botOwners(b){
+  if(Array.isArray(b.owners)&&b.owners.length)return b.owners;
+  return String(b.owner||'').split(/[,.\s]+/).map(function(s){return s.replace(/\D/g,'')}).filter(Boolean);
+}
 function botRows(b){
   var pref=(b.prefixes&&b.prefixes.length)?b.prefixes.map(function(p){return '<span class="cmd">'+esc(p)+'</span>'}).join(''):'<span class="hint" style="margin:0">Tanpa prefix</span>';
+  var ows=botOwners(b),owTxt=ows.length?(esc(fmtPhone(ows[0]))+(ows.length>1?' <span class="hint" style="margin:0">(+'+(ows.length-1)+')</span>':'')):'—';
   return row('Mode',isStoreBot(b)?'Store (Toko)':'Classic')+
     row('Prefix',pref)+
-    row('Owner','<span class="mono">'+esc(fmtPhone(b.owner))+'</span>')+
+    row('Owner','<span class="mono">'+owTxt+'</span>')+
     row('Server',b.shard?'Shard '+pad(b.shard):'—')+
     row('Paket',esc(PLAN[b.plan]||'Gratis'))+
     row('Masa aktif',esc(activeText(b)))+
@@ -1046,8 +1090,20 @@ var HINT_OWNER=$('h-owner').textContent,HINT_NUM=$('h-number').textContent;
 phoneHint($('fOwner'),'h-owner',HINT_OWNER);phoneHint($('fNumber'),'h-number',HINT_NUM);
 function method(){return $$('input[name=method]').filter(function(r){return r.checked})[0].value}
 $$('input[name=method]').forEach(function(r){r.addEventListener('change',function(){
-  var pr=method()==='pairing';$('f-number').hidden=!pr;$('qrNote').hidden=pr;
+  var pr=method()==='pairing';$('f-number').hidden=!pr;$('f-paircode').hidden=!pr;$('qrNote').hidden=pr;
 })});
+function checkPairCode(raw){
+  var s=String(raw||'').trim().toUpperCase();
+  if(!s)return {ok:true,code:'NEYHRAXD'};
+  if(/[IOU0]/.test(s))return {ok:false,err:'Tidak boleh mengandung huruf I, O, U, atau angka 0.'};
+  if(/[^A-Z]/.test(s))return {ok:false,err:'Hanya boleh huruf alfabet biasa (A–Z), tanpa angka atau simbol.'};
+  if(s.length!==8)return {ok:false,err:'Kode pairing harus tepat 8 huruf (saat ini '+s.length+' huruf).'};
+  return {ok:true,code:s};
+}
+$('fPairCode').addEventListener('input',function(){
+  var v=$('fPairCode').value.toUpperCase();if($('fPairCode').value!==v)$('fPairCode').value=v;
+  var r=checkPairCode(v);setErr('f-paircode','e-paircode',r.ok?'':r.err);
+});
 renderChips();
 
 function validate(){
@@ -1061,7 +1117,9 @@ function validate(){
   if(!okPhone(normPhone($('fOwner').value)))bad('f-owner','e-owner','Nomor owner tidak valid. Contoh: 6281234567890.',$('fOwner'));else setErr('f-owner','e-owner','');
   if(method()==='pairing'){
     if(!okPhone(normPhone($('fNumber').value)))bad('f-number','e-number','Nomor bot tidak valid. Contoh: 6281234567890.',$('fNumber'));else setErr('f-number','e-number','');
-  }else setErr('f-number','e-number','');
+    var pc=checkPairCode($('fPairCode').value);
+    if(!pc.ok)bad('f-paircode','e-paircode',pc.err,$('fPairCode'));else setErr('f-paircode','e-paircode','');
+  }else{setErr('f-number','e-number','');setErr('f-paircode','e-paircode','')}
   if(first)first.focus();
   return ok;
 }
@@ -1071,7 +1129,10 @@ $('form').addEventListener('submit',function(e){
   if(!validate())return;
   var bmEl=document.querySelector('input[name=botMode]:checked'),bMode=bmEl&&bmEl.value==='store'?'store':'classic';
   var m=method(),payload={name:$('fName').value.trim(),mode:bMode,prefixes:prefixes.slice(),owner:normPhone($('fOwner').value),method:m};
-  if(m==='pairing')payload.number=normPhone($('fNumber').value);
+  if(m==='pairing'){
+    payload.number=normPhone($('fNumber').value);
+    payload.pairing_code=checkPairCode($('fPairCode').value).code;
+  }
   var btn=$('submitBtn'),fe=$('formErr');fe.hidden=true;btn.setAttribute('aria-busy','true');btn.textContent='Membuat bot…';
   api.create(payload).then(function(r){
     var bot=r.bot||r;showLink(bot,r.link||bot.link);loadBots();
@@ -1081,9 +1142,9 @@ $('form').addEventListener('submit',function(e){
 });
 function resetForm(){
   $('form').reset();prefixes=['!'];renderChips();pIn.value='';
-  $('f-number').hidden=false;$('qrNote').hidden=true;
+  $('f-number').hidden=false;$('f-paircode').hidden=false;$('qrNote').hidden=true;
   $('h-owner').textContent=HINT_OWNER;$('h-number').textContent=HINT_NUM;
-  ['f-name:e-name','f-prefix:e-prefix','f-owner:e-owner','f-number:e-number'].forEach(function(p){var a=p.split(':');setErr(a[0],a[1],'')});
+  ['f-name:e-name','f-prefix:e-prefix','f-owner:e-owner','f-number:e-number','f-paircode:e-paircode'].forEach(function(p){var a=p.split(':');setErr(a[0],a[1],'')});
   $('formErr').hidden=true;
 }
 
@@ -1590,12 +1651,29 @@ function loadStore(force){
   }).catch(function(e){if(A===APP)toast(e.message)});
 }
 
+function stModeBar(descSimple,descAdv){
+  var adv=APP.storeAdv===undefined?!mobile():!!APP.storeAdv;
+  APP.storeAdv=adv;
+  return '<div class="st-modebar"><div><strong>Tampilan '+(adv?'Lanjutan':'Simpel')+'</strong><p>'+(adv?descAdv:descSimple)+'</p></div>'+
+    '<div class="seg" role="radiogroup" aria-label="Pilih tampilan">'+
+      '<label><input type="radio" name="stView" value="simple"'+(adv?'':' checked')+'><span>Simpel</span></label>'+
+      '<label><input type="radio" name="stView" value="adv"'+(adv?' checked':'')+'><span>Lanjutan</span></label>'+
+    '</div></div>';
+}
+function bindStModeBar(box,rerenderFn){
+  $$('input[name=stView]',box).forEach(function(r){
+    r.addEventListener('change',function(){APP.storeAdv=(r.value==='adv');rerenderFn()});
+  });
+}
+
 /* 1. Katalog Produk + Template Katalog + Live Preview */
 function renderStoreCatalog(){
   var box=$('ab-catalog');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat katalog…</p>';loadStore(true);return}
   var prods=APP.store.products||[],rc=(APP.store.renderConfig&&APP.store.renderConfig.catalog)||STORE_DEF.catalog;
-  box.innerHTML=
+  var bar=stModeBar('Fokus kelola produk & lihat pratinjau cepat.','Kelola produk, ubah template katalog, dan lihat pratinjau langsung.');
+  var adv=!!APP.storeAdv;
+  box.innerHTML=bar+
     '<div class="edit">'+
       '<div class="stack">'+
         '<div class="card"><h3>Tambah / Edit Produk</h3>'+
@@ -1612,7 +1690,7 @@ function renderStoreCatalog(){
           }).join('')+'</div>':'<p class="hint" style="margin-top:8px">Belum ada produk. Tambahkan dari form di atas atau via WA: <code>'+esc(PFX())+'addlist &lt;nama&gt;</code>.</p>')+
           '</div>'+
         '</div>'+
-        '<div class="card"><h3>Template Katalog</h3>'+
+        '<div class="card"'+(adv?'':' hidden')+'><h3>Template Katalog</h3>'+
           '<p class="hint" style="margin-top:4px">Ubah tampilan pesan saat pembeli mengetik <code>'+esc(PFX())+'list</code>. Perubahan langsung terlihat di pratinjau.</p>'+
           '<form id="stCatTplForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stCatH">Header</label><textarea class="inp" id="stCatH" rows="4" maxlength="2000">'+esc(rc.header||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
@@ -1623,8 +1701,9 @@ function renderStoreCatalog(){
           '</form>'+
         '</div>'+
       '</div>'+
-      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'list)</span><div id="stCatPrev"></div><p class="hint">Pratinjau otomatis diperbarui saat kamu mengetik template atau mengubah daftar produk.</p></div>'+
+      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'list)</span><div id="stCatPrev"></div><p class="hint">Pratinjau otomatis diperbarui saat kamu mengubah daftar produk atau template.</p></div>'+
     '</div>';
+  bindStModeBar(box,renderStoreCatalog);
 
   function drawCatPrev(){
     var nv=stNowVars(),h=$('stCatH').value,it=$('stCatI').value||'• {value}',em=$('stCatE').value,f=$('stCatF').value;
@@ -1683,28 +1762,31 @@ function renderStorePayment(){
   var pays=APP.store.payments||[],qv=APP.store.qrisUpdatedAt;
   var rc=(APP.store.renderConfig&&APP.store.renderConfig.payment)||STORE_DEF.payment;
   var qrisSrc=(!DEMO&&qv)?('/api/bots/'+encodeURIComponent(CUR.id)+'/store/qris?v='+encodeURIComponent(qv)):'';
-  box.innerHTML=
+  var bar=stModeBar('Fokus upload QRIS & atur rekening/e-wallet.','Atur QRIS, rekening, dan kustomisasi template caption payment.');
+  var adv=!!APP.storeAdv;
+  box.innerHTML=bar+
     '<div class="edit">'+
       '<div class="stack">'+
         '<div class="card"><h3>Gambar QRIS Toko</h3>'+
           '<p class="hint" style="margin-top:4px">Disimpan permanen di server bot dan dikirim bersama command <code>'+esc(PFX())+'payment</code>.</p>'+
           '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px">'+
+            '<label class="lab" for="stQrisFile" style="margin:0">Pilih gambar QRIS</label>'+
             '<input type="file" id="stQrisFile" accept="image/png,image/jpeg,image/webp">'+
             '<p class="hint" style="margin:0">Format JPG/PNG/WebP, maks 2 MB. Bisa juga via WA: kirim gambar dengan caption <code>'+esc(PFX())+'setqris</code>.</p>'+
           '</div>'+
         '</div>'+
         '<div class="card"><h3>Metode Pembayaran</h3>'+
-          '<form id="stPayForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:12px">'+
+          '<form id="stPayForm" class="pay-form">'+
             '<div><label class="lab" for="stPayName">Metode</label><input class="inp" id="stPayName" maxlength="40" placeholder="dana / gopay / bca"></div>'+
             '<div><label class="lab" for="stPayVal">Nomor / Rekening</label><input class="inp" id="stPayVal" maxlength="160" placeholder="081234567890 a.n Toko"></div>'+
             '<button type="submit" class="btn sm" id="stPaySave">Simpan</button>'+
           '</form>'+
           (pays.length?'<div class="store-list">'+pays.map(function(m){
-            return '<div class="store-row"><div style="min-width:0"><b>'+esc(String(m.name).toUpperCase())+'</b><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
-              '<button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus</button></div>';
+            return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(String(m.name).toUpperCase())+'</b><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
+              '<div><button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus</button></div></div>';
           }).join('')+'</div>':'<p class="hint" style="margin-top:12px">Belum ada metode pembayaran tambahan.</p>')+
         '</div>'+
-        '<div class="card"><h3>Template Payment</h3>'+
+        '<div class="card"'+(adv?'':' hidden')+'><h3>Template Payment</h3>'+
           '<p class="hint" style="margin-top:4px">Template caption yang dikirim bersama gambar QRIS.</p>'+
           '<form id="stPayTplForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stPayH">Header</label><textarea class="inp" id="stPayH" rows="4" maxlength="2000">'+esc(rc.header||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
@@ -1715,8 +1797,9 @@ function renderStorePayment(){
           '</form>'+
         '</div>'+
       '</div>'+
-      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'payment)</span><div id="stPayPrev"></div><p class="hint">Gambar QRIS + caption langsung diperbarui saat kamu mengubah template atau metode bayar.</p></div>'+
+      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'payment)</span><div id="stPayPrev"></div><p class="hint">Gambar QRIS + caption langsung diperbarui saat kamu mengubah metode bayar atau template.</p></div>'+
     '</div>';
+  bindStModeBar(box,renderStorePayment);
 
   function drawPayPrev(){
     var nv=stNowVars(),h=$('stPayH').value,mt=$('stPayM').value||'• {name} : {value}',em=$('stPayE').value,f=$('stPayF').value;
@@ -1782,37 +1865,40 @@ function renderStoreConfig(){
   if(!APP.store){box.innerHTML='<p class="skel">Memuat pengaturan Store…</p>';loadStore(true);return}
   var st=APP.store,rc=st.renderConfig||{},ord=rc.orderStatus||STORE_DEF.orderStatus,gn=rc.groupNotify||STORE_DEF.groupNotify;
   var apm=st.antipm||{},sf=st.self||{};
-  box.innerHTML=
+  var bar=stModeBar('Sakelar cepat untuk Anti-PM, Self Mode, dan Notifikasi Grup.','Ubah semua template status order, notifikasi grup, dan teks Anti-PM.');
+  var adv=!!APP.storeAdv;
+  box.innerHTML=bar+
     '<form id="stCfgForm" class="edit">'+
       '<div class="stack">'+
-        '<div class="card"><h3>Template Status Pesanan</h3>'+
+        '<div class="card"><h3>Keamanan &amp; Operasional</h3>'+
+          '<div class="stack" style="margin-top:12px">'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stApmOn"'+(apm.enabled?' checked':'')+'><span class="sw-t"></span><span>Anti-PM (blokir otomatis chat pribadi non-trusted)</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stApmWarn"'+(apm.warn!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim peringatan sebelum blokir PM</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stSelfGlobal"'+(sf.global?' checked':'')+'><span class="sw-t"></span><span>Self Mode Global (hanya owner yang bisa memakai bot)</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stGrpNotif"'+(st.groupNotifyEnabled?' checked':'')+'><span class="sw-t"></span><span>Aktifkan notifikasi otomatis di grup (masuk/keluar)</span></label>'+
+            '<div'+(adv?'':' hidden')+'><label class="lab" for="stApmTxt">Pesan peringatan Anti-PM</label><textarea class="inp" id="stApmTxt" rows="3" maxlength="1000" placeholder="Kosongkan untuk pakai pesan default">'+esc(apm.warnText||'')+'</textarea></div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="card"'+(adv?'':' hidden')+'><h3>Template Status Pesanan</h3>'+
           '<p class="hint" style="margin-top:4px">Dipakai saat owner mengetik <code>'+esc(PFX())+'proses</code> dan <code>'+esc(PFX())+'done</code>.</p>'+
           '<div class="stack" style="margin-top:12px">'+
             '<div><label class="lab" for="stOrdP">Status Diproses ('+esc(PFX())+'proses)</label><textarea class="inp" id="stOrdP" rows="4" maxlength="2000">'+esc(ord.pending||'')+'</textarea>'+vbar(['user','item','date','time'])+'</div>'+
             '<div><label class="lab" for="stOrdD">Status Selesai ('+esc(PFX())+'done)</label><textarea class="inp" id="stOrdD" rows="4" maxlength="2000">'+esc(ord.done||'')+'</textarea>'+vbar(['user','item','date','time'])+'</div>'+
           '</div>'+
         '</div>'+
-        '<div class="card"><h3>Notifikasi Grup (Masuk, Keluar, Admin)</h3>'+
+        '<div class="card"'+(adv?'':' hidden')+'><h3>Template Notifikasi Grup</h3>'+
           '<div class="stack" style="margin-top:12px">'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stGrpNotif"'+(st.groupNotifyEnabled?' checked':'')+'><span class="sw-t"></span><span>Aktifkan notifikasi otomatis di grup</span></label>'+
             '<div><label class="lab" for="stGnAdd">Pesan anggota masuk</label><textarea class="inp" id="stGnAdd" rows="2" maxlength="1000">'+esc(gn.add||'')+'</textarea>'+vbar(['tag','groupName','actorLine'])+'</div>'+
             '<div><label class="lab" for="stGnRem">Pesan anggota keluar</label><textarea class="inp" id="stGnRem" rows="2" maxlength="1000">'+esc(gn.remove||'')+'</textarea>'+vbar(['tag','groupName','actorLine'])+'</div>'+
             '<div><label class="lab" for="stGnPro">Pesan jadi admin (promote)</label><input class="inp" id="stGnPro" maxlength="500" value="'+esc(gn.promote||'')+'"></div>'+
             '<div><label class="lab" for="stGnDem">Pesan dicopot admin (demote)</label><input class="inp" id="stGnDem" maxlength="500" value="'+esc(gn.demote||'')+'"></div>'+
           '</div>'+
         '</div>'+
-        '<div class="card"><h3>Keamanan &amp; Operasional</h3>'+
-          '<div class="stack" style="margin-top:12px">'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stApmOn"'+(apm.enabled?' checked':'')+'><span class="sw-t"></span><span>Anti-PM (blokir otomatis chat pribadi non-trusted)</span></label>'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stApmWarn"'+(apm.warn!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim peringatan sebelum blokir PM</span></label>'+
-            '<div><label class="lab" for="stApmTxt">Pesan peringatan Anti-PM</label><textarea class="inp" id="stApmTxt" rows="3" maxlength="1000" placeholder="Kosongkan untuk pakai pesan default">'+esc(apm.warnText||'')+'</textarea></div>'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stSelfGlobal"'+(sf.global?' checked':'')+'><span class="sw-t"></span><span>Self Mode Global (hanya owner yang bisa memakai bot)</span></label>'+
-          '</div>'+
-        '</div>'+
-        '<div class="row-act"><button type="submit" class="btn" id="stCfgSave">Simpan semua pengaturan</button><button type="button" class="btn alt" id="stCfgReset">Reset template ke default</button></div>'+
+        '<div class="row-act"><button type="submit" class="btn" id="stCfgSave">Simpan pengaturan</button>'+(adv?'<button type="button" class="btn alt" id="stCfgReset">Reset template default</button>':'')+'</div>'+
       '</div>'+
-      '<div class="pv-side"><span class="lab">Pratinjau langsung</span><div id="stCfgPrev"></div><p class="hint">Pratinjau status pesanan, notifikasi grup, dan peringatan Anti-PM berubah real-time saat mengetik.</p></div>'+
+      '<div class="pv-side"><span class="lab">Pratinjau langsung</span><div id="stCfgPrev"></div><p class="hint">Pratinjau status pesanan, notifikasi grup, dan peringatan Anti-PM berubah real-time.</p></div>'+
     '</form>';
+  bindStModeBar(box,renderStoreConfig);
 
   function drawCfgPrev(){
     var nv=stNowVars();
@@ -1823,10 +1909,10 @@ function renderStoreConfig(){
     var apmT=$('stApmTxt').value.trim()||STORE_DEF.antipmWarn;
     $('stCfgPrev').innerHTML=
       '<div class="stack" style="gap:10px">'+
-        '<div class="mnu"><small style="opacity:.65">[Status Proses]</small>\n'+fmtMd(pTxt)+'</div>'+
-        '<div class="mnu"><small style="opacity:.65">[Status Selesai]</small>\n'+fmtMd(dTxt)+'</div>'+
-        '<div class="mnu"><small style="opacity:.65">[Notif Grup: '+($('stGrpNotif').checked?'Aktif':'Nonaktif')+']</small>\n'+fmtMd(gAdd+'\n'+gRem)+'</div>'+
-        '<div class="mnu"><small style="opacity:.65">[Anti-PM: '+($('stApmOn').checked?'Aktif':'Nonaktif')+']</small>\n'+fmtMd(apmT)+'</div>'+
+        '<div class="mnu"><small style="opacity:.75">[Status Proses]</small>\n'+fmtMd(pTxt)+'</div>'+
+        '<div class="mnu"><small style="opacity:.75">[Status Selesai]</small>\n'+fmtMd(dTxt)+'</div>'+
+        '<div class="mnu"><small style="opacity:.75">[Notif Grup: '+($('stGrpNotif').checked?'Aktif':'Nonaktif')+']</small>\n'+fmtMd(gAdd+'\n'+gRem)+'</div>'+
+        '<div class="mnu"><small style="opacity:.75">[Anti-PM: '+($('stApmOn').checked?'Aktif':'Nonaktif')+']</small>\n'+fmtMd(apmT)+'</div>'+
       '</div>';
   }
   drawCfgPrev();
@@ -1838,7 +1924,8 @@ function renderStoreConfig(){
     var ta=v.closest('div').parentNode.querySelector('textarea,input');if(!ta)return;
     ta.value+=v.getAttribute('data-v');ta.focus();drawCfgPrev();
   });
-  $('stCfgReset').addEventListener('click',function(){
+  var rst=$('stCfgReset');
+  if(rst)rst.addEventListener('click',function(){
     $('stOrdP').value=STORE_DEF.orderStatus.pending;$('stOrdD').value=STORE_DEF.orderStatus.done;
     $('stGnAdd').value=STORE_DEF.groupNotify.add;$('stGnRem').value=STORE_DEF.groupNotify.remove;
     $('stGnPro').value=STORE_DEF.groupNotify.promote;$('stGnDem').value=STORE_DEF.groupNotify.demote;
@@ -2530,9 +2617,95 @@ function renderPremium(){
 
 /* 6. Pengaturan */
 function renderSettings(){
-  $('ab-pengaturan').innerHTML='<div class="card dz"><h2>Hapus bot</h2><p>Bot dihapus dari akunmu dan sesi WhatsApp-nya diputus. Paket yang masih aktif tidak dapat di-refund.</p>'+
-    (APP.delAsk?'<div class="row-act"><span style="align-self:center;font-weight:600;color:var(--ink)">Yakin hapus '+esc(CUR.name)+'?</span><button type="button" class="btn danger sm" data-ap="dyes">Ya, hapus</button><button type="button" class="btn alt sm" data-ap="dno">Batal</button></div>'
+  var b=CUR;
+  var curPrefixes=(Array.isArray(b.prefixes)?b.prefixes:[]).slice();
+  var curOwners=botOwners(b).slice();
+  $('ab-pengaturan').innerHTML=
+    '<div class="card"><h2>Pengaturan Bot</h2>'+
+    '<p class="hint" style="margin-top:4px">Ubah nama bot, prefix (boleh dikosongkan untuk tanpa prefix), dan daftar nomor owner.</p>'+
+    '<form id="botSetForm" class="stack" style="margin-top:16px" novalidate>'+
+      '<div><label class="lab" for="setName">Nama bot</label><input class="inp" id="setName" maxlength="24" value="'+esc(b.name)+'"></div>'+
+      '<div><span class="lab" id="setPrefLab">Prefix (opsional)</span>'+
+        '<div class="chips" id="setChips"><input id="setPrefIn" aria-labelledby="setPrefLab" placeholder="Ketik lalu Enter, atau kosongkan" maxlength="5" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
+        '<p class="hint">Kosongkan semua prefix agar bot bisa merespons tanpa prefix. Maksimal 5 prefix.</p>'+
+      '</div>'+
+      '<div><label class="lab" for="setOwnIn">Nomor owner (bisa lebih dari 1)</label>'+
+        '<div class="owner-list" id="setOwnList"></div>'+
+        '<div class="owner-add"><input class="inp" id="setOwnIn" type="tel" inputmode="tel" placeholder="Tambah nomor owner, mis. 6281234567890"><button type="button" class="btn alt sm" id="setOwnAdd">+ Tambah</button></div>'+
+        '<p class="hint">Awalan 0 otomatis jadi 62. Semua nomor di daftar ini mendapat akses command khusus owner.</p>'+
+      '</div>'+
+      '<div class="row-act"><button type="submit" class="btn" id="setSaveBtn">Simpan pengaturan</button></div>'+
+    '</form></div>'+
+    '<div class="card dz" style="margin-top:16px"><h2>Hapus bot</h2><p>Bot dihapus dari akunmu dan sesi WhatsApp-nya diputus. Paket yang masih aktif tidak dapat di-refund.</p>'+
+    (APP.delAsk?'<div class="row-act"><span style="align-self:center;font-weight:600;color:var(--ink)">Yakin hapus '+esc(b.name)+'?</span><button type="button" class="btn danger sm" data-ap="dyes">Ya, hapus</button><button type="button" class="btn alt sm" data-ap="dno">Batal</button></div>'
       :'<button type="button" class="btn danger sm" data-ap="dask">Hapus bot ini</button>')+'</div>';
+
+  var sc=$('setChips'),spi=$('setPrefIn'),ol=$('setOwnList'),oi=$('setOwnIn');
+  function drawSetPrefixes(){
+    $$('.chip',sc).forEach(function(c){c.remove()});
+    curPrefixes.forEach(function(p){
+      var btn=document.createElement('button');btn.type='button';btn.className='chip';btn.setAttribute('data-sp',p);
+      btn.setAttribute('aria-label','Hapus prefix '+p);btn.innerHTML=esc(p)+' <span aria-hidden="true">×</span>';
+      sc.insertBefore(btn,spi);
+    });
+  }
+  function addSetPref(raw){
+    var v=String(raw||'').trim();if(!v)return true;
+    if(v.length>5){toast('Prefix maksimal 5 karakter');return false}
+    if(curPrefixes.indexOf(v)>-1)return true;
+    if(curPrefixes.length>=5){toast('Maksimal 5 prefix');return false}
+    curPrefixes.push(v);drawSetPrefixes();return true;
+  }
+  sc.addEventListener('click',function(e){
+    var c=e.target.closest('.chip');
+    if(c){curPrefixes=curPrefixes.filter(function(p){return p!==c.getAttribute('data-sp')});drawSetPrefixes();spi.focus()}
+    else spi.focus();
+  });
+  spi.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===','){e.preventDefault();if(addSetPref(spi.value))spi.value=''}
+    else if(e.key==='Backspace'&&!spi.value&&curPrefixes.length){curPrefixes.pop();drawSetPrefixes()}
+  });
+  spi.addEventListener('blur',function(){if(addSetPref(spi.value))spi.value=''});
+
+  function drawSetOwners(){
+    ol.innerHTML=curOwners.length?curOwners.map(function(num){
+      return '<span class="owner-chip">'+esc(fmtPhone(num))+'<button type="button" data-ro="'+esc(num)+'" aria-label="Hapus owner '+esc(fmtPhone(num))+'">×</button></span>';
+    }).join(''):'<p class="hint" style="margin:0">Belum ada nomor owner. Tambahkan minimal 1 nomor.</p>';
+  }
+  function addSetOwner(){
+    var d=normPhone(oi.value);
+    if(!okPhone(d)){toast('Nomor owner tidak valid (contoh: 6281234567890)');oi.focus();return}
+    if(curOwners.indexOf(d)>-1){toast('Nomor sudah ada di daftar owner');oi.value='';return}
+    if(curOwners.length>=10){toast('Maksimal 10 nomor owner');return}
+    curOwners.push(d);oi.value='';drawSetOwners();
+  }
+  $('setOwnAdd').addEventListener('click',addSetOwner);
+  oi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addSetOwner()}});
+  ol.addEventListener('click',function(e){
+    var r=e.target.closest('[data-ro]');if(!r)return;
+    var num=r.getAttribute('data-ro');
+    if(curOwners.length<=1){toast('Minimal harus ada 1 nomor owner');return}
+    curOwners=curOwners.filter(function(x){return x!==num});drawSetOwners();
+  });
+
+  drawSetPrefixes();drawSetOwners();
+
+  $('botSetForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(spi.value.trim()&&addSetPref(spi.value))spi.value='';
+    if(oi.value.trim())addSetOwner();
+    var nm=$('setName').value.trim();
+    if(nm.length<3||nm.length>24){toast('Nama bot harus 3 sampai 24 karakter');$('setName').focus();return}
+    if(!curOwners.length){toast('Tambahkan minimal 1 nomor owner');oi.focus();return}
+    var btn=$('setSaveBtn');btn.disabled=true;btn.textContent='Menyimpan…';
+    api.updateBot(CUR.id,{name:nm,prefixes:curPrefixes.slice(),owners:curOwners.slice()}).then(function(updated){
+      CUR=Object.assign({},CUR,updated,{name:nm,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0]});
+      BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
+      renderSideBot();
+      $('crumb').innerHTML='<small>'+esc(CUR.name)+'</small><b>Pengaturan</b>';
+      toast('Pengaturan bot disimpan');renderSettings();
+    }).catch(function(err){btn.disabled=false;btn.textContent='Simpan pengaturan';toast(err.message)});
+  });
 }
 
 /* Aksi di halaman bot */

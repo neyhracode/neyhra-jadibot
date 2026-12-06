@@ -22,7 +22,7 @@ import express from 'express';
 
 import {
     getDb, ensureIndexes, getUserById, upsertUser,
-    getBot, insertBot, deleteBot, listBotsAdmin, setBotPlan,
+    getBot, insertBot, updateBot, deleteBot, listBotsAdmin, setBotPlan,
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
     approveOrder, rejectOrder, markOrderActivated,
     putOauthState, takeOauthState, rateLimitHit,
@@ -294,6 +294,18 @@ app.get('/api/bots', async (req, res) => {
     }
 });
 
+const DEFAULT_PAIRING_CODE = 'NEYHRAXD';
+const PAIRING_CODE_RE = /^[A-HJ-NP-TV-Z]{8}$/;
+const parseOwners = raw => {
+    const arr = Array.isArray(raw) ? raw : String(raw || '').split(/[,.\s]+/);
+    const out = [];
+    for (const item of arr) {
+        const d = digits(item);
+        if (d.length >= 8 && d.length <= 15 && !out.includes(d)) out.push(d);
+    }
+    return out.slice(0, 10);
+};
+
 app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
     const body = req.body || {};
@@ -304,12 +316,17 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
     if (prefixes.length > 5 || prefixes.some(p => p.length > 5)) return res.status(400).json({ error: 'prefix tidak valid' });
     const method = body.method === 'qr' ? 'qr' : 'pairing';
     const number = digits(body.number);
-    const owner = digits(body.owner);
+    const owners = parseOwners(body.owners?.length ? body.owners : body.owner);
     if (method === 'pairing' && (number.length < 8 || number.length > 15)) {
         return res.status(400).json({ error: 'nomor tidak valid' });
     }
-    if (owner && (owner.length < 8 || owner.length > 15)) {
+    if ((body.owner || body.owners?.length) && !owners.length) {
         return res.status(400).json({ error: 'nomor owner tidak valid' });
+    }
+    const rawCode = String(body.pairing_code || '').trim().toUpperCase();
+    const pairingCode = rawCode || DEFAULT_PAIRING_CODE;
+    if (method === 'pairing' && !PAIRING_CODE_RE.test(pairingCode)) {
+        return res.status(400).json({ error: 'Kode pairing harus 8 huruf A-Z tanpa I, O, U, atau 0.' });
     }
     try {
         const out = await bot.createBot({
@@ -318,9 +335,10 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
             mode,
             number: number || null,
             prefixes,
-            owner_number: owner || null,
+            owner_number: owners.length ? owners.join(',') : null,
+            owners,
             method,
-            pairing_code: digits(body.pairing_code) || null
+            pairing_code: method === 'pairing' ? pairingCode : null
         });
         // simpan kepemilikan di Mongo (source of truth ownership; tanpa status)
         const b = out.bot;
@@ -329,7 +347,7 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
                 id: b.id, ownerUserId: req.user.id, name, mode,
                 number: b.number || number || null,
                 prefixes: JSON.stringify(prefixes),
-                ownerNumber: owner || null, plan: 'free'
+                ownerNumber: owners.length ? owners.join(',') : null, plan: 'free'
             });
         } catch (dbErr) {
             // jangan tinggalkan sesi yatim di bot service tanpa pemilik
@@ -360,6 +378,41 @@ app.get('/api/bots/:id', async (req, res) => {
         res.json(await bot.getBot(req.params.id));
     } catch (err) {
         if (err.statusCode === 404) return res.status(404).json({ error: 'bot tidak ditemukan' });
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
+app.put('/api/bots/:id', async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    if (!(await requireOwnBot(req, res))) return;
+    const body = req.body || {};
+    const patch = {};
+    const mongoPatch = {};
+    if (body.name !== undefined) {
+        const name = String(body.name || '').trim();
+        if (name.length < 3 || name.length > 60) return res.status(400).json({ error: 'nama bot 3-60 karakter' });
+        patch.name = name;
+        mongoPatch.name = name;
+    }
+    if (body.prefixes !== undefined) {
+        const prefixes = Array.isArray(body.prefixes) ? body.prefixes.map(String).filter(Boolean) : [];
+        if (prefixes.length > 5 || prefixes.some(p => p.length > 5)) {
+            return res.status(400).json({ error: 'prefix maksimal 5 (tiap prefix 1-5 karakter)' });
+        }
+        patch.prefixes = prefixes;
+        mongoPatch.prefixes = JSON.stringify(prefixes);
+    }
+    if (body.owners !== undefined || body.owner !== undefined) {
+        const owners = parseOwners(body.owners !== undefined ? body.owners : body.owner);
+        if (!owners.length) return res.status(400).json({ error: 'minimal 1 nomor owner yang valid' });
+        patch.owners = owners;
+        mongoPatch.ownerNumber = owners.join(',');
+    }
+    try {
+        const updated = await bot.updateBot(req.params.id, patch);
+        await updateBot(req.params.id, mongoPatch);
+        res.json(updated);
+    } catch (err) {
         res.status(err.statusCode || 502).json({ error: err.message });
     }
 });
