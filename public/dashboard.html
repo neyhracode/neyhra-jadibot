@@ -1553,19 +1553,22 @@ var PLUGINS=[
  {key:'goodbye',name:'Goodbye Card',ic:'goodbye',tags:['Sambutan','Gambar'],vars:['user','groupName','count','botName'],desc:'Kirim kartu perpisahan saat ada anggota yang keluar dari grup.',cfg:1},
  {key:'afk',name:'AFK',ic:'at',tags:['State','Kartu','AFK Mail'],vars:['user','reason','groupName','botName'],desc:'Sistem state AFK otomatis dengan AFK Card dan AFK Mail. Mengaktifkan kategori AFK di menu Commands.',cfg:1},
  {key:'moderator',name:'Moderator',ic:'shield',tags:['Moderasi','Keamanan'],desc:'Gabungan auto-moderasi (Anti Link, Anti Spam, Filter Kata, Auto-Warn) dan command moderasi grup.',cfg:1},
+ {key:'register',name:'Registrasi & Profile',ic:'user',tags:['Database','Profile'],desc:'Sistem registrasi user (!daftar) dengan format input kustom dan profil (!profile) berbasis data nyata.',cfg:1},
  {key:'level',name:'Level & XP',ic:'level',tags:['Komunitas'],desc:'Hitung XP dan level anggota berdasarkan keaktifan di grup.'}
 ];
 /* Contoh command: sesuaikan dengan command asli bot kamu */
-var CATS=[{k:'afk',t:'AFK',req:'afk'},{k:'moderasi',t:'Moderasi',req:'moderator'},{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'},{k:'komunitas',t:'Komunitas'},{k:'developer',t:'Developer'}];
+var CATS=[{k:'afk',t:'AFK',req:'afk'},{k:'moderasi',t:'Moderasi',req:'moderator'},{k:'registrasi',t:'Registrasi',req:'register'},{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'},{k:'komunitas',t:'Komunitas'},{k:'developer',t:'Developer'}];
 var COMMANDS=[
  {key:'afk_cmd',parent:'afk',cat:'afk',name:'Template & Command AFK',ic:'at',tags:['Terhubung Plugin AFK'],vars:['user','reason','duration','groupName','botName','mailCount'],cfg:1,desc:'Atur template pesan aktivasi AFK, notifikasi kembali, dan notifikasi mention AFK.',cmds:[{n:'afk <alasan>',u:'Aktifkan mode AFK'},{n:'afkmail',u:'Lihat daftar pesan AFK Mail'},{n:'afkmail <nomor>',u:'Balas pesan tersimpan via quoted reply'},{n:'afkmail clear',u:'Hapus semua AFK Mail'}]},
  {key:'mod_cmd',parent:'moderator',cat:'moderasi',name:'Command Moderasi',ic:'shield',tags:['Admin','Terhubung Moderator'],vars:['user','reason','count','max','groupName','botName'],cfg:1,desc:'Command moderasi grup (Anggota, Peringatan, Kontrol Grup) beserta template pesan warn & kick.',cmds:[{n:'kick @user',u:'Keluarkan anggota dari grup'},{n:'promote @user',u:'Jadikan anggota sebagai admin'},{n:'demote @user',u:'Cabut status admin'},{n:'warn @user <alasan>',u:'Beri peringatan ke anggota'},{n:'unwarn @user',u:'Kurangi peringatan anggota'},{n:'warns [@user]',u:'Cek jumlah peringatan'},{n:'mute / unmute',u:'Tutup atau buka chat grup'},{n:'del',u:'Reply pesan untuk menghapus'},{n:'hidetag <pesan>',u:'Mention semua tanpa daftar tag'}]},
- {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar atau video singkat jadi stiker. Nama pack dan author bisa diatur.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
+ {key:'register_cmd',parent:'register',cat:'registrasi',name:'Tampilan & Command Profile',ic:'user',tags:['Terhubung Registrasi'],cfg:1,desc:'Pilih informasi apa saja yang ditampilkan pada !profile dan atur gaya tampilannya.',cmds:[{n:'daftar <format>',u:'Daftar ke database bot sesuai format'},{n:'profile',u:'Lihat profil & statistik nyata kamu'}]},
+ {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar/video jadi stiker. Watermark global diatur di sini, dan tiap user bisa menimpanya secara pribadi via setwm.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'setwm <author> | <pack>',u:'Atur watermark stiker pribadi permanen'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
  {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'}]},
  {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
  {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
  {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
  {key:'coin',cat:'ekonomi',name:'Work',ic:'coin',tags:['Game'],cfg:1,desc:'Kerja untuk dapat uang. Daftar pekerjaan dan gajinya bisa diatur.',cmds:[{n:'work',u:'Bekerja dan terima gaji'},{n:'mycoin',u:'Cek saldo coin'}]},
+ {key:'pinterest',cat:'downloader',name:'Pinterest Search',ic:'search',tags:['Pencarian','Gambar'],cfg:1,desc:'Cari gambar Pinterest. Pencarian satuan tetap 1 gambar; multi-search bisa diatur ke Album, Carousel, atau Keduanya.',cmds:[{n:'pin <query>',u:'Cari 1 gambar random'},{n:'pin <query> | <jumlah>',u:'Multi-search format utama'},{n:'pin2 <query> | <jumlah>',u:'Format kedua (saat mode Keduanya aktif)'}]},
  {key:'tiktok',cat:'downloader',name:'TikTok',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video TikTok dari link.',cmds:[{n:'tiktok',u:'Tempel link video TikTok'}],fields:[{k:'noWm',t:'sw',l:'Tanpa watermark'},{k:'audio',t:'sw',l:'Kirim audio terpisah'}]},
  {key:'instagram',cat:'downloader',name:'Instagram',ic:'download',tags:['Media'],desc:'Unduh foto, video, dan reels Instagram dari link.',cmds:[{n:'ig',u:'Tempel link postingan atau reels'}]},
  {key:'youtube',cat:'downloader',name:'YouTube',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video atau audio YouTube. Kualitas dan batas durasi bisa diatur.',cmds:[{n:'ytmp4',u:'Unduh sebagai video'},{n:'ytmp3',u:'Unduh sebagai audio'}],fields:[{k:'quality',t:'seg',l:'Kualitas video',o:[['360','360p'],['720','720p'],['1080','1080p']]},{k:'maxMin',t:'num',l:'Batas durasi (menit)',max:120}]},
@@ -1588,6 +1591,9 @@ var DEFAULTS={
  afk_cmd:{activateMsg:'{user} sekarang sedang AFK.\nAlasan: {reason}',returnMsg:'Selamat datang kembali {user}! Kamu AFK selama {duration}.',mentionMsg:'{user} sedang AFK sejak {duration} yang lalu.\nAlasan: {reason}'},
  moderator:{antilink:true,antispam:true,spamMax:8,badwords:'',maxWarn:3,autoKick:false},
  mod_cmd:{warnMsg:'{user} mendapat peringatan ({count}/{max}). Alasan: {reason}',kickMsg:'{user} dikeluarkan dari grup. Alasan: {reason}'},
+ register:{separator:'.',fields:[{key:'nama',label:'Nama',required:true,type:'text',unit:''},{key:'umur',label:'Umur',required:true,type:'number',unit:'tahun'}]},
+ register_cmd:{profileTitle:'PROFILE',profileStyle:'box',sections:{fields:true,playerId:true,userId:true,role:true,registeredAt:true,money:true,level:true,chat:true,command:true,rank:true}},
+ pinterest:{mode:'album',primaryFormat:'album',maxPins:10},
  sticker:{pack:'{groupName}',author:'{user}'},
  tiktok:{noWm:true,audio:false},
  youtube:{quality:'720',maxMin:10},
@@ -2386,8 +2392,63 @@ function editBody(k,c,p){
     return '<div><label class="lab" for="cModWarnM">Template pesan peringatan (warn)</label><textarea class="inp" id="cModWarnM" maxlength="300">'+esc(c.warnMsg||'')+'</textarea></div>'+
       '<div><label class="lab" for="cModKickM">Template pesan keluar (kick)</label><textarea class="inp" id="cModKickM" maxlength="300">'+esc(c.kickMsg||'')+'</textarea>'+vbar(p.vars)+'</div>';
   }
-  if(k==='sticker')return '<div><label class="lab" for="cPack">Nama pack</label><input class="inp" id="cPack" maxlength="40" value="'+esc(c.pack)+'"></div>'+
-    '<div><label class="lab" for="cAuth">Author</label><input class="inp" id="cAuth" maxlength="40" value="'+esc(c.author)+'"><p class="hint">Tampil di info stiker WhatsApp. Boleh dikosongkan.</p>'+vbar(p.vars)+'</div>';
+  if(k==='register'){
+    var flds=Array.isArray(c.fields)&&c.fields.length?c.fields:DEFAULTS.register.fields;
+    return '<div><label class="lab" for="cRegSep">Pemisah input</label><input class="inp mono" id="cRegSep" maxlength="3" value="'+esc(c.separator||'.')+'"><p class="hint">Contoh: titik (<code>.</code>) untuk <code>'+esc(PFX())+'daftar nama.umur</code>, atau <code>|</code> / <code>,</code>.</p></div>'+
+      '<div><span class="lab">Field registrasi &amp; urutan</span><div id="regFields" class="stack" style="gap:8px">'+flds.map(function(f,i){
+        return '<div class="store-row regf" style="padding:10px 12px;align-items:center">'+
+          '<div style="display:grid;grid-template-columns:1fr 110px 90px;gap:8px;flex:1;min-width:220px">'+
+            '<input class="inp rflab" maxlength="30" placeholder="Label (mis. Nama)" value="'+esc(f.label||'')+'">'+
+            '<select class="inp rftype"><option value="text"'+(f.type!=='number'?' selected':'')+'>Teks</option><option value="number"'+(f.type==='number'?' selected':'')+'>Angka</option></select>'+
+            '<input class="inp rfunit" maxlength="16" placeholder="Satuan" value="'+esc(f.unit||'')+'">'+
+          '</div>'+
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+            '<label class="sw" style="margin:0"><input type="checkbox" class="rfreq"'+(f.required!==false?' checked':'')+'><span class="sw-t"></span><span style="font-size:12px">Wajib</span></label>'+
+            '<button type="button" class="btn alt sm" data-ap="rfup" data-i="'+i+'" aria-label="Pindah ke atas" style="padding:4px 8px">&uarr;</button>'+
+            '<button type="button" class="btn alt sm" data-ap="rfdn" data-i="'+i+'" aria-label="Pindah ke bawah" style="padding:4px 8px">&darr;</button>'+
+            '<button type="button" class="btn danger sm" data-ap="rfdel" data-i="'+i+'" aria-label="Hapus field" style="padding:4px 8px">&times;</button>'+
+          '</div></div>';
+      }).join('')+'</div>'+
+      '<button type="button" class="btn alt sm" data-ap="rfadd" style="margin-top:8px">+ Tambah field</button>'+
+      '<p class="hint">Maksimal 8 field. Urutan di sini langsung menentukan urutan input pada command <code>'+esc(PFX())+'daftar</code>.</p></div>';
+  }
+  if(k==='register_cmd'){
+    var sec=Object.assign({},DEFAULTS.register_cmd.sections,c.sections||{});
+    var items=[
+      ['fields','Data registrasi (Nama, Umur, dll.)'],
+      ['playerId','Player ID (contoh: USR-0001)'],
+      ['userId','User ID / nomor WhatsApp'],
+      ['role','Role (Owner / Pro / VIP / Member)'],
+      ['registeredAt','Tanggal terdaftar'],
+      ['money','Money / Coin (dari wallet)'],
+      ['level','Level, EXP & Progress bar'],
+      ['chat','Statistik chat (total & grup ini)'],
+      ['command','Total command & Streak hari'],
+      ['rank','Rank grup/global (Level, Chat, Coin)']
+    ];
+    return '<div><label class="lab" for="cProfTitle">Judul header profile</label><input class="inp" id="cProfTitle" maxlength="32" value="'+esc(c.profileTitle||'PROFILE')+'"></div>'+
+      '<div><span class="lab" id="profStLab">Gaya tampilan profile</span><div class="seg" role="radiogroup" aria-labelledby="profStLab"><label><input type="radio" name="cprofstyle" value="box"'+(c.profileStyle!=='clean'?' checked':'')+'><span>Kotak (┏━━)</span></label><label><input type="radio" name="cprofstyle" value="clean"'+(c.profileStyle==='clean'?' checked':'')+'><span>Bersih (Bullet)</span></label></div></div>'+
+      '<div class="stack"><span class="lab">Informasi yang ditampilkan pada '+esc(PFX())+'profile</span>'+
+      items.map(function(it){
+        return '<label class="sw"><input type="checkbox" role="switch" id="cProf_'+it[0]+'"'+(sec[it[0]]!==false?' checked':'')+'><span class="sw-t"></span><span>'+esc(it[1])+'</span></label>';
+      }).join('')+
+      '<p class="hint">Bagian yang datanya belum ada di database (mis. belum pernah chat/work) otomatis disembunyikan agar tidak ada data palsu.</p></div>';
+  }
+  if(k==='pinterest'){
+    var md=c.mode||'album',prim=c.primaryFormat||'album';
+    return '<div><span class="lab" id="pinModeLab">Format Multi-Search</span><div class="seg" role="radiogroup" aria-labelledby="pinModeLab">'+
+      '<label><input type="radio" name="cpinmode" value="album"'+(md==='album'?' checked':'')+'><span>Album</span></label>'+
+      '<label><input type="radio" name="cpinmode" value="carousel"'+(md==='carousel'?' checked':'')+'><span>Carousel</span></label>'+
+      '<label><input type="radio" name="cpinmode" value="both"'+(md==='both'?' checked':'')+'><span>Keduanya</span></label>'+
+      '</div><p class="hint">Pencarian satuan (<code>'+esc(PFX())+'pin &lt;query&gt;</code> tanpa <code>|</code>) tetap mengirim 1 gambar seperti biasa.</p></div>'+
+      '<div id="cPinPrimWrap"'+(md==='both'?'':' hidden')+'><span class="lab" id="pinPrimLab">Format utama ('+esc(PFX())+'pin)</span><div class="seg" role="radiogroup" aria-labelledby="pinPrimLab">'+
+      '<label><input type="radio" name="cpinprim" value="album"'+(prim!=='carousel'?' checked':'')+'><span>'+esc(PFX())+'pin = Album, '+esc(PFX())+'pin2 = Carousel</span></label>'+
+      '<label><input type="radio" name="cpinprim" value="carousel"'+(prim==='carousel'?' checked':'')+'><span>'+esc(PFX())+'pin = Carousel, '+esc(PFX())+'pin2 = Album</span></label>'+
+      '</div></div>'+
+      '<div><label class="lab" for="cPinMax">Maksimal gambar per multi-search (2–20)</label><input class="inp" id="cPinMax" type="number" min="2" max="20" value="'+esc(c.maxPins||10)+'"></div>';
+  }
+  if(k==='sticker')return '<div><label class="lab" for="cPack">Nama pack (default global)</label><input class="inp" id="cPack" maxlength="40" value="'+esc(c.pack)+'"></div>'+
+    '<div><label class="lab" for="cAuth">Author (default global)</label><input class="inp" id="cAuth" maxlength="40" value="'+esc(c.author)+'"><p class="hint">Dipakai sebagai default global. Tiap user bisa mengatur watermark pribadi lewat <code>'+esc(PFX())+'setwm &lt;author&gt; | &lt;stickerpack&gt;</code>.</p>'+vbar(p.vars)+'</div>';
   if(k==='coin')return '<div><label class="lab" for="cCur">Nama mata uang</label><input class="inp" id="cCur" maxlength="12" value="'+esc(c.currency)+'"></div>'+
     '<div><label class="lab" for="cCd">Cooldown (menit)</label><input class="inp" id="cCd" type="number" min="0" max="1440" value="'+esc(c.cooldown)+'"></div>'+
     '<div><span class="lab">Daftar pekerjaan dan gaji</span><div id="jobs">'+c.jobs.map(jobRow).join('')+'</div><button type="button" class="btn alt sm" data-ap="jadd">+ Tambah pekerjaan</button><p class="hint">Maksimal 20 pekerjaan.</p></div>';
@@ -2513,6 +2574,41 @@ function drawPrev(){
   }else if(e.key==='mod_cmd'){
     var vm2=Object.assign({},v,{user:'@Budi',reason:'spam link grup'});
     h='<div class="mnu">[Pesan Warn]\n'+esc(fill(c.warnMsg||'',vm2))+'\n\n[Pesan Kick]\n'+esc(fill(c.kickMsg||'',vm2))+'</div>';
+  }else if(e.key==='register'){
+    var sep=c.separator||'.',flds=Array.isArray(c.fields)&&c.fields.length?c.fields:DEFAULTS.register.fields;
+    var ex=flds.map(function(f){return f.required!==false?'<'+(f.key||'field')+'>':'['+(f.key||'field')+']'}).join(sep);
+    var sm=flds.map(function(f){return f.type==='number'?'19':(f.label||'Budi')}).join(sep);
+    h='<div class="mnu">Format command:\n'+esc(PFX()+'daftar '+ex)+'\n\nContoh input:\n'+esc(PFX()+'daftar '+sm)+'\n\nField ('+flds.length+'):\n'+esc(flds.map(function(f,i){return (i+1)+'. '+(f.label||f.key)+' ('+(f.required!==false?'wajib':'opsional')+', '+(f.type==='number'?'angka':'teks')+')'}).join('\n'))+'</div>';
+  }else if(e.key==='register_cmd'){
+    var sec=Object.assign({},DEFAULTS.register_cmd.sections,c.sections||{});
+    var pl=[];
+    if(sec.fields){pl.push('Nama : Budi');pl.push('Umur : 19 tahun')}
+    if(sec.playerId)pl.push('Player ID : USR-0001');
+    if(sec.userId)pl.push('User ID : 6281234567890');
+    if(sec.role)pl.push('Role : 👤 Member (Aktif)');
+    if(sec.registeredAt)pl.push('Terdaftar : 06 Des 2026');
+    if(sec.money)pl.push('Money : 1.500 coin');
+    if(sec.level){pl.push('Level : 4 • 180/360 EXP (50%)');pl.push('Progress : ▓▓▓▓░░░░')}
+    if(sec.chat)pl.push('Chat : 142 (grup ini: 48)');
+    if(sec.command)pl.push('Command : 37x • 🔥 Streak 3 hari');
+    if(sec.rank)pl.push('Rank grup : Level #2 • Chat #1 • Coin #3');
+    var ttl=c.profileTitle||'PROFILE';
+    var out=c.profileStyle==='clean'
+      ? '*'+ttl+'*\n\n'+pl.map(function(x){return '• '+x}).join('\n')
+      : '┏━━ ⊑ '+ttl+' ⊒\n┃\n'+pl.map(function(x){return '┃ ⤷ '+x}).join('\n')+'\n┃\n╰───────────────';
+    h='<div class="mnu">'+esc(pl.length?out:'(Semua bagian disembunyikan)')+'</div>';
+  }else if(e.key==='pinterest'){
+    var pm=c.mode||'album',pp=c.primaryFormat||'album',ps=pp==='album'?'carousel':'album',mx=c.maxPins||10;
+    var lines=[
+      PFX()+'pin Furina → 1 gambar random (tetap satuan)',
+      pm==='both'
+        ? PFX()+'pin Furina | 5 → '+(pp==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
+        : PFX()+'pin Furina | 5 → '+(pm==='carousel'?'Carousel':'Album')+' (maks '+mx+')',
+      pm==='both'
+        ? PFX()+'pin2 Furina | 5 → '+(ps==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
+        : PFX()+'pin2 → Nonaktif (hanya 1 format aktif)'
+    ];
+    h='<div class="mnu">'+esc(lines.join('\n'))+'</div>';
   }else if(e.key==='sticker')h='<div class="stk"><span class="stk-i">S</span><div style="min-width:0"><b>'+esc(fill(c.pack,v)||'—')+'</b><small>'+esc(fill(c.author,v)||'—')+'</small></div></div>';
   else if(e.key==='coin')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
@@ -2538,6 +2634,34 @@ function readEditor(){
     c.autoKick=$('cModKick').checked;
   }else if(k==='mod_cmd'){
     c.warnMsg=$('cModWarnM').value;c.kickMsg=$('cModKickM').value;
+  }else if(k==='register'){
+    c.separator=($('cRegSep').value||'.').trim().slice(0,3)||'.';
+    c.fields=$$('#regFields .regf').map(function(r,idx){
+      var lab=r.querySelector('.rflab').value.trim();
+      var key=(lab||'field_'+(idx+1)).toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_|_$/g,'')||('field_'+(idx+1));
+      return{
+        key:key,
+        label:lab||('Field '+(idx+1)),
+        type:r.querySelector('.rftype').value==='number'?'number':'text',
+        unit:r.querySelector('.rfunit').value.trim(),
+        required:r.querySelector('.rfreq').checked
+      };
+    });
+  }else if(k==='register_cmd'){
+    c.profileTitle=$('cProfTitle').value.trim()||'PROFILE';
+    var ps=$$('input[name=cprofstyle]').filter(function(x){return x.checked})[0];
+    c.profileStyle=ps?ps.value:'box';
+    c.sections={};
+    ['fields','playerId','userId','role','registeredAt','money','level','chat','command','rank'].forEach(function(sk){
+      var el=$('cProf_'+sk);if(el)c.sections[sk]=el.checked;
+    });
+  }else if(k==='pinterest'){
+    var pm=$$('input[name=cpinmode]').filter(function(x){return x.checked})[0];
+    var pp=$$('input[name=cpinprim]').filter(function(x){return x.checked})[0];
+    c.mode=pm?pm.value:'album';
+    c.primaryFormat=pp?pp.value:'album';
+    c.maxPins=Math.max(2,Math.min(20,Math.floor(+$('cPinMax').value)||10));
+    var pw=$('cPinPrimWrap');if(pw)pw.hidden=c.mode!=='both';
   }else if(k==='sticker'){c.pack=$('cPack').value;c.author=$('cAuth').value}
   else if(k==='coin'){c.currency=$('cCur').value;c.cooldown=Math.max(0,Math.floor(+$('cCd').value)||0);
     c.jobs=$$('#jobs .job').map(function(r){return{name:r.querySelector('.jn').value,pay:Math.max(0,Math.floor(+r.querySelector('.jp').value)||0)}})}
@@ -2974,6 +3098,10 @@ $('app').addEventListener('click',function(e){
   }else if(a==='pback'){A.edit=null;renderPlugArea()}
   else if(a==='jadd'){readEditor();if(A.edit.cfg.jobs.length>=20){toast('Maksimal 20 pekerjaan');return}A.edit.cfg.jobs.push({name:'',pay:100});renderEditor();var ns=$$('#jobs .jn');ns[ns.length-1].focus()}
   else if(a==='jdel'){readEditor();A.edit.cfg.jobs.splice(+btn.getAttribute('data-i'),1);renderEditor()}
+  else if(a==='rfadd'){readEditor();if(!Array.isArray(A.edit.cfg.fields))A.edit.cfg.fields=[];if(A.edit.cfg.fields.length>=8){toast('Maksimal 8 field');return}A.edit.cfg.fields.push({key:'field_'+(A.edit.cfg.fields.length+1),label:'',type:'text',unit:'',required:false});renderEditor();var rs=$$('#regFields .rflab');if(rs.length)rs[rs.length-1].focus()}
+  else if(a==='rfdel'){readEditor();if((A.edit.cfg.fields||[]).length<=1){toast('Minimal 1 field registrasi');return}A.edit.cfg.fields.splice(+btn.getAttribute('data-i'),1);renderEditor()}
+  else if(a==='rfup'){readEditor();var idx=+btn.getAttribute('data-i');if(idx>0){var tmp=A.edit.cfg.fields[idx-1];A.edit.cfg.fields[idx-1]=A.edit.cfg.fields[idx];A.edit.cfg.fields[idx]=tmp;renderEditor()}}
+  else if(a==='rfdn'){readEditor();var idx2=+btn.getAttribute('data-i');if(idx2<A.edit.cfg.fields.length-1){var tmp2=A.edit.cfg.fields[idx2+1];A.edit.cfg.fields[idx2+1]=A.edit.cfg.fields[idx2];A.edit.cfg.fields[idx2]=tmp2;renderEditor()}}
   else if(a==='pvar'){
     var f=$(A.lastF)||document.querySelector('#plugEdit .inp'),t='{'+btn.getAttribute('data-v')+'}',s0=f.selectionStart==null?f.value.length:f.selectionStart,s1=f.selectionEnd==null?s0:f.selectionEnd;
     f.value=f.value.slice(0,s0)+t+f.value.slice(s1);f.focus();f.setSelectionRange(s0+t.length,s0+t.length);readEditor();
@@ -2981,7 +3109,7 @@ $('app').addEventListener('click',function(e){
   else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]);renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
   else if(a==='psave'){
     var c=A.edit.cfg,ek=A.edit.key,gk=CUR.id+'|'+g.id;
-    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='coin'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
+    var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='coin'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):k0==='register'?((!c.fields||!c.fields.length||c.fields.some(function(f){return!f.label||!f.label.trim()}))?'Isi label semua field registrasi (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';
     if(bad){toast(bad);return}
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,ek,{config:c}).then(function(){
