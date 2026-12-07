@@ -2801,7 +2801,11 @@ function renderPlugArea(){
   var isGl=!!g.global,locked=!g.enabled;
   area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+(APP.page==='commands'?CATS.map(function(c){
     if(c.req&&!(st[c.req]&&st[c.req].enabled&&!st[c.req].maintenance))return '';
-    var all=COMMANDS.filter(function(x){return x.cat===c.k}),l=all.filter(qm);
+    var all=COMMANDS.filter(function(x){
+      if(x.cat!==c.k)return false;
+      if(x.parent&&!(st[x.parent]&&st[x.parent].enabled&&!st[x.parent].maintenance))return false;
+      return true;
+    }),l=all.filter(qm);
     var activeCount=all.filter(function(x){var src=x.parent?st[x.parent]:st[x.key];return src&&src.enabled&&!src.maintenance}).length;
     return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked,isGl):'';
   }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked,isGl));
@@ -3153,12 +3157,13 @@ function drawPrev(){
         if(firstRow.pay!=null)v.pay=String(firstRow.pay);
       }
       var tpls=(pv.templates||[]).filter(function(t){
+        if(t.showWhen&&!evalShowWhen(t.showWhen,c))return false;
         if(!t.whenMode)return true;
         return e.advMode?(t.whenMode==='adv'):(t.whenMode==='simple');
       });
-      if(!tpls.length&&hasAdvTpls&&!e.advMode)tpls=pv.templates||[];
+      if(!tpls.length&&hasAdvTpls&&!e.advMode)tpls=(pv.templates||[]).filter(function(t){return !t.showWhen||evalShowWhen(t.showWhen,c)});
       var blocks=tpls.map(function(t){
-        var raw=(!isAdvField(schema,t.field)||advAllowed)&&c[t.field]&&String(c[t.field]).trim()?c[t.field]:(t.fallback||'');
+        var raw=(t.field&&(!isAdvField(schema,t.field)||advAllowed)&&c[t.field]&&String(c[t.field]).trim())?c[t.field]:(t.fallback||'');
         var body=fill(raw,v);
         return t.label?('['+t.label+']\n'+body):body;
       });

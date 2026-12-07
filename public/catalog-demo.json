@@ -588,9 +588,10 @@
       "tags": [
         "Downloader",
         "Search",
-        "Uploader"
+        "Uploader",
+        "V1 / V2"
       ],
-      "desc": "Paket lengkap Sfile.co: cari file (V1 reply angka index / V2 button list), download file langsung, dan upload file ke Sfile. Pengaturan lengkap ada di menu Commands → Sfile.",
+      "desc": "Paket lengkap Sfile.co (Search, Downloader, Uploader). Atur mode V1 (reply angka index) atau V2 (button list) di sini; pengaturan template tiap command ada di menu Commands sesuai kategorinya.",
       "tier": null,
       "commands": [
         "sfile",
@@ -606,19 +607,93 @@
       "usage": [
         {
           "n": "sfilesearch <query> [| jumlah]",
-          "u": "Cari file di Sfile (V1 reply angka / V2 button)"
+          "u": "Cari file di Sfile (Pencarian)"
         },
         {
           "n": "sfile <url>",
-          "u": "Download file dari link Sfile"
+          "u": "Download file dari link Sfile (Downloader)"
         },
         {
           "n": "sfileupload [deskripsi]",
-          "u": "Upload dokumen/media ke Sfile (reply/caption)"
+          "u": "Upload file ke Sfile (Tools)"
         }
       ],
-      "hasConfig": false,
-      "configSchema": null
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "searchVersion",
+            "type": "segment",
+            "label": "Metode Pilih Hasil Search (V1 / V2)",
+            "options": [
+              [
+                "v1",
+                "V1 — Reply angka index"
+              ],
+              [
+                "v2",
+                "V2 — Button List Interaktif"
+              ]
+            ],
+            "default": "v1",
+            "hint": "V1 mengirim daftar bernomor (user reply pesan list dengan angka 1, 2, dst). V2 mengirim menu tombol interaktif WhatsApp (otomatis fallback ke V1 jika tombol gagal)."
+          },
+          {
+            "type": "section",
+            "label": "Aktifkan Sub-Fitur"
+          },
+          {
+            "key": "enableSearch",
+            "type": "switch",
+            "label": "Aktifkan Sfile Search (Pencarian)",
+            "default": true
+          },
+          {
+            "key": "enableDownload",
+            "type": "switch",
+            "label": "Aktifkan Sfile Downloader (Downloader)",
+            "default": true
+          },
+          {
+            "key": "enableUpload",
+            "type": "switch",
+            "label": "Aktifkan Sfile Uploader (Tools)",
+            "default": true
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "prefix": "."
+          },
+          "templates": [
+            {
+              "label": "Preview Mode V1 (Reply Angka Index)",
+              "showWhen": {
+                "field": "searchVersion",
+                "eq": "v1"
+              },
+              "fallback": "📦 *SFILE SEARCH*\n\n🔎 Query: *script argus*\n📄 Total: *2 file*\n\n1. *Script_Argus_v2.zip*\n   📏 12.40 MB • 📅 06 Dec 2026\n\n2. *Config_Argus.hc*\n   📏 24 KB • 📅 05 Dec 2026\n\n💡 Balas (reply) pesan ini dengan *angka nomor* (contoh: `1`) untuk langsung download file."
+            },
+            {
+              "label": "Preview Mode V2 (Button List Interaktif)",
+              "showWhen": {
+                "field": "searchVersion",
+                "eq": "v2"
+              },
+              "fallback": "📦 *SFILE SEARCH*\n\n🔎 Query: *script argus*\n📄 Total: *2 file*\n\n[ 📋 Pilih File ▾ ]\n  • Script_Argus_v2.zip (12.40 MB • 06 Dec 2026)\n  • Config_Argus.hc (24 KB • 05 Dec 2026)\n\n_Klik untuk download file_"
+            }
+          ]
+        },
+        "defaults": {
+          "searchVersion": "v1",
+          "enableSearch": true,
+          "enableDownload": true,
+          "enableUpload": true
+        }
+      }
     },
     {
       "key": "welcome",
@@ -1119,6 +1194,89 @@
         }
       },
       "cat": "ekonomi"
+    },
+    {
+      "key": "hd",
+      "parent": null,
+      "kind": "command",
+      "category": "Tools",
+      "name": "HD Enhance (Wink AI)",
+      "icon": "spark",
+      "tags": [
+        "Gambar",
+        "AI"
+      ],
+      "desc": "Enhance / upscale gambar menjadi HD 4K/5K menggunakan Wink (Meitu AI). Cukup kirim atau reply gambar.",
+      "tier": null,
+      "commands": [
+        "hd",
+        "hdv6",
+        "remini",
+        "upscale"
+      ],
+      "usage": [
+        {
+          "n": "hd",
+          "u": "Kirim atau reply gambar untuk di-enhance ke HD"
+        },
+        {
+          "n": "remini",
+          "u": "Alias enhance gambar HD (hdv6 / upscale)"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "showResolution",
+            "type": "switch",
+            "label": "Tampilkan resolusi gambar hasil enhance",
+            "default": true
+          },
+          {
+            "key": "showSize",
+            "type": "switch",
+            "label": "Tampilkan perbandingan ukuran file (sebelum → sesudah)",
+            "default": true
+          },
+          {
+            "key": "caption",
+            "type": "textarea",
+            "label": "Template caption hasil enhance",
+            "default": "✅ *Gambar berhasil di-enhance!*\n\n✨ Engine   : {engine}\n{resolution}{size}",
+            "rows": 4,
+            "maxLength": 400,
+            "vars": [
+              "engine",
+              "resolution",
+              "size"
+            ]
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "engine": "Wink / Meitu AI",
+            "resolution": "📐 Resolusi : 2160 × 3840\n",
+            "size": "📦 Size : 245.10 KB → 1.84 MB (📈 +668.42%)"
+          },
+          "templates": [
+            {
+              "label": "Caption Hasil HD",
+              "field": "caption",
+              "fallback": "✅ *Gambar berhasil di-enhance!*\n\n✨ Engine   : {engine}\n{resolution}{size}"
+            }
+          ]
+        },
+        "defaults": {
+          "showResolution": true,
+          "showSize": true,
+          "caption": "✅ *Gambar berhasil di-enhance!*\n\n✨ Engine   : {engine}\n{resolution}{size}"
+        }
+      },
+      "cat": "tools"
     },
     {
       "key": "leaderboard",
@@ -2063,53 +2221,32 @@
       "cat": "registrasi"
     },
     {
-      "key": "sfile_cmd",
+      "key": "sfile_search",
       "parent": "sfile",
       "kind": "command",
-      "category": "Sfile",
-      "name": "Pengaturan Sfile (V1/V2 & Template)",
-      "icon": "globe",
+      "category": "Pencarian",
+      "name": "Sfile Search",
+      "icon": "search",
       "tags": [
-        "Terhubung Plugin Sfile",
+        "Sfile Suite",
         "V1 / V2"
       ],
-      "desc": "Atur mode pencarian V1 (reply angka index) atau V2 (button list), batas ukuran file, toggle sub-fitur, serta kustomisasi seluruh template pesan Sfile.",
+      "desc": "Cari file di Sfile.co. Mode V1/V2 diatur di tab Plugins → Sfile Suite; template & jumlah hasil diatur di sini.",
       "tier": null,
       "commands": [],
       "usage": [
         {
-          "n": "sfilesearch <query> [| jumlah]",
-          "u": "Cari file di Sfile (alias: sfs, sfiles)"
+          "n": "sfilesearch <query>",
+          "u": "Cari file di Sfile"
         },
         {
-          "n": "sfile <url>",
-          "u": "Download file dari Sfile (alias: sfiledl)"
-        },
-        {
-          "n": "sfileupload [deskripsi]",
-          "u": "Upload file ke Sfile (alias: sfu, sfup, tosfile)"
+          "n": "sfs <query> | <jumlah>",
+          "u": "Cari file dengan jumlah tertentu (1–50)"
         }
       ],
       "hasConfig": true,
       "configSchema": {
         "simple": [
-          {
-            "key": "searchVersion",
-            "type": "segment",
-            "label": "Metode Pilih Hasil Search",
-            "options": [
-              [
-                "v1",
-                "V1 — Reply angka index"
-              ],
-              [
-                "v2",
-                "V2 — Button List Interaktif"
-              ]
-            ],
-            "default": "v1",
-            "hint": "V1 mengirim daftar bernomor (user cukup reply pesan list dengan angka 1, 2, dst). V2 mengirim menu tombol interaktif WhatsApp (otomatis fallback ke V1 jika tombol gagal)."
-          },
           {
             "key": "defaultSearchCount",
             "type": "number",
@@ -2117,58 +2254,6 @@
             "default": 10,
             "min": 1,
             "max": 50
-          },
-          {
-            "key": "maxDownloadMb",
-            "type": "number",
-            "label": "Batas maksimal download (MB)",
-            "default": 150,
-            "min": 1,
-            "max": 300
-          },
-          {
-            "key": "maxUploadMb",
-            "type": "number",
-            "label": "Batas maksimal upload (MB)",
-            "default": 100,
-            "min": 1,
-            "max": 250
-          },
-          {
-            "key": "defaultDescription",
-            "type": "text",
-            "label": "Deskripsi default saat upload",
-            "default": "NeyhraBot",
-            "maxLength": 200,
-            "placeholder": "NeyhraBot"
-          },
-          {
-            "type": "section",
-            "label": "Aktifkan Sub-Fitur"
-          },
-          {
-            "key": "enableSearch",
-            "type": "switch",
-            "label": "Aktifkan Sfile Search (sfilesearch / sfs)",
-            "default": true
-          },
-          {
-            "key": "enableDownload",
-            "type": "switch",
-            "label": "Aktifkan Sfile Downloader (sfile / sfiledl)",
-            "default": true
-          },
-          {
-            "key": "enableUpload",
-            "type": "switch",
-            "label": "Aktifkan Sfile Uploader (sfileupload / sfu)",
-            "default": true
-          }
-        ],
-        "advanced": [
-          {
-            "type": "section",
-            "label": "Template Search"
           },
           {
             "key": "searchHeader",
@@ -2186,7 +2271,7 @@
           {
             "key": "searchItem",
             "type": "textarea",
-            "label": "Format tiap item list (V1)",
+            "label": "Format tiap baris hasil (V1)",
             "default": "{no}. *{name}*\n   📏 {size} • 📅 {date}",
             "rows": 2,
             "maxLength": 250,
@@ -2216,31 +2301,107 @@
             "type": "text",
             "label": "Teks tombol pilih file (V2)",
             "default": "Pilih File",
-            "maxLength": 32,
-            "showWhen": {
-              "field": "searchVersion",
-              "eq": "v2"
-            }
+            "maxLength": 32
           },
           {
             "key": "buttonFooter",
             "type": "text",
             "label": "Footer tombol interaktif (V2)",
             "default": "Klik untuk download file",
-            "maxLength": 80,
-            "showWhen": {
-              "field": "searchVersion",
-              "eq": "v2"
-            }
+            "maxLength": 80
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "query": "script argus",
+            "total": "10",
+            "prefix": ".",
+            "no": "1",
+            "name": "Script_Argus_v2.zip",
+            "size": "12.40 MB",
+            "date": "06 Dec 2026",
+            "url": "https://sfile.co/UtkozpIgc8g"
           },
+          "templates": [
+            {
+              "label": "Header Search",
+              "field": "searchHeader",
+              "fallback": "📦 *SFILE SEARCH*\n\n🔎 Query: *{query}*\n📄 Total: *{total} file*"
+            },
+            {
+              "label": "Baris List (V1)",
+              "field": "searchItem",
+              "fallback": "{no}. *{name}*\n   📏 {size} • 📅 {date}"
+            },
+            {
+              "label": "Footer Reply (V1)",
+              "field": "searchFooter",
+              "fallback": "💡 Balas (reply) pesan ini dengan *angka nomor* (contoh: `1`) untuk langsung download file."
+            },
+            {
+              "label": "Tombol (V2)",
+              "field": "buttonTitle",
+              "fallback": "Pilih File"
+            },
+            {
+              "label": "Footer Tombol (V2)",
+              "field": "buttonFooter",
+              "fallback": "Klik untuk download file"
+            }
+          ]
+        },
+        "defaults": {
+          "defaultSearchCount": 10,
+          "searchHeader": "📦 *SFILE SEARCH*\n\n🔎 Query: *{query}*\n📄 Total: *{total} file*",
+          "searchItem": "{no}. *{name}*\n   📏 {size} • 📅 {date}",
+          "searchFooter": "💡 Balas (reply) pesan ini dengan *angka nomor* (contoh: `1`) untuk langsung download file.",
+          "buttonTitle": "Pilih File",
+          "buttonFooter": "Klik untuk download file"
+        }
+      },
+      "cat": "pencarian"
+    },
+    {
+      "key": "sfile_dl",
+      "parent": "sfile",
+      "kind": "command",
+      "category": "Downloader",
+      "name": "Sfile Downloader",
+      "icon": "spark",
+      "tags": [
+        "Sfile Suite"
+      ],
+      "desc": "Download file langsung dari URL atau kode Sfile.co tanpa menunggu countdown.",
+      "tier": null,
+      "commands": [],
+      "usage": [
+        {
+          "n": "sfile <url>",
+          "u": "Download file dari link Sfile"
+        },
+        {
+          "n": "sfiledl <url>",
+          "u": "Alias download Sfile"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
           {
-            "type": "section",
-            "label": "Template Download & Upload"
+            "key": "maxDownloadMb",
+            "type": "number",
+            "label": "Batas maksimal download (MB)",
+            "default": 150,
+            "min": 1,
+            "max": 300
           },
           {
             "key": "downloadCaption",
             "type": "textarea",
-            "label": "Caption file hasil download",
+            "label": "Caption dokumen hasil download",
             "default": "📦 *Sfile Downloader*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔗 *Direct:* {verified}",
             "rows": 4,
             "maxLength": 500,
@@ -2250,11 +2411,79 @@
               "verified",
               "url"
             ]
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "name": "Script_Argus_v2.zip",
+            "size": "12.40 MB",
+            "verified": "✅ verified",
+            "url": "https://sfile.co/UtkozpIgc8g"
+          },
+          "templates": [
+            {
+              "label": "Caption Download",
+              "field": "downloadCaption",
+              "fallback": "📦 *Sfile Downloader*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔗 *Direct:* {verified}"
+            }
+          ]
+        },
+        "defaults": {
+          "maxDownloadMb": 150,
+          "downloadCaption": "📦 *Sfile Downloader*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔗 *Direct:* {verified}"
+        }
+      },
+      "cat": "downloader"
+    },
+    {
+      "key": "sfile_up",
+      "parent": "sfile",
+      "kind": "command",
+      "category": "Tools",
+      "name": "Sfile Uploader",
+      "icon": "blocks",
+      "tags": [
+        "Sfile Suite"
+      ],
+      "desc": "Upload dokumen/gambar/audio ke Sfile.co secara anonim dan dapatkan link share.",
+      "tier": null,
+      "commands": [],
+      "usage": [
+        {
+          "n": "sfileupload [deskripsi]",
+          "u": "Reply atau kirim file untuk diupload ke Sfile"
+        },
+        {
+          "n": "sfu [deskripsi]",
+          "u": "Alias cepat upload Sfile (sfu / sfup / tosfile)"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "maxUploadMb",
+            "type": "number",
+            "label": "Batas maksimal upload (MB)",
+            "default": 100,
+            "min": 1,
+            "max": 250
+          },
+          {
+            "key": "defaultDescription",
+            "type": "text",
+            "label": "Deskripsi default jika kosong",
+            "default": "NeyhraBot",
+            "maxLength": 200,
+            "placeholder": "NeyhraBot"
           },
           {
             "key": "uploadSuccess",
             "type": "textarea",
-            "label": "Pesan upload berhasil",
+            "label": "Pesan saat upload berhasil",
             "default": "✅ *Upload Sfile berhasil*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔑 *Kode:* {code}\n🔗 *Link:* {url}\n📄 *Deskripsi:* {description}{duplicate}",
             "rows": 5,
             "maxLength": 600,
@@ -2268,18 +2497,13 @@
             ]
           }
         ],
-        "advancedTier": "vip",
+        "advanced": [],
+        "advancedTier": null,
         "preview": {
           "type": "text",
           "sample": {
-            "query": "script argus",
-            "total": "10",
-            "prefix": ".",
-            "no": "1",
             "name": "Script_Argus_v2.zip",
             "size": "12.40 MB",
-            "date": "06 Dec 2026",
-            "verified": "✅ verified",
             "code": "UtkozpIgc8g",
             "url": "https://sfile.co/UtkozpIgc8g",
             "description": "NeyhraBot",
@@ -2287,46 +2511,19 @@
           },
           "templates": [
             {
-              "label": "Header Search",
-              "field": "searchHeader",
-              "fallback": "📦 *SFILE SEARCH*\n\n🔎 Query: *{query}*\n📄 Total: *{total} file*"
-            },
-            {
-              "label": "Baris List V1",
-              "field": "searchItem",
-              "fallback": "{no}. *{name}*\n   📏 {size} • 📅 {date}"
-            },
-            {
-              "label": "Caption Download",
-              "field": "downloadCaption",
-              "fallback": "📦 *Sfile Downloader*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔗 *Direct:* {verified}"
-            },
-            {
-              "label": "Hasil Upload",
+              "label": "Pesan Upload Berhasil",
               "field": "uploadSuccess",
               "fallback": "✅ *Upload Sfile berhasil*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔑 *Kode:* {code}\n🔗 *Link:* {url}\n📄 *Deskripsi:* {description}{duplicate}"
             }
           ]
         },
         "defaults": {
-          "searchVersion": "v1",
-          "defaultSearchCount": 10,
-          "maxDownloadMb": 150,
           "maxUploadMb": 100,
           "defaultDescription": "NeyhraBot",
-          "enableSearch": true,
-          "enableDownload": true,
-          "enableUpload": true,
-          "searchHeader": "📦 *SFILE SEARCH*\n\n🔎 Query: *{query}*\n📄 Total: *{total} file*",
-          "searchItem": "{no}. *{name}*\n   📏 {size} • 📅 {date}",
-          "searchFooter": "💡 Balas (reply) pesan ini dengan *angka nomor* (contoh: `1`) untuk langsung download file.",
-          "buttonTitle": "Pilih File",
-          "buttonFooter": "Klik untuk download file",
-          "downloadCaption": "📦 *Sfile Downloader*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔗 *Direct:* {verified}",
           "uploadSuccess": "✅ *Upload Sfile berhasil*\n\n📝 *Nama:* {name}\n📏 *Ukuran:* {size}\n🔑 *Kode:* {code}\n🔗 *Link:* {url}\n📄 *Deskripsi:* {description}{duplicate}"
         }
       },
-      "cat": "sfile"
+      "cat": "tools"
     },
     {
       "key": "sticker",
@@ -2473,6 +2670,11 @@
       "req": "afk"
     },
     {
+      "k": "downloader",
+      "t": "Downloader",
+      "req": "sfile"
+    },
+    {
       "k": "moderasi",
       "t": "Moderasi",
       "req": "moderator"
@@ -2481,11 +2683,6 @@
       "k": "registrasi",
       "t": "Registrasi",
       "req": "register"
-    },
-    {
-      "k": "sfile",
-      "t": "Sfile",
-      "req": "sfile"
     },
     {
       "k": "developer",
@@ -2520,6 +2717,11 @@
     {
       "k": "stiker",
       "t": "Stiker",
+      "req": null
+    },
+    {
+      "k": "tools",
+      "t": "Tools",
       "req": null
     }
   ]
