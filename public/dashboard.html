@@ -2656,17 +2656,28 @@ function drawPrev(){
       : '┏━━ ⊑ '+ttl+' ⊒\n┃\n'+pl.map(function(x){return '┃ ⤷ '+x}).join('\n')+'\n┃\n╰───────────────';
     h='<div class="mnu">'+esc(pl.length?out:'(Semua bagian disembunyikan)')+'</div>';
   }else if(e.key==='pinterest'){
-    var pm=c.mode||'album',pp=c.primaryFormat||'album',ps=pp==='album'?'carousel':'album',mx=c.maxPins||10;
-    var lines=[
-      PFX()+'pin Furina → 1 gambar random (tetap satuan)',
-      pm==='both'
-        ? PFX()+'pin Furina | 5 → '+(pp==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
-        : PFX()+'pin Furina | 5 → '+(pm==='carousel'?'Carousel':'Album')+' (maks '+mx+')',
-      pm==='both'
-        ? PFX()+'pin2 Furina | 5 → '+(ps==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
-        : PFX()+'pin2 → Nonaktif (hanya 1 format aktif)'
-    ];
-    h='<div class="mnu">'+esc(lines.join('\n'))+'</div>';
+    if(e.advMode&&isVipGroup(g)){
+      var vPin={query:'Furina',total:'5',title:'Furina Genshin Impact Fanart HD',pinner:'@artist_demo',url:'https://pinterest.com/pin/123456/'};
+      var sCap=c.singleCaption&&c.singleCaption.trim()
+        ? fill(c.singleCaption,vPin)
+        : '📌 *Pinterest Search*\n\n🔎 Query : '+vPin.query+'\n📝 Judul : '+vPin.title+'\n👤 '+vPin.pinner+'\n🔗 '+vPin.url;
+      var mCap=c.multiCaption&&c.multiCaption.trim()
+        ? fill(c.multiCaption,vPin)
+        : '📌 *Pinterest* — '+vPin.query+'\n🖼️ '+vPin.total+' hasil\n\n'+vPin.title+'\n\n🔗 '+vPin.url;
+      h='<div class="mnu">[1 Gambar · '+PFX()+'pin Furina]\n'+esc(sCap)+'\n\n[Multi-Search · '+PFX()+'pin Furina | 5]\n'+esc(mCap)+'</div>';
+    }else{
+      var pm=c.mode||'album',pp=c.primaryFormat||'album',ps=pp==='album'?'carousel':'album',mx=c.maxPins||10;
+      var lines=[
+        PFX()+'pin Furina → 1 gambar random (tetap satuan)',
+        pm==='both'
+          ? PFX()+'pin Furina | 5 → '+(pp==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
+          : PFX()+'pin Furina | 5 → '+(pm==='carousel'?'Carousel':'Album')+' (maks '+mx+')',
+        pm==='both'
+          ? PFX()+'pin2 Furina | 5 → '+(ps==='carousel'?'Carousel':'Album')+' (maks '+mx+')'
+          : PFX()+'pin2 → Nonaktif (hanya 1 format aktif)'
+      ];
+      h='<div class="mnu">'+esc(lines.join('\n'))+'</div>';
+    }
   }else if(e.key==='ping'){
     var vP=Object.assign({},v,{ping:'42 ms',ms:'42'});
     var pMsg=(isVipGroup(g)&&c.replyMsg&&c.replyMsg.trim())?c.replyMsg:'Pong! {ping}';
