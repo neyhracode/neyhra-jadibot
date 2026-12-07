@@ -1,0 +1,2213 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "key": "afk",
+      "parent": null,
+      "kind": "plugin",
+      "category": "AFK",
+      "name": "AFK",
+      "icon": "at",
+      "tags": [
+        "State",
+        "Kartu",
+        "AFK Mail"
+      ],
+      "desc": "Sistem state AFK otomatis dengan AFK Card dan AFK Mail. Mengaktifkan kategori AFK di menu Commands.",
+      "tier": null,
+      "commands": [
+        "afk",
+        "afkmail"
+      ],
+      "usage": [],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "mailEnabled",
+            "type": "switch",
+            "label": "Aktifkan AFK Mail (simpan pesan yang mention saat AFK)",
+            "default": true
+          },
+          {
+            "key": "card",
+            "type": "switch",
+            "label": "Kirim AFK Card (gambar) saat aktivasi AFK",
+            "default": true
+          },
+          {
+            "key": "style",
+            "type": "segment",
+            "label": "Gaya AFK Card",
+            "options": [
+              [
+                "classic",
+                "Klasik"
+              ],
+              [
+                "swiss",
+                "Swiss mono"
+              ]
+            ],
+            "default": "classic",
+            "showWhen": {
+              "field": "card",
+              "eq": true
+            }
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "label": "Judul kartu",
+            "default": "Sedang AFK",
+            "maxLength": 40,
+            "showWhen": {
+              "field": "card",
+              "eq": true
+            }
+          },
+          {
+            "key": "subtitle",
+            "type": "text",
+            "label": "Subjudul kartu",
+            "default": "Alasan: {reason}",
+            "maxLength": 80,
+            "vars": [
+              "user",
+              "reason",
+              "groupName",
+              "botName"
+            ],
+            "showWhen": {
+              "field": "card",
+              "eq": true
+            }
+          },
+          {
+            "key": "showPfp",
+            "type": "switch",
+            "label": "Tampilkan foto profil anggota",
+            "default": true,
+            "showWhen": {
+              "field": "card",
+              "eq": true
+            }
+          },
+          {
+            "key": "theme",
+            "type": "segment",
+            "label": "Tema kartu",
+            "options": [
+              [
+                "dark",
+                "Gelap"
+              ],
+              [
+                "light",
+                "Terang"
+              ]
+            ],
+            "default": "dark",
+            "showWhen": {
+              "field": "card",
+              "eq": true
+            }
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "card",
+          "cardKind": "afk",
+          "allowNameEdit": true,
+          "cardToggleField": "card",
+          "cardOffText": "AFK Card dimatikan — bot hanya mengirim pesan teks.",
+          "titleField": "title",
+          "subtitleField": "subtitle",
+          "themeField": "theme",
+          "styleField": "style",
+          "pfpField": "showPfp",
+          "chipField": "mailEnabled",
+          "chipTrue": "AFK Mail Aktif",
+          "chipFalse": "Sedang AFK",
+          "noteField": "mailEnabled",
+          "noteTrue": "AFK Mail: Aktif · Template pesan diatur di menu Commands → AFK.",
+          "noteFalse": "AFK Mail: Nonaktif · Template pesan diatur di menu Commands → AFK."
+        },
+        "defaults": {
+          "mailEnabled": true,
+          "card": true,
+          "style": "classic",
+          "title": "Sedang AFK",
+          "subtitle": "Alasan: {reason}",
+          "showPfp": true,
+          "theme": "dark"
+        }
+      }
+    },
+    {
+      "key": "goodbye",
+      "parent": null,
+      "kind": "plugin",
+      "category": "Plugin",
+      "name": "Goodbye Card",
+      "icon": "goodbye",
+      "tags": [
+        "Sambutan",
+        "Gambar"
+      ],
+      "desc": "Kirim kartu perpisahan saat ada anggota yang keluar dari grup.",
+      "tier": null,
+      "commands": [],
+      "usage": [],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "style",
+            "type": "segment",
+            "label": "Gaya kartu",
+            "options": [
+              [
+                "classic",
+                "Klasik"
+              ],
+              [
+                "swiss",
+                "Swiss mono"
+              ]
+            ],
+            "default": "classic"
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "label": "Judul kartu",
+            "default": "Sampai jumpa!",
+            "maxLength": 40,
+            "required": true
+          },
+          {
+            "key": "subtitle",
+            "type": "text",
+            "label": "Subjudul kartu",
+            "default": "di {groupName}",
+            "maxLength": 60,
+            "hint": "Baris di bawah nama anggota. Boleh dikosongkan."
+          },
+          {
+            "key": "message",
+            "type": "textarea",
+            "label": "Pesan (caption)",
+            "default": "{user} telah meninggalkan {groupName}. Semoga sukses selalu!",
+            "maxLength": 300,
+            "required": true,
+            "showCount": true,
+            "vars": [
+              "user",
+              "groupName",
+              "count",
+              "botName"
+            ]
+          },
+          {
+            "key": "showPfp",
+            "type": "switch",
+            "label": "Tampilkan foto profil anggota",
+            "default": true
+          },
+          {
+            "key": "showCount",
+            "type": "switch",
+            "label": "Tampilkan jumlah anggota di kartu",
+            "default": true
+          },
+          {
+            "key": "theme",
+            "type": "segment",
+            "label": "Tema kartu",
+            "options": [
+              [
+                "dark",
+                "Gelap"
+              ],
+              [
+                "light",
+                "Terang"
+              ]
+            ],
+            "default": "dark"
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "card",
+          "cardKind": "goodbye",
+          "allowNameEdit": true,
+          "titleField": "title",
+          "subtitleField": "subtitle",
+          "messageField": "message",
+          "themeField": "theme",
+          "styleField": "style",
+          "pfpField": "showPfp",
+          "countField": "showCount"
+        },
+        "defaults": {
+          "style": "classic",
+          "title": "Sampai jumpa!",
+          "subtitle": "di {groupName}",
+          "message": "{user} telah meninggalkan {groupName}. Semoga sukses selalu!",
+          "showPfp": true,
+          "showCount": true,
+          "theme": "dark"
+        }
+      }
+    },
+    {
+      "key": "level",
+      "parent": null,
+      "kind": "plugin",
+      "category": "Plugin",
+      "name": "Level & XP",
+      "icon": "level",
+      "tags": [
+        "Komunitas"
+      ],
+      "desc": "Hitung XP dan level anggota berdasarkan keaktifan di grup.",
+      "tier": null,
+      "commands": [],
+      "usage": [],
+      "hasConfig": false,
+      "configSchema": null
+    },
+    {
+      "key": "moderator",
+      "parent": null,
+      "kind": "plugin",
+      "category": "Moderasi",
+      "name": "Moderator",
+      "icon": "shield",
+      "tags": [
+        "Moderasi",
+        "Keamanan"
+      ],
+      "desc": "Gabungan auto-moderasi (Anti Link, Anti Spam, Filter Kata, Auto-Warn) dan command moderasi grup.",
+      "tier": null,
+      "commands": [
+        "kick",
+        "promote",
+        "demote",
+        "warn",
+        "unwarn",
+        "warns",
+        "mute",
+        "unmute",
+        "del",
+        "hidetag"
+      ],
+      "usage": [],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "type": "section",
+            "label": "1. Auto-Moderasi"
+          },
+          {
+            "key": "antilink",
+            "type": "switch",
+            "label": "Anti Link (hapus link undangan grup lain)",
+            "default": true
+          },
+          {
+            "key": "antispam",
+            "type": "switch",
+            "label": "Anti Spam (tahan pesan berulang cepat)",
+            "default": true
+          },
+          {
+            "key": "spamMax",
+            "type": "number",
+            "label": "Batas pesan dalam 10 detik",
+            "default": 8,
+            "min": 3,
+            "max": 30,
+            "showWhen": {
+              "field": "antispam",
+              "eq": true
+            }
+          },
+          {
+            "type": "section",
+            "label": "2. Filter Kata (Badword)"
+          },
+          {
+            "key": "badwords",
+            "type": "textarea",
+            "label": "Kata terlarang",
+            "default": "",
+            "rows": 3,
+            "maxLength": 500,
+            "placeholder": "Pisahkan dengan koma atau baris baru",
+            "hint": "Pesan non-admin yang mengandung kata ini otomatis dihapus dan diberi peringatan."
+          },
+          {
+            "type": "section",
+            "label": "3. Sistem Peringatan (Warn)"
+          },
+          {
+            "key": "maxWarn",
+            "type": "number",
+            "label": "Batas maksimal peringatan",
+            "default": 3,
+            "min": 1,
+            "max": 10
+          },
+          {
+            "key": "autoKick",
+            "type": "switch",
+            "label": "Auto-kick saat peringatan mencapai batas maksimal",
+            "default": false
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "summary",
+          "items": [
+            {
+              "label": "Anti Link",
+              "field": "antilink",
+              "type": "switch"
+            },
+            {
+              "label": "Anti Spam",
+              "field": "antispam",
+              "type": "switch",
+              "extraField": "spamMax",
+              "extraSuffix": " pesan/10d"
+            },
+            {
+              "label": "Filter Kata",
+              "field": "badwords",
+              "type": "csvCount",
+              "emptyText": "Kosong",
+              "suffix": " kata terlarang"
+            },
+            {
+              "label": "Batas Warn",
+              "field": "maxWarn",
+              "type": "number",
+              "suffix": "x"
+            },
+            {
+              "label": "Auto-kick",
+              "field": "autoKick",
+              "type": "switch"
+            }
+          ]
+        },
+        "defaults": {
+          "antilink": true,
+          "antispam": true,
+          "spamMax": 8,
+          "badwords": "",
+          "maxWarn": 3,
+          "autoKick": false
+        }
+      }
+    },
+    {
+      "key": "register",
+      "parent": null,
+      "kind": "plugin",
+      "category": "Registrasi",
+      "name": "Registrasi & Profile",
+      "icon": "user",
+      "tags": [
+        "Database",
+        "Profile"
+      ],
+      "desc": "Sistem registrasi user (!daftar) dengan format input kustom dan profil (!profile) berbasis data nyata.",
+      "tier": null,
+      "commands": [
+        "daftar",
+        "profile"
+      ],
+      "usage": [],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "separator",
+            "type": "text",
+            "label": "Pemisah input",
+            "default": ".",
+            "maxLength": 3,
+            "mono": true,
+            "trim": true,
+            "hint": "Contoh: titik (.) untuk daftar nama.umur, atau | / ,"
+          },
+          {
+            "key": "fields",
+            "type": "repeater",
+            "label": "Field registrasi & urutan",
+            "addLabel": "+ Tambah field",
+            "minItems": 1,
+            "maxItems": 8,
+            "reorderable": true,
+            "autoKeyFrom": "label",
+            "hint": "Maksimal 8 field. Urutan di sini langsung menentukan urutan input pada command daftar.",
+            "default": [
+              {
+                "key": "nama",
+                "label": "Nama",
+                "type": "text",
+                "unit": "",
+                "required": true
+              },
+              {
+                "key": "umur",
+                "label": "Umur",
+                "type": "number",
+                "unit": "tahun",
+                "required": true
+              }
+            ],
+            "columns": [
+              {
+                "key": "label",
+                "type": "text",
+                "label": "Label",
+                "placeholder": "Nama / Umur / Asal",
+                "maxLength": 30,
+                "required": true
+              },
+              {
+                "key": "type",
+                "type": "select",
+                "label": "Tipe",
+                "options": [
+                  [
+                    "text",
+                    "Teks"
+                  ],
+                  [
+                    "number",
+                    "Angka"
+                  ]
+                ],
+                "default": "text"
+              },
+              {
+                "key": "unit",
+                "type": "text",
+                "label": "Satuan",
+                "placeholder": "tahun",
+                "maxLength": 16
+              },
+              {
+                "key": "required",
+                "type": "switch",
+                "label": "Wajib",
+                "default": true
+              }
+            ]
+          }
+        ],
+        "advanced": [
+          {
+            "key": "successMsg",
+            "type": "textarea",
+            "label": "Pesan berhasil daftar",
+            "default": "",
+            "rows": 4,
+            "maxLength": 400,
+            "placeholder": "Kosongkan untuk pesan bawaan",
+            "vars": [
+              "playerId",
+              "summary",
+              "user",
+              "prefix"
+            ]
+          },
+          {
+            "key": "alreadyMsg",
+            "type": "textarea",
+            "label": "Pesan jika sudah terdaftar",
+            "default": "",
+            "rows": 2,
+            "maxLength": 300,
+            "placeholder": "Kosongkan untuk pesan bawaan",
+            "vars": [
+              "playerId",
+              "user",
+              "prefix"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "register",
+          "sepField": "separator",
+          "fieldsField": "fields",
+          "successField": "successMsg",
+          "alreadyField": "alreadyMsg"
+        },
+        "defaults": {
+          "separator": ".",
+          "fields": [
+            {
+              "key": "nama",
+              "label": "Nama",
+              "type": "text",
+              "unit": "",
+              "required": true
+            },
+            {
+              "key": "umur",
+              "label": "Umur",
+              "type": "number",
+              "unit": "tahun",
+              "required": true
+            }
+          ],
+          "successMsg": "",
+          "alreadyMsg": ""
+        }
+      }
+    },
+    {
+      "key": "welcome",
+      "parent": null,
+      "kind": "plugin",
+      "category": "Plugin",
+      "name": "Welcome Card",
+      "icon": "welcome",
+      "tags": [
+        "Sambutan",
+        "Gambar"
+      ],
+      "desc": "Kirim kartu sambutan otomatis saat ada anggota baru masuk grup.",
+      "tier": null,
+      "commands": [],
+      "usage": [],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "style",
+            "type": "segment",
+            "label": "Gaya kartu",
+            "options": [
+              [
+                "classic",
+                "Klasik"
+              ],
+              [
+                "swiss",
+                "Swiss mono"
+              ]
+            ],
+            "default": "classic"
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "label": "Judul kartu",
+            "default": "Selamat datang!",
+            "maxLength": 40,
+            "required": true
+          },
+          {
+            "key": "subtitle",
+            "type": "text",
+            "label": "Subjudul kartu",
+            "default": "di {groupName}",
+            "maxLength": 60,
+            "hint": "Baris di bawah nama anggota. Boleh dikosongkan."
+          },
+          {
+            "key": "message",
+            "type": "textarea",
+            "label": "Pesan (caption)",
+            "default": "Halo {user}, selamat datang di {groupName}! Kamu anggota ke-{count}. Jangan lupa baca deskripsi grup ya.",
+            "maxLength": 300,
+            "required": true,
+            "showCount": true,
+            "vars": [
+              "user",
+              "groupName",
+              "count",
+              "botName"
+            ]
+          },
+          {
+            "key": "showPfp",
+            "type": "switch",
+            "label": "Tampilkan foto profil anggota",
+            "default": true
+          },
+          {
+            "key": "showCount",
+            "type": "switch",
+            "label": "Tampilkan jumlah anggota di kartu",
+            "default": true
+          },
+          {
+            "key": "theme",
+            "type": "segment",
+            "label": "Tema kartu",
+            "options": [
+              [
+                "dark",
+                "Gelap"
+              ],
+              [
+                "light",
+                "Terang"
+              ]
+            ],
+            "default": "dark"
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "card",
+          "cardKind": "welcome",
+          "allowNameEdit": true,
+          "titleField": "title",
+          "subtitleField": "subtitle",
+          "messageField": "message",
+          "themeField": "theme",
+          "styleField": "style",
+          "pfpField": "showPfp",
+          "countField": "showCount"
+        },
+        "defaults": {
+          "style": "classic",
+          "title": "Selamat datang!",
+          "subtitle": "di {groupName}",
+          "message": "Halo {user}, selamat datang di {groupName}! Kamu anggota ke-{count}. Jangan lupa baca deskripsi grup ya.",
+          "showPfp": true,
+          "showCount": true,
+          "theme": "dark"
+        }
+      }
+    }
+  ],
+  "commands": [
+    {
+      "key": "afk_cmd",
+      "parent": "afk",
+      "kind": "command",
+      "category": "AFK",
+      "name": "Template & Command AFK",
+      "icon": "at",
+      "tags": [
+        "Terhubung Plugin AFK"
+      ],
+      "desc": "Atur template pesan aktivasi AFK, notifikasi kembali, dan notifikasi mention AFK.",
+      "tier": null,
+      "commands": [],
+      "usage": [
+        {
+          "n": "afk <alasan>",
+          "u": "Aktifkan mode AFK"
+        },
+        {
+          "n": "afkmail",
+          "u": "Lihat daftar pesan AFK Mail"
+        },
+        {
+          "n": "afkmail <nomor>",
+          "u": "Balas pesan tersimpan via quoted reply"
+        },
+        {
+          "n": "afkmail clear",
+          "u": "Hapus semua AFK Mail"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "activateMsg",
+            "type": "textarea",
+            "label": "Pesan saat mengaktifkan AFK",
+            "default": "{user} sekarang sedang AFK.\nAlasan: {reason}",
+            "maxLength": 300,
+            "vars": [
+              "user",
+              "reason",
+              "groupName",
+              "botName"
+            ]
+          },
+          {
+            "key": "returnMsg",
+            "type": "textarea",
+            "label": "Notifikasi saat user kembali",
+            "default": "Selamat datang kembali {user}! Kamu AFK selama {duration}.",
+            "maxLength": 300,
+            "vars": [
+              "user",
+              "duration",
+              "mailCount",
+              "groupName",
+              "botName"
+            ]
+          },
+          {
+            "key": "mentionMsg",
+            "type": "textarea",
+            "label": "Notifikasi saat seseorang mention user AFK",
+            "default": "{user} sedang AFK sejak {duration} yang lalu.\nAlasan: {reason}",
+            "maxLength": 300,
+            "vars": [
+              "user",
+              "reason",
+              "duration",
+              "groupName",
+              "botName"
+            ]
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "user": "@Budi",
+            "reason": "lagi tidur siang",
+            "duration": "25 menit",
+            "mailCount": "3"
+          },
+          "templates": [
+            {
+              "label": "Aktivasi AFK",
+              "field": "activateMsg",
+              "fallback": "{user} sekarang sedang AFK.\nAlasan: {reason}"
+            },
+            {
+              "label": "Saat Mention",
+              "field": "mentionMsg",
+              "fallback": "{user} sedang AFK sejak {duration} yang lalu.\nAlasan: {reason}"
+            },
+            {
+              "label": "Saat Kembali",
+              "field": "returnMsg",
+              "fallback": "Selamat datang kembali {user}! Kamu AFK selama {duration}."
+            }
+          ]
+        },
+        "defaults": {
+          "activateMsg": "{user} sekarang sedang AFK.\nAlasan: {reason}",
+          "returnMsg": "Selamat datang kembali {user}! Kamu AFK selama {duration}.",
+          "mentionMsg": "{user} sedang AFK sejak {duration} yang lalu.\nAlasan: {reason}"
+        }
+      },
+      "cat": "afk"
+    },
+    {
+      "key": "as",
+      "parent": null,
+      "kind": "command",
+      "category": "Stiker",
+      "name": "Sound Sticker",
+      "icon": "sticker",
+      "tags": [
+        "Hiburan"
+      ],
+      "desc": "Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.",
+      "tier": null,
+      "commands": [
+        "as"
+      ],
+      "usage": [
+        {
+          "n": "as",
+          "u": "Reply video/audio/gambar/stiker, jadi stiker bersuara"
+        },
+        {
+          "n": "as <detik>",
+          "u": "Batasi durasi, contoh .as 15"
+        },
+        {
+          "n": "as <mulai> <durasi>",
+          "u": "Potong, contoh .as 10 20"
+        },
+        {
+          "n": "as mp3",
+          "u": "Reply stiker bersuara, ekstrak audionya jadi MP3"
+        }
+      ],
+      "hasConfig": false,
+      "configSchema": null,
+      "cat": "stiker"
+    },
+    {
+      "key": "brat",
+      "parent": null,
+      "kind": "command",
+      "category": "Stiker",
+      "name": "Brat Sticker",
+      "icon": "sticker",
+      "tags": [
+        "Hiburan"
+      ],
+      "desc": "Buat stiker teks gaya brat dari kalimat yang kamu ketik.",
+      "tier": null,
+      "commands": [
+        "brat"
+      ],
+      "usage": [
+        {
+          "n": "brat <teks>",
+          "u": "Buat stiker teks gaya brat"
+        }
+      ],
+      "hasConfig": false,
+      "configSchema": null,
+      "cat": "stiker"
+    },
+    {
+      "key": "cms",
+      "parent": null,
+      "kind": "command",
+      "category": "Developer",
+      "name": "Code Generator",
+      "icon": "terminal",
+      "tags": [
+        "Owner"
+      ],
+      "desc": "Khusus owner bot: reply pesan apa pun, bot mengirim file .js berisi kode untuk mereproduksi pesan itu.",
+      "tier": null,
+      "commands": [
+        "cms"
+      ],
+      "usage": [
+        {
+          "n": "cms",
+          "u": "Reply pesan yang mau di-generate codenya"
+        }
+      ],
+      "hasConfig": false,
+      "configSchema": null,
+      "cat": "developer"
+    },
+    {
+      "key": "coin",
+      "parent": null,
+      "kind": "command",
+      "category": "Ekonomi",
+      "name": "Work & Coin",
+      "icon": "coin",
+      "tags": [
+        "Game"
+      ],
+      "desc": "Kerja untuk dapat uang. Daftar pekerjaan dan gajinya bisa diatur.",
+      "tier": null,
+      "commands": [
+        "mycoin",
+        "work"
+      ],
+      "usage": [
+        {
+          "n": "work",
+          "u": "Bekerja dan terima gaji"
+        },
+        {
+          "n": "mycoin",
+          "u": "Cek saldo coin"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "currency",
+            "type": "text",
+            "label": "Nama mata uang",
+            "default": "koin",
+            "maxLength": 12,
+            "trim": true
+          },
+          {
+            "key": "cooldown",
+            "type": "number",
+            "label": "Cooldown (menit)",
+            "default": 60,
+            "min": 0,
+            "max": 1440
+          },
+          {
+            "key": "jobs",
+            "type": "repeater",
+            "label": "Daftar pekerjaan dan gaji",
+            "addLabel": "+ Tambah pekerjaan",
+            "minItems": 1,
+            "maxItems": 20,
+            "hint": "Maksimal 20 pekerjaan.",
+            "default": [
+              {
+                "name": "Kurir",
+                "pay": 500
+              },
+              {
+                "name": "Petani",
+                "pay": 300
+              },
+              {
+                "name": "Programmer",
+                "pay": 1500
+              }
+            ],
+            "columns": [
+              {
+                "key": "name",
+                "type": "text",
+                "label": "Pekerjaan",
+                "placeholder": "Nama pekerjaan",
+                "maxLength": 30,
+                "required": true
+              },
+              {
+                "key": "pay",
+                "type": "number",
+                "label": "Gaji",
+                "min": 0,
+                "max": 1000000,
+                "default": 100
+              }
+            ]
+          }
+        ],
+        "advanced": [
+          {
+            "key": "workMsg",
+            "type": "textarea",
+            "label": "Teks hasil kerja (work)",
+            "default": "",
+            "rows": 2,
+            "maxLength": 300,
+            "placeholder": "Kosongkan untuk teks bawaan",
+            "vars": [
+              "user",
+              "job",
+              "pay",
+              "currency",
+              "balance"
+            ]
+          },
+          {
+            "key": "coinMsg",
+            "type": "text",
+            "label": "Teks cek saldo (mycoin)",
+            "default": "",
+            "maxLength": 200,
+            "placeholder": "Saldo {currency} kamu: {balance}",
+            "vars": [
+              "user",
+              "balance",
+              "currency"
+            ]
+          },
+          {
+            "key": "cooldownMsg",
+            "type": "text",
+            "label": "Teks cooldown kerja",
+            "default": "",
+            "maxLength": 200,
+            "placeholder": "Kamu baru saja kerja. Tunggu {wait} detik.",
+            "vars": [
+              "user",
+              "wait"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "simpleMode": "jobsSummary",
+          "sample": {
+            "user": "Budi",
+            "job": "Kurir",
+            "pay": "500",
+            "balance": "1500",
+            "wait": "45"
+          },
+          "templates": [
+            {
+              "label": "work",
+              "field": "workMsg",
+              "fallback": "Kamu bekerja sebagai {job} dan dibayar {pay} {currency}. Saldo: {balance}",
+              "whenMode": "adv"
+            },
+            {
+              "label": "mycoin",
+              "field": "coinMsg",
+              "fallback": "Saldo {currency} kamu: {balance}",
+              "whenMode": "adv"
+            }
+          ]
+        },
+        "defaults": {
+          "currency": "koin",
+          "cooldown": 60,
+          "jobs": [
+            {
+              "name": "Kurir",
+              "pay": 500
+            },
+            {
+              "name": "Petani",
+              "pay": 300
+            },
+            {
+              "name": "Programmer",
+              "pay": 1500
+            }
+          ],
+          "workMsg": "",
+          "coinMsg": "",
+          "cooldownMsg": ""
+        }
+      },
+      "cat": "ekonomi"
+    },
+    {
+      "key": "leaderboard",
+      "parent": null,
+      "kind": "command",
+      "category": "Komunitas",
+      "name": "Leaderboard",
+      "icon": "trophy",
+      "tags": [
+        "Komunitas"
+      ],
+      "desc": "Peringkat anggota paling aktif di grup.",
+      "tier": null,
+      "commands": [
+        "leaderboard"
+      ],
+      "usage": [
+        {
+          "n": "leaderboard",
+          "u": "Lihat peringkat grup"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [],
+        "advanced": [
+          {
+            "key": "header",
+            "type": "text",
+            "label": "Header daftar",
+            "default": "*Leaderboard {groupName}*",
+            "maxLength": 120,
+            "vars": [
+              "groupName",
+              "botName"
+            ]
+          },
+          {
+            "key": "rowTpl",
+            "type": "text",
+            "label": "Format tiap baris peringkat",
+            "default": "{medal} {user} — {xp} XP (Lv {level})",
+            "maxLength": 200,
+            "vars": [
+              "medal",
+              "rank",
+              "user",
+              "xp",
+              "level"
+            ]
+          },
+          {
+            "key": "footer",
+            "type": "text",
+            "label": "Footer (opsional)",
+            "default": "",
+            "maxLength": 160,
+            "placeholder": "Kosongkan jika tidak perlu",
+            "vars": [
+              "groupName",
+              "botName"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "list",
+          "headerField": "header",
+          "rowField": "rowTpl",
+          "footerField": "footer",
+          "headerFallback": "*Leaderboard {groupName}*",
+          "rowFallback": "{medal} {user} — {xp} XP (Lv {level})",
+          "rows": [
+            {
+              "medal": "🥇",
+              "rank": "1",
+              "user": "@Budi",
+              "xp": "680",
+              "level": "4"
+            },
+            {
+              "medal": "🥈",
+              "rank": "2",
+              "user": "@Sari",
+              "xp": "420",
+              "level": "3"
+            },
+            {
+              "medal": "🥉",
+              "rank": "3",
+              "user": "@Andi",
+              "xp": "210",
+              "level": "2"
+            }
+          ]
+        },
+        "defaults": {
+          "header": "*Leaderboard {groupName}*",
+          "rowTpl": "{medal} {user} — {xp} XP (Lv {level})",
+          "footer": ""
+        }
+      },
+      "cat": "komunitas"
+    },
+    {
+      "key": "menu",
+      "parent": null,
+      "kind": "command",
+      "category": "Info",
+      "name": "Menu",
+      "icon": "list",
+      "tags": [
+        "Info"
+      ],
+      "desc": "Tampilkan daftar command per kategori. Pilih tampilan v1 (daftar) atau v2 (kartu bergambar).",
+      "tier": null,
+      "commands": [
+        "menu"
+      ],
+      "usage": [
+        {
+          "n": "menu",
+          "u": "Ketik di grup atau chat pribadi"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "version",
+            "type": "segment",
+            "label": "Versi menu",
+            "options": [
+              [
+                "v1",
+                "V1 · Daftar"
+              ],
+              [
+                "v2",
+                "V2 · Kartu gambar"
+              ]
+            ],
+            "default": "v1",
+            "hint": "Command tetap menu untuk dua versi. {total} = jumlah command aktif di grup ini."
+          },
+          {
+            "key": "header",
+            "type": "textarea",
+            "label": "Teks pembuka",
+            "default": "Halo {user}! Ini menu {botName}.",
+            "maxLength": 200,
+            "vars": [
+              "user",
+              "botName",
+              "groupName",
+              "prefix",
+              "total"
+            ],
+            "showWhen": {
+              "field": "version",
+              "eq": "v1"
+            }
+          },
+          {
+            "key": "footer",
+            "type": "text",
+            "label": "Teks penutup",
+            "default": "Ketik {prefix}menu untuk membuka lagi.",
+            "maxLength": 120,
+            "showWhen": {
+              "field": "version",
+              "eq": "v1"
+            }
+          },
+          {
+            "key": "style",
+            "type": "segment",
+            "label": "Bentuk daftar",
+            "options": [
+              [
+                "list",
+                "Daftar"
+              ],
+              [
+                "box",
+                "Kotak"
+              ]
+            ],
+            "default": "list",
+            "showWhen": {
+              "field": "version",
+              "eq": "v1"
+            }
+          },
+          {
+            "key": "showDesc",
+            "type": "switch",
+            "label": "Tampilkan keterangan command",
+            "default": true,
+            "showWhen": {
+              "field": "version",
+              "eq": "v1"
+            }
+          },
+          {
+            "key": "imageUrl",
+            "type": "text",
+            "label": "URL gambar kartu",
+            "default": "",
+            "maxLength": 500,
+            "trim": true,
+            "validate": "https_url",
+            "placeholder": "https://contoh.com/menu.png",
+            "hint": "Harus https, maks 5 MB. Kosongkan untuk gambar bawaan bot.",
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "body",
+            "type": "textarea",
+            "label": "Teks kartu (isi pesan)",
+            "default": "☘️ Welcome to *{botName}*\n\nPrefix: `{prefix}` [ON]\nTotal Fitur: *{total}*\n\nPilih kategori dari dropdown di bawah:",
+            "rows": 6,
+            "maxLength": 600,
+            "vars": [
+              "user",
+              "botName",
+              "groupName",
+              "prefix",
+              "total"
+            ],
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "cardFooter",
+            "type": "textarea",
+            "label": "Footer kartu",
+            "default": "╼  *Info Bot*\n╭╼━┈━━━┈━━━⏬╼\n▆ Bot Name : *{botName}*\n▆ Total Fitur : *{total}*\n╰━╼━┈━━━┈━━━┈",
+            "rows": 5,
+            "maxLength": 400,
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "menuLabel",
+            "type": "text",
+            "label": "Tulisan tombol menu",
+            "default": "⌥ ᴍᴇɴᴜ",
+            "maxLength": 30,
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "ownerLabel",
+            "type": "text",
+            "label": "Tulisan tombol owner",
+            "default": "⎋ ᴏᴡɴᴇʀ",
+            "maxLength": 30,
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "selectTitle",
+            "type": "text",
+            "label": "Judul dropdown",
+            "default": "☰ MENU",
+            "maxLength": 30,
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          },
+          {
+            "key": "allLabel",
+            "type": "text",
+            "label": "Tulisan baris \"semua\"",
+            "default": "Semua command",
+            "maxLength": 40,
+            "showWhen": {
+              "field": "version",
+              "eq": "v2"
+            }
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "menu"
+        },
+        "defaults": {
+          "version": "v1",
+          "header": "Halo {user}! Ini menu {botName}.",
+          "footer": "Ketik {prefix}menu untuk membuka lagi.",
+          "style": "list",
+          "showDesc": true,
+          "imageUrl": "",
+          "body": "☘️ Welcome to *{botName}*\n\nPrefix: `{prefix}` [ON]\nTotal Fitur: *{total}*\n\nPilih kategori dari dropdown di bawah:",
+          "cardFooter": "╼  *Info Bot*\n╭╼━┈━━━┈━━━⏬╼\n▆ Bot Name : *{botName}*\n▆ Total Fitur : *{total}*\n╰━╼━┈━━━┈━━━┈",
+          "menuLabel": "⌥ ᴍᴇɴᴜ",
+          "ownerLabel": "⎋ ᴏᴡɴᴇʀ",
+          "selectTitle": "☰ MENU",
+          "allLabel": "Semua command"
+        }
+      },
+      "cat": "info"
+    },
+    {
+      "key": "mod_cmd",
+      "parent": "moderator",
+      "kind": "command",
+      "category": "Moderasi",
+      "name": "Command Moderasi",
+      "icon": "shield",
+      "tags": [
+        "Admin",
+        "Terhubung Moderator"
+      ],
+      "desc": "Command moderasi grup (Anggota, Peringatan, Kontrol Grup) beserta template pesan warn & kick.",
+      "tier": null,
+      "commands": [],
+      "usage": [
+        {
+          "n": "kick @user",
+          "u": "Keluarkan anggota dari grup"
+        },
+        {
+          "n": "promote @user",
+          "u": "Jadikan anggota sebagai admin"
+        },
+        {
+          "n": "demote @user",
+          "u": "Cabut status admin"
+        },
+        {
+          "n": "warn @user <alasan>",
+          "u": "Beri peringatan ke anggota"
+        },
+        {
+          "n": "unwarn @user",
+          "u": "Kurangi peringatan anggota"
+        },
+        {
+          "n": "warns [@user]",
+          "u": "Cek jumlah peringatan"
+        },
+        {
+          "n": "mute / unmute",
+          "u": "Tutup atau buka chat grup"
+        },
+        {
+          "n": "del",
+          "u": "Reply pesan untuk menghapus"
+        },
+        {
+          "n": "hidetag <pesan>",
+          "u": "Mention semua tanpa daftar tag"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "warnMsg",
+            "type": "textarea",
+            "label": "Template pesan peringatan (warn)",
+            "default": "{user} mendapat peringatan ({count}/{max}). Alasan: {reason}",
+            "maxLength": 300,
+            "vars": [
+              "user",
+              "reason",
+              "count",
+              "max",
+              "groupName",
+              "botName"
+            ]
+          },
+          {
+            "key": "kickMsg",
+            "type": "textarea",
+            "label": "Template pesan keluar (kick)",
+            "default": "{user} dikeluarkan dari grup. Alasan: {reason}",
+            "maxLength": 300,
+            "vars": [
+              "user",
+              "reason",
+              "groupName",
+              "botName"
+            ]
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "text",
+          "sample": {
+            "user": "@Budi",
+            "reason": "spam link grup",
+            "count": "2",
+            "max": "3"
+          },
+          "templates": [
+            {
+              "label": "Pesan Warn",
+              "field": "warnMsg",
+              "fallback": "{user} mendapat peringatan ({count}/{max}). Alasan: {reason}"
+            },
+            {
+              "label": "Pesan Kick",
+              "field": "kickMsg",
+              "fallback": "{user} dikeluarkan dari grup. Alasan: {reason}"
+            }
+          ]
+        },
+        "defaults": {
+          "warnMsg": "{user} mendapat peringatan ({count}/{max}). Alasan: {reason}",
+          "kickMsg": "{user} dikeluarkan dari grup. Alasan: {reason}"
+        }
+      },
+      "cat": "moderasi"
+    },
+    {
+      "key": "owner",
+      "parent": null,
+      "kind": "command",
+      "category": "Info",
+      "name": "Owner",
+      "icon": "user",
+      "tags": [
+        "Info"
+      ],
+      "desc": "Tampilkan nomor pemilik bot.",
+      "tier": null,
+      "commands": [
+        "owner"
+      ],
+      "usage": [
+        {
+          "n": "owner",
+          "u": "Lihat kontak owner"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [],
+        "advanced": [
+          {
+            "key": "replyMsg",
+            "type": "textarea",
+            "label": "Teks balasan owner",
+            "default": "Pemilik bot ini: {owners}.\nButuh bantuan? support@neyhraplayground.my.id",
+            "rows": 3,
+            "maxLength": 400,
+            "vars": [
+              "owners",
+              "botName",
+              "user"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "sample": {
+            "owners": "+6281234567890",
+            "user": "Budi"
+          },
+          "templates": [
+            {
+              "field": "replyMsg",
+              "fallback": "Pemilik bot ini: {owners}.\nButuh bantuan? support@neyhraplayground.my.id"
+            }
+          ]
+        },
+        "defaults": {
+          "replyMsg": "Pemilik bot ini: {owners}.\nButuh bantuan? support@neyhraplayground.my.id"
+        }
+      },
+      "cat": "info"
+    },
+    {
+      "key": "ping",
+      "parent": null,
+      "kind": "command",
+      "category": "Info",
+      "name": "Ping",
+      "icon": "spark",
+      "tags": [
+        "Info"
+      ],
+      "desc": "Cek bot masih hidup dan seberapa cepat balasnya.",
+      "tier": null,
+      "commands": [
+        "ping"
+      ],
+      "usage": [
+        {
+          "n": "ping",
+          "u": "Cek kecepatan respons"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [],
+        "advanced": [
+          {
+            "key": "replyMsg",
+            "type": "textarea",
+            "label": "Teks balasan ping",
+            "default": "Pong! {ping}",
+            "rows": 3,
+            "maxLength": 300,
+            "placeholder": "Pong! {ping}",
+            "vars": [
+              "ping",
+              "ms",
+              "botName",
+              "user"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "sample": {
+            "ping": "42 ms",
+            "ms": "42",
+            "user": "Budi"
+          },
+          "templates": [
+            {
+              "field": "replyMsg",
+              "fallback": "Pong! {ping}"
+            }
+          ]
+        },
+        "defaults": {
+          "replyMsg": "Pong! {ping}"
+        }
+      },
+      "cat": "info"
+    },
+    {
+      "key": "pinterest",
+      "parent": null,
+      "kind": "command",
+      "category": "Pencarian",
+      "name": "Pinterest Search",
+      "icon": "search",
+      "tags": [
+        "Pencarian",
+        "Gambar"
+      ],
+      "desc": "Cari gambar Pinterest. Pencarian satuan tetap 1 gambar; multi-search bisa diatur ke Album, Carousel, atau Keduanya.",
+      "tier": null,
+      "commands": [
+        "pin",
+        "pinterest",
+        "pin2"
+      ],
+      "usage": [
+        {
+          "n": "pin <query>",
+          "u": "Cari 1 gambar random"
+        },
+        {
+          "n": "pin <query> | <jumlah>",
+          "u": "Multi-search format utama"
+        },
+        {
+          "n": "pin2 <query> | <jumlah>",
+          "u": "Format kedua (saat mode Keduanya aktif)"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "mode",
+            "type": "segment",
+            "label": "Format Multi-Search",
+            "options": [
+              [
+                "album",
+                "Album"
+              ],
+              [
+                "carousel",
+                "Carousel"
+              ],
+              [
+                "both",
+                "Keduanya"
+              ]
+            ],
+            "default": "album",
+            "hint": "Pencarian satuan (pin <query> tanpa |) tetap mengirim 1 gambar seperti biasa."
+          },
+          {
+            "key": "primaryFormat",
+            "type": "segment",
+            "label": "Format utama (pin)",
+            "options": [
+              [
+                "album",
+                "pin = Album, pin2 = Carousel"
+              ],
+              [
+                "carousel",
+                "pin = Carousel, pin2 = Album"
+              ]
+            ],
+            "default": "album",
+            "showWhen": {
+              "field": "mode",
+              "eq": "both"
+            }
+          },
+          {
+            "key": "maxPins",
+            "type": "number",
+            "label": "Maksimal gambar per multi-search (2–20)",
+            "default": 10,
+            "min": 2,
+            "max": 20
+          }
+        ],
+        "advanced": [
+          {
+            "key": "singleCaption",
+            "type": "textarea",
+            "label": "Caption pencarian 1 gambar",
+            "default": "",
+            "rows": 4,
+            "maxLength": 400,
+            "placeholder": "Kosongkan untuk caption bawaan",
+            "vars": [
+              "query",
+              "title",
+              "pinner",
+              "url"
+            ]
+          },
+          {
+            "key": "multiCaption",
+            "type": "textarea",
+            "label": "Caption multi-search",
+            "default": "",
+            "rows": 4,
+            "maxLength": 400,
+            "placeholder": "Kosongkan untuk caption bawaan",
+            "vars": [
+              "query",
+              "total",
+              "title",
+              "pinner",
+              "url"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "sample": {
+            "query": "Furina",
+            "total": "5",
+            "title": "Furina Fanart HD",
+            "pinner": "@artist_demo",
+            "url": "https://pinterest.com/pin/123456/"
+          },
+          "templates": [
+            {
+              "label": "1 Gambar",
+              "field": "singleCaption",
+              "fallback": "📌 *Pinterest Search*\n\n🔎 Query : {query}\n📝 Judul : {title}\n👤 {pinner}\n🔗 {url}",
+              "whenMode": "adv"
+            },
+            {
+              "label": "Multi-Search",
+              "field": "multiCaption",
+              "fallback": "📌 *Pinterest* — {query}\n🖼️ {total} hasil\n\n{title}\n\n🔗 {url}",
+              "whenMode": "adv"
+            }
+          ],
+          "simpleSummary": [
+            {
+              "label": "Format Multi-Search",
+              "field": "mode",
+              "type": "segment",
+              "options": [
+                [
+                  "album",
+                  "Album"
+                ],
+                [
+                  "carousel",
+                  "Carousel"
+                ],
+                [
+                  "both",
+                  "Keduanya (pin & pin2)"
+                ]
+              ]
+            },
+            {
+              "label": "Format Utama (pin)",
+              "field": "primaryFormat",
+              "type": "segment",
+              "options": [
+                [
+                  "album",
+                  "Album (pin2 = Carousel)"
+                ],
+                [
+                  "carousel",
+                  "Carousel (pin2 = Album)"
+                ]
+              ],
+              "showWhen": {
+                "field": "mode",
+                "eq": "both"
+              }
+            },
+            {
+              "label": "Maksimal Gambar",
+              "field": "maxPins",
+              "type": "number",
+              "suffix": " gambar"
+            }
+          ]
+        },
+        "defaults": {
+          "mode": "album",
+          "primaryFormat": "album",
+          "maxPins": 10,
+          "singleCaption": "",
+          "multiCaption": ""
+        }
+      },
+      "cat": "pencarian"
+    },
+    {
+      "key": "rank",
+      "parent": null,
+      "kind": "command",
+      "category": "Komunitas",
+      "name": "Rank",
+      "icon": "level",
+      "tags": [
+        "Komunitas"
+      ],
+      "desc": "Cek XP dan level kamu di grup.",
+      "tier": null,
+      "commands": [
+        "rank"
+      ],
+      "usage": [
+        {
+          "n": "rank",
+          "u": "Lihat XP dan level"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [],
+        "advanced": [
+          {
+            "key": "replyMsg",
+            "type": "textarea",
+            "label": "Teks balasan rank",
+            "default": "*{user}*\nXP: {xp} · Level: {level}\nKetik {prefix}leaderboard untuk peringkat grup.",
+            "rows": 4,
+            "maxLength": 400,
+            "vars": [
+              "user",
+              "xp",
+              "level",
+              "groupName",
+              "prefix"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "sample": {
+            "user": "Budi",
+            "xp": "320",
+            "level": "2"
+          },
+          "templates": [
+            {
+              "field": "replyMsg",
+              "fallback": "*{user}*\nXP: {xp} · Level: {level}\nKetik {prefix}leaderboard untuk peringkat grup."
+            }
+          ]
+        },
+        "defaults": {
+          "replyMsg": "*{user}*\nXP: {xp} · Level: {level}\nKetik {prefix}leaderboard untuk peringkat grup."
+        }
+      },
+      "cat": "komunitas"
+    },
+    {
+      "key": "register_cmd",
+      "parent": "register",
+      "kind": "command",
+      "category": "Registrasi",
+      "name": "Tampilan & Command Profile",
+      "icon": "user",
+      "tags": [
+        "Terhubung Registrasi"
+      ],
+      "desc": "Pilih informasi apa saja yang ditampilkan pada !profile dan atur gaya tampilannya.",
+      "tier": null,
+      "commands": [],
+      "usage": [
+        {
+          "n": "daftar <format>",
+          "u": "Daftar ke database bot sesuai format"
+        },
+        {
+          "n": "profile",
+          "u": "Lihat profil & statistik nyata kamu"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "profileTitle",
+            "type": "text",
+            "label": "Judul header profile",
+            "default": "PROFILE",
+            "maxLength": 32,
+            "trim": true
+          },
+          {
+            "key": "profileStyle",
+            "type": "segment",
+            "label": "Gaya tampilan profile",
+            "options": [
+              [
+                "box",
+                "Kotak (┏━━)"
+              ],
+              [
+                "clean",
+                "Bersih (Bullet)"
+              ]
+            ],
+            "default": "box"
+          },
+          {
+            "key": "sections",
+            "type": "checkboxGroup",
+            "label": "Informasi yang ditampilkan pada profile",
+            "hint": "Bagian yang datanya belum ada di database (mis. belum pernah chat/work) otomatis disembunyikan agar tidak ada data palsu.",
+            "options": [
+              {
+                "key": "fields",
+                "label": "Data registrasi (Nama, Umur, dll.)",
+                "default": true
+              },
+              {
+                "key": "playerId",
+                "label": "Player ID (contoh: USR-0001)",
+                "default": true
+              },
+              {
+                "key": "userId",
+                "label": "User ID / nomor WhatsApp",
+                "default": true
+              },
+              {
+                "key": "registeredAt",
+                "label": "Tanggal terdaftar",
+                "default": true
+              },
+              {
+                "key": "money",
+                "label": "Money / Coin (dari wallet)",
+                "default": true
+              },
+              {
+                "key": "level",
+                "label": "Level, EXP & Progress bar",
+                "default": true
+              },
+              {
+                "key": "chat",
+                "label": "Statistik chat (total & grup ini)",
+                "default": true
+              },
+              {
+                "key": "command",
+                "label": "Total command & Streak hari",
+                "default": true
+              },
+              {
+                "key": "rank",
+                "label": "Rank grup/global (Level, Chat, Coin)",
+                "default": true
+              }
+            ]
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "profile",
+          "titleField": "profileTitle",
+          "styleField": "profileStyle",
+          "sectionsField": "sections"
+        },
+        "defaults": {
+          "profileTitle": "PROFILE",
+          "profileStyle": "box",
+          "sections": {
+            "fields": true,
+            "playerId": true,
+            "userId": true,
+            "registeredAt": true,
+            "money": true,
+            "level": true,
+            "chat": true,
+            "command": true,
+            "rank": true
+          }
+        }
+      },
+      "cat": "registrasi"
+    },
+    {
+      "key": "sticker",
+      "parent": null,
+      "kind": "command",
+      "category": "Stiker",
+      "name": "Sticker Maker",
+      "icon": "sticker",
+      "tags": [
+        "Hiburan"
+      ],
+      "desc": "Ubah gambar/video jadi stiker. Watermark global diatur di sini, dan tiap user bisa menimpanya secara pribadi via setwm.",
+      "tier": null,
+      "commands": [
+        "s",
+        "toimg",
+        "setwm"
+      ],
+      "usage": [
+        {
+          "n": "s",
+          "u": "Reply gambar/video, jadi stiker"
+        },
+        {
+          "n": "setwm <author> | <pack>",
+          "u": "Atur watermark stiker pribadi permanen"
+        },
+        {
+          "n": "toimg",
+          "u": "Reply stiker, jadi gambar"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [
+          {
+            "key": "pack",
+            "type": "text",
+            "label": "Nama pack (default global)",
+            "default": "{groupName}",
+            "maxLength": 40,
+            "vars": [
+              "user",
+              "groupName",
+              "botName"
+            ]
+          },
+          {
+            "key": "author",
+            "type": "text",
+            "label": "Author (default global)",
+            "default": "{user}",
+            "maxLength": 40,
+            "vars": [
+              "user",
+              "groupName",
+              "botName"
+            ],
+            "hint": "Dipakai sebagai default global. Tiap user bisa mengatur watermark pribadi lewat setwm <author> | <stickerpack>."
+          }
+        ],
+        "advanced": [],
+        "advancedTier": null,
+        "preview": {
+          "type": "sticker",
+          "packField": "pack",
+          "authorField": "author"
+        },
+        "defaults": {
+          "pack": "{groupName}",
+          "author": "{user}"
+        }
+      },
+      "cat": "stiker"
+    },
+    {
+      "key": "tagall",
+      "parent": null,
+      "kind": "command",
+      "category": "Grup",
+      "name": "Tag Semua",
+      "icon": "at",
+      "tags": [
+        "Admin"
+      ],
+      "desc": "Mention semua anggota grup sekaligus. Khusus admin grup.",
+      "tier": null,
+      "commands": [
+        "tagall"
+      ],
+      "usage": [
+        {
+          "n": "tagall <pesan>",
+          "u": "Mention semua anggota di grup"
+        }
+      ],
+      "hasConfig": true,
+      "configSchema": {
+        "simple": [],
+        "advanced": [
+          {
+            "key": "replyMsg",
+            "type": "textarea",
+            "label": "Format pesan tagall",
+            "default": "{message}\n{mentions}",
+            "rows": 4,
+            "maxLength": 400,
+            "vars": [
+              "message",
+              "mentions",
+              "count",
+              "groupName",
+              "user"
+            ]
+          }
+        ],
+        "advancedTier": "vip",
+        "preview": {
+          "type": "text",
+          "sample": {
+            "message": "Rapat jam 8 malam ya!",
+            "mentions": "@Budi @Sari @Andi",
+            "count": "3",
+            "user": "Admin"
+          },
+          "templates": [
+            {
+              "field": "replyMsg",
+              "fallback": "{message}\n{mentions}"
+            }
+          ]
+        },
+        "defaults": {
+          "replyMsg": "{message}\n{mentions}"
+        }
+      },
+      "cat": "grup"
+    }
+  ],
+  "categories": [
+    {
+      "k": "afk",
+      "t": "AFK",
+      "req": "afk"
+    },
+    {
+      "k": "moderasi",
+      "t": "Moderasi",
+      "req": "moderator"
+    },
+    {
+      "k": "registrasi",
+      "t": "Registrasi",
+      "req": "register"
+    },
+    {
+      "k": "developer",
+      "t": "Developer",
+      "req": null
+    },
+    {
+      "k": "ekonomi",
+      "t": "Ekonomi",
+      "req": null
+    },
+    {
+      "k": "grup",
+      "t": "Grup",
+      "req": null
+    },
+    {
+      "k": "info",
+      "t": "Info",
+      "req": null
+    },
+    {
+      "k": "komunitas",
+      "t": "Komunitas",
+      "req": null
+    },
+    {
+      "k": "pencarian",
+      "t": "Pencarian",
+      "req": null
+    },
+    {
+      "k": "stiker",
+      "t": "Stiker",
+      "req": null
+    }
+  ]
+}

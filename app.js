@@ -579,6 +579,26 @@ app.get('/api/public/stats', async (_req, res) => {
     }
 });
 
+// Katalog plugin & command Schema-Driven (auto-detect dari folder plugins/ bot; cache 15 detik)
+let catalogCache = { at: 0, data: null };
+app.get('/api/catalog', async (req, res) => {
+    const now = Date.now();
+    const force = req.query.fresh === '1';
+    if (!force && catalogCache.data && now - catalogCache.at < 15_000) {
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json(catalogCache.data);
+    }
+    try {
+        const data = await bot.getCatalog();
+        catalogCache = { at: now, data };
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json(data);
+    } catch (err) {
+        if (catalogCache.data) return res.json(catalogCache.data);
+        return res.status(err.statusCode || 502).json({ error: err.message || 'gagal memuat katalog plugin' });
+    }
+});
+
 // ── API: order manual (bayar lewat chat WhatsApp ke admin) ──
 // Dashboard memanggil path lama /api/pro/checkout; kini membuat ORDER (pending)
 // + link wa.me berisi pesan berformat. Paket baru aktif setelah admin ACC.
