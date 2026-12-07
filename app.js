@@ -627,6 +627,36 @@ app.put('/api/bots/:id', async (req, res) => {
     }
 });
 
+// Pairing ulang manual untuk bot yang terputus / logged out (tidak pernah dipicu otomatis)
+app.post('/api/bots/:id/repair', rateLimit('create-bot', 15, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    if (!(await requireOwnBot(req, res))) return;
+    const body = req.body || {};
+    const method = body.method === 'qr' ? 'qr' : 'pairing';
+    const number = body.number ? digits(body.number) : undefined;
+    if (number !== undefined && (number.length < 8 || number.length > 15)) {
+        return res.status(400).json({ error: 'nomor WhatsApp tidak valid (8-15 digit)' });
+    }
+    const rawCode = String(body.pairing_code || '').trim().toUpperCase();
+    const pairingCode = rawCode || DEFAULT_PAIRING_CODE;
+    if (method === 'pairing' && !PAIRING_CODE_RE.test(pairingCode)) {
+        return res.status(400).json({ error: 'Kode pairing harus 8 huruf A-Z tanpa I, O, U, atau 0.' });
+    }
+    try {
+        const out = await bot.restartBot(req.params.id, {
+            method,
+            ...(number ? { number } : {}),
+            ...(method === 'pairing' ? { pairing_code: pairingCode } : {})
+        });
+        if (number) {
+            await updateBot(req.params.id, { number }).catch(() => {});
+        }
+        res.json(out);
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
 app.delete('/api/bots/:id', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
     if (!(await requireOwnBot(req, res))) return;

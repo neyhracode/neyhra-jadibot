@@ -888,6 +888,16 @@ var api={
     }
     return later(cur||{});
   },
+  repair:function(id,p){
+    if(!DEMO)return http('POST','/api/bots/'+encodeURIComponent(id)+'/repair',p||{});
+    var cur=demo.bots.filter(function(x){return x.id===id})[0];
+    if(!cur)return Promise.reject(new Error('Bot tidak ditemukan'));
+    cur.status='pending';
+    var m=(p&&p.method==='qr')?'qr':'pairing';
+    cur.link={method:m,code:m==='pairing'?((p&&p.pairing_code)||'NEYHRAXD'):null,qr:null,expiresAt:new Date(Date.now()+180000).toISOString()};
+    setTimeout(function(){cur.status='connected';cur.logged_out_at=null;cur.delete_at=null;delete cur.link},7000);
+    return later({ok:true,bot:cur,link:cur.link});
+  },
   del:function(id){if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id));demo.bots=demo.bots.filter(function(b){return b.id!==id});return later(null)},
   checkout:function(id){return DEMO?later({id:'o1',code:'NB-DEMO23',amount:10000,status:'pending',wa_url:'https://wa.me/6281234567890',payment_info:null,demo:true}):http('POST','/api/pro/checkout',{bot_id:id})},
   orders:function(){return DEMO?later({orders:[]}):http('GET','/api/orders')},
@@ -1220,16 +1230,43 @@ function confirmDeleteBot(b){
   if(typed.trim()!==String(b.name||'').trim()){toast('Nama bot tidak cocok. Penghapusan dibatalkan.');return false}
   return true;
 }
+function logoutNoticeHtml(b){
+  if(!b||b.status!=='disconnected')return '';
+  if(!b.logged_out_at)return '';
+  var delMs=b.delete_at?Date.parse(b.delete_at):(Date.parse(b.logged_out_at)+7*86400000);
+  var leftDays=Math.max(1,Math.ceil((delMs-Date.now())/86400000));
+  return '<div class="note-bar" style="margin-top:12px">⚠️ Perangkat dihapus / logout dari WhatsApp. Bot dimatikan otomatis dan akan <b>dihapus permanen dalam '+leftDays+' hari</b> jika tidak dipasangkan ulang.</div>';
+}
+function triggerRepair(b,method,btn){
+  if(!b)return;
+  var useMethod=(method==='qr'||!b.number)?'qr':'pairing';
+  if(btn)btn.setAttribute('aria-busy','true');
+  api.repair(b.id,{method:useMethod}).then(function(out){
+    var nb=Object.assign({},b,(out&&out.bot)||{status:'pending'});
+    var link=(out&&out.link)||nb.link||{method:useMethod};
+    var idx=BOTS.findIndex(function(x){return x.id===b.id});
+    if(idx>-1)BOTS[idx]=Object.assign({},BOTS[idx],nb);
+    if(MODE==='bot'&&CUR&&CUR.id===b.id)closeBot();
+    showLink(nb,link);
+    select(1,true);
+    toast(useMethod==='qr'?'QR Pairing ulang siap — silakan scan':'Kode Pairing ulang siap');
+  }).catch(function(err){
+    if(btn)btn.removeAttribute('aria-busy');
+    toast(err.message||'Gagal memulai pairing ulang');
+  });
+}
 function botCard(b){
-  var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending',other=b.is_mine===false;
+  var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending',off=b.status==='disconnected',other=b.is_mine===false;
   var owTag=other?'<div class="owner-tag">Milik: <b>'+esc((b.owner_info&&b.owner_info.name)||'User')+'</b>'+(b.owner_info&&b.owner_info.account_id?' <code>'+esc(b.owner_info.account_id)+'</code>':'')+'</div>':'';
   return '<article class="card bot" data-id="'+esc(b.id)+'">'+
     '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+modeBadge(b)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p>'+owTag+'</div></div>'+
     '<span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     '<dl class="kv">'+botRows(b)+'</dl>'+
+    logoutNoticeHtml(b)+
     '<div class="bot-foot">'+
       '<button type="button" class="btn sm" data-act="open">'+(other?'Maintenance bot':'Kelola bot')+'</button>'+
       (pend?'<button type="button" class="btn alt sm" data-act="link">Lihat kode / QR</button>':'')+
+      (off?'<button type="button" class="btn alt sm" data-act="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="ghost" data-act="repair_qr">Via QR</button>':''):'')+
       '<span class="ask"><button type="button" class="ghost danger" data-act="ask">Hapus bot</button></span>'+
       '<span class="confirm">'+(other?'Hapus bot user ini?':'Hapus bot ini?')+'<button type="button" class="btn sm" data-act="del">Ya, hapus</button><button type="button" class="ghost" data-act="cancel">Batal</button></span>'+
     '</div></article>';
@@ -1290,6 +1327,9 @@ $('bots').addEventListener('click',function(e){
     api.del(id).then(function(){toast('Bot dihapus');return loadBots()}).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(act==='link'){
     openLink(id);
+  }else if(act==='repair'||act==='repair_qr'){
+    var tb=BOTS.filter(function(x){return x.id===id})[0];
+    triggerRepair(tb,act==='repair_qr'?'qr':'pairing',btn);
   }
 });
 
@@ -2704,7 +2744,9 @@ function renderProfil(){
   var b=CUR,st=STATUS[b.status]||STATUS.disconnected;
   $('ab-profil').innerHTML='<div class="card"><div class="bot-top"><div><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     '<dl class="kv" style="margin-top:16px">'+botRows(b)+'</dl>'+
-    (b.status==='pending'?'<p style="margin-top:16px"><button type="button" class="btn alt sm" data-ap="link">Lihat kode / QR</button></p>':'')+'</div>'+
+    logoutNoticeHtml(b)+
+    (b.status==='pending'?'<p style="margin-top:16px"><button type="button" class="btn alt sm" data-ap="link">Lihat kode / QR</button></p>':'')+
+    (b.status==='disconnected'?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn sm" data-ap="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="btn alt sm" data-ap="repair_qr">Pairing via QR</button>':'')+'</div>':'')+'</div>'+
     '<div class="card" style="margin-top:16px"><div class="sec-h"><div><h2>Grup yang diikuti</h2><p class="sync" id="sync"></p></div><button type="button" class="btn alt sm" data-ap="refresh">'+ic('refresh')+' Perbarui</button></div><div id="groupList"></div></div>';
   renderGroupList();
 }
@@ -3742,6 +3784,8 @@ $('app').addEventListener('click',function(e){
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='link'){
     var bb=CUR;closeBot();openLink(bb.id);
+  }else if(a==='repair'||a==='repair_qr'){
+    triggerRepair(CUR,a==='repair_qr'?'qr':'pairing',btn);
   }else if(a==='ptoggle'){
     var key=CUR.id+'|'+g.id,s=A.plug[key][k]||{enabled:false},on=!s.enabled;
     btn.setAttribute('aria-busy','true');
