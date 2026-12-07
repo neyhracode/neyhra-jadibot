@@ -1222,14 +1222,14 @@ const FAQLINKS={
   'faq-jadibot':[['paket-jadibot','Lihat Jadibot Pro']],
   'faq-vip-vvip':[['paket-jadibot','Lihat VIP &amp; VVIP']],
   'faq-premium':[['paket-premium','Lihat paket Premium']],
-  'faq-limit':[['paket-premium','Bebas limit dengan Premium']],
-  'faq-coin':[['paket-premium','Lihat paket Premium']],
-  'faq-sponsor':[['paket-jadibot','Hilangkan sponsor dengan Pro']],
+  'faq-limit':[['paket-jadibot','Lihat paket & fitur']],
+  'faq-sponsor':[['paket-jadibot','Hilangkan promosi dengan Pro']],
   'faq-fitur-terlarang':[['syarat','Baca Syarat &amp; Ketentuan']],
   'faq-ganti-nomor':[['cara-kerja','Lihat alur pairing'],['hak-pengguna','Penghapusan data']]
 };
 for(const id in FAQLINKS){
   const box=$('#'+id+' .faq-content');
+  if(!box)continue;
   box.insertAdjacentHTML('beforeend','<div class="faq-links">'+FAQLINKS[id].map(l=>'<a href="'+(l[0].includes('.html')?l[0]:'#'+l[0])+'">'+l[1]+'</a>').join('')+'</div>');
 }
 $$('.price[data-faq]').forEach(c=>c.insertAdjacentHTML('beforeend','<a class="price-faq" href="#'+c.dataset.faq+'">Pertanyaan tentang paket ini</a>'));
