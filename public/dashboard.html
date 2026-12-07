@@ -545,6 +545,13 @@ input,textarea,select{scroll-margin-bottom:108px}
 .wa-box{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
 .wa-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .wa-row .inp{flex:1;min-width:160px}
+.phone-split{display:flex;align-items:stretch;gap:8px;width:100%;min-width:0}
+.owner-add .phone-split,.wa-row .phone-split{flex:1;min-width:200px}
+.phone-cc{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;min-height:44px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--soft);color:var(--ink);font:600 14px/1 var(--mono);flex:none;user-select:none}
+.phone-split .inp{flex:1;min-width:0;min-height:44px}
+@keyframes ph-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.phone-split.shake{animation:ph-shake .22s ease}
+.phone-split.shake .inp{border-color:var(--err)}
 .cat-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cat-chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;font:500 13px/1.2 var(--sans);display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
@@ -661,8 +668,8 @@ input,textarea,select{scroll-margin-bottom:108px}
 
       <div class="field" id="f-owner">
         <label for="fOwner">Nomor owner</label>
-        <input class="inp" id="fOwner" type="tel" inputmode="tel" placeholder="6281234567890" aria-describedby="h-owner e-owner">
-        <p class="hint" id="h-owner">Nomor WhatsApp pemilik bot, format internasional tanpa tanda +. Awalan 0 otomatis jadi 62.</p>
+        <div class="phone-split"><span class="phone-cc" aria-hidden="true">+62</span><input class="inp" id="fOwner" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="81234567890" aria-describedby="h-owner e-owner"></div>
+        <p class="hint" id="h-owner">Langsung ketik nomor setelah +62 tanpa angka 0 di awal (contoh: 81234567890).</p>
         <p class="err" id="e-owner" role="alert"></p>
       </div>
 
@@ -684,8 +691,8 @@ input,textarea,select{scroll-margin-bottom:108px}
 
       <div class="field full" id="f-number">
         <label for="fNumber">Nomor WhatsApp untuk bot</label>
-        <input class="inp" id="fNumber" type="tel" inputmode="tel" placeholder="6281234567890" aria-describedby="h-number e-number">
-        <p class="hint" id="h-number">Nomor yang akan dijadikan bot. Kode pairing 8 huruf akan dibuat untuk nomor ini.</p>
+        <div class="phone-split"><span class="phone-cc" aria-hidden="true">+62</span><input class="inp" id="fNumber" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="81234567890" aria-describedby="h-number e-number"></div>
+        <p class="hint" id="h-number">Langsung ketik nomor setelah +62 tanpa angka 0 di awal. Kode pairing 8 huruf akan dibuat untuk nomor ini.</p>
         <p class="err" id="e-number" role="alert"></p>
       </div>
       <div class="field full" id="f-paircode">
@@ -824,7 +831,29 @@ function fmtDate(iso){if(!iso)return '—';var d=new Date(iso);return isNaN(d)?'
 function daysLeft(iso){return Math.ceil((new Date(iso).getTime()-Date.now())/DAY)}
 function fmtPhone(n){n=String(n||'');if(!n)return '\u2014';var m=n.match(/^(62)(\d{3})(\d{4})(\d{2,5})$/);return m?'+'+m[1]+' '+m[2]+' '+m[3]+' '+m[4]:'+'+n}
 function normPhone(v){var d=String(v).replace(/\D/g,'');if(d.indexOf('00')===0)d=d.slice(2);if(d[0]==='0')d='62'+d.slice(1);if(d.indexOf('620')===0)d='62'+d.slice(3);return d}
-function okPhone(d){return d.length>=8&&d.length<=15&&d[0]!=='0'}
+function okPhone(d){return d.length>=10&&d.length<=15&&d[0]!=='0'}
+function stripCc62(v){var d=String(v||'').replace(/\D/g,'');if(d.indexOf('00')===0)d=d.slice(2);if(d.indexOf('62')===0&&d.length>2)d=d.slice(2);return d.replace(/^0+/,'').slice(0,13)}
+function readPhone62(v){var loc=stripCc62(v);return loc?'62'+loc:''}
+function shakePhone(inp){var w=inp&&inp.closest('.phone-split');if(!w)return;w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');clearTimeout(w._st);w._st=setTimeout(function(){w.classList.remove('shake')},240)}
+function bindPhoneInput(inp){
+  if(!inp||inp._phBound)return;inp._phBound=true;
+  inp.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==='0'){
+      var s=inp.selectionStart||0;
+      if(s===0){e.preventDefault();shakePhone(inp);return}
+    }
+    if(e.key&&e.key.length===1&&!/^\d$/.test(e.key)){e.preventDefault()}
+  });
+  inp.addEventListener('input',function(){
+    var raw=inp.value,d=raw.replace(/\D/g,'');
+    var hadLeadZero=/^0/.test(d);
+    if(d.indexOf('62')===0&&d.length>2)d=d.slice(2);
+    d=d.replace(/^0+/,'').slice(0,13);
+    if(inp.value!==d)inp.value=d;
+    if(hadLeadZero)shakePhone(inp);
+  });
+}
 var PLAN={free:'Gratis',pro:'Jadibot Pro',vip:'VIP',vvip:'VVIP'};
 var TIER={free:'Gratis',pro:'Jadibot Pro',vip:'VIP',vvip:'VVIP',premium:'Premium'};
 var STATUS={connected:{c:'ok',t:'Terhubung'},pending:{c:'wait',t:'Menunggu tautan'},disconnected:{c:'off',t:'Terputus'}};
@@ -1397,8 +1426,9 @@ pIn.addEventListener('keydown',function(e){
 pIn.addEventListener('blur',function(){if(addPrefix(pIn.value))pIn.value=''});
 
 function phoneHint(inp,hintId,base){
+  bindPhoneInput(inp);
   inp.addEventListener('input',function(){
-    var d=normPhone(inp.value);$(hintId).textContent=okPhone(d)?'Disimpan sebagai '+fmtPhone(d):base;
+    var d=readPhone62(inp.value);$(hintId).textContent=okPhone(d)?'Disimpan sebagai '+fmtPhone(d):base;
   });
 }
 var HINT_OWNER=$('h-owner').textContent,HINT_NUM=$('h-number').textContent;
@@ -1429,9 +1459,9 @@ function validate(){
   else if(!/^[\p{L}\p{N} _.\-]+$/u.test(name))bad('f-name','e-name','Nama hanya boleh huruf, angka, spasi, titik, strip, dan garis bawah.',$('fName'));
   else setErr('f-name','e-name','');
   setErr('f-prefix','e-prefix','');
-  if(!okPhone(normPhone($('fOwner').value)))bad('f-owner','e-owner','Nomor owner tidak valid. Contoh: 6281234567890.',$('fOwner'));else setErr('f-owner','e-owner','');
+  if(!okPhone(readPhone62($('fOwner').value)))bad('f-owner','e-owner','Nomor owner tidak valid. Langsung ketik setelah +62, contoh: 81234567890.',$('fOwner'));else setErr('f-owner','e-owner','');
   if(method()==='pairing'){
-    if(!okPhone(normPhone($('fNumber').value)))bad('f-number','e-number','Nomor bot tidak valid. Contoh: 6281234567890.',$('fNumber'));else setErr('f-number','e-number','');
+    if(!okPhone(readPhone62($('fNumber').value)))bad('f-number','e-number','Nomor bot tidak valid. Langsung ketik setelah +62, contoh: 81234567890.',$('fNumber'));else setErr('f-number','e-number','');
     var pc=checkPairCode($('fPairCode').value);
     if(!pc.ok)bad('f-paircode','e-paircode',pc.err,$('fPairCode'));else setErr('f-paircode','e-paircode','');
   }else{setErr('f-number','e-number','');setErr('f-paircode','e-paircode','')}
@@ -1443,9 +1473,9 @@ $('form').addEventListener('submit',function(e){
   if(pIn.value.trim()&&addPrefix(pIn.value))pIn.value='';
   if(!validate())return;
   var bmEl=document.querySelector('input[name=botMode]:checked'),bMode=bmEl&&bmEl.value==='store'?'store':'classic';
-  var m=method(),payload={name:$('fName').value.trim(),mode:bMode,prefixes:prefixes.slice(),owner:normPhone($('fOwner').value),method:m};
+  var m=method(),payload={name:$('fName').value.trim(),mode:bMode,prefixes:prefixes.slice(),owner:readPhone62($('fOwner').value),method:m};
   if(m==='pairing'){
-    payload.number=normPhone($('fNumber').value);
+    payload.number=readPhone62($('fNumber').value);
     payload.pairing_code=checkPairCode($('fPairCode').value).code;
   }
   var btn=$('submitBtn'),fe=$('formErr');fe.hidden=true;btn.setAttribute('aria-busy','true');btn.textContent='Membuat bot…';
@@ -1458,7 +1488,7 @@ $('form').addEventListener('submit',function(e){
 function prefillOwnerFromMe(force){
   var el=$('fOwner');if(!el||!ME||!ME.wa_number)return;
   if(!force&&el.value.trim())return;
-  el.value=ME.wa_number;
+  el.value=stripCc62(ME.wa_number);
   $('h-owner').textContent='Otomatis terisi dari WhatsApp tertaut ('+fmtPhone(ME.wa_number)+') · tetap bisa diubah.';
 }
 function resetForm(){
@@ -1769,7 +1799,7 @@ function renderProfile(){
       ? '<p class="hint" style="margin:0">Nomor <strong class="mono">'+esc(fmtPhone(waNum))+'</strong> otomatis mengisi field <strong>Nomor Owner</strong> saat membuat bot baru.</p>'+
         '<div class="wa-row"><button type="button" class="btn alt sm" id="waChange">Ganti nomor</button><button type="button" class="btn danger sm" id="waUnlink">Putuskan tautan</button></div>'
       : '<p class="hint" style="margin:0">Tautkan &amp; verifikasi nomor WhatsApp kamu dengan kode OTP agar otomatis mengisi <strong>Nomor Owner</strong> saat membuat bot baru.</p>'+
-        '<div class="wa-row"><input class="inp" id="waPhoneIn" type="tel" inputmode="tel" placeholder="Contoh: 081234567890" value="'+esc(WA_UI.pendingPhone||waNum||'')+'"><button type="button" class="btn sm" id="waSendBtn">Kirim kode OTP</button></div>'+
+        '<div class="wa-row"><div class="phone-split"><span class="phone-cc" aria-hidden="true">+62</span><input class="inp" id="waPhoneIn" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="81234567890" value="'+esc(stripCc62(WA_UI.pendingPhone||waNum||''))+'"></div><button type="button" class="btn sm" id="waSendBtn">Kirim kode OTP</button></div>'+
         (WA_UI.pendingPhone
           ? '<div class="wa-row"><input class="inp mono" id="waOtpIn" type="text" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 digit OTP"><button type="button" class="btn sm" id="waVerifyBtn">Verifikasi</button></div><p class="hint" style="margin:0">Kode 6 digit dikirim ke <strong class="mono">'+esc(fmtPhone(WA_UI.pendingPhone))+'</strong> (berlaku 5 menit).</p>'
           : '')+
@@ -1786,6 +1816,7 @@ function renderProfile(){
     waBox+
     '<button type="button" class="btn alt block" id="logout" style="margin-top:16px">Keluar</button>'+
     '<div class="links"><a href="index.html#syarat">Syarat &amp; Ketentuan</a><a href="index.html#privasi">Kebijakan Privasi</a><a href="mailto:support@neyhraplayground.my.id">Bantuan</a></div>';
+  if($('waPhoneIn'))bindPhoneInput($('waPhoneIn'));
   if(u.picture&&/^https:\/\//.test(u.picture)){
     var im=new Image();im.referrerPolicy='no-referrer';im.alt='';
     im.onload=function(){var a=$('avatar');if(a){a.textContent='';a.appendChild(im)}};im.src=u.picture;
@@ -1808,8 +1839,8 @@ function renderProfile(){
     }).catch(function(err){b.disabled=false;toast(err.message)});
   });
   if($('waSendBtn'))$('waSendBtn').addEventListener('click',function(){
-    var raw=($('waPhoneIn')&&$('waPhoneIn').value)||'',d=normPhone(raw);
-    if(!okPhone(d)){toast('Nomor WhatsApp tidak valid (contoh: 081234567890)');return}
+    var raw=($('waPhoneIn')&&$('waPhoneIn').value)||'',d=readPhone62(raw);
+    if(!okPhone(d)){toast('Nomor WhatsApp tidak valid (langsung ketik setelah +62, contoh: 81234567890)');return}
     var b=this;b.disabled=true;b.textContent='Mengirim…';
     api.requestWaOtp(d).then(function(r){
       WA_UI.pendingPhone=r.phone||d;
@@ -3808,8 +3839,8 @@ function renderSettings(){
       '</div>'+
       '<div><label class="lab" for="setOwnIn">Nomor owner (bisa lebih dari 1)</label>'+
         '<div class="owner-list" id="setOwnList"></div>'+
-        '<div class="owner-add"><input class="inp" id="setOwnIn" type="tel" inputmode="tel" placeholder="Tambah nomor owner, mis. 6281234567890"><button type="button" class="btn alt sm" id="setOwnAdd">+ Tambah</button></div>'+
-        '<p class="hint">Awalan 0 otomatis jadi 62. Semua nomor di daftar ini mendapat akses command khusus owner.</p>'+
+        '<div class="owner-add"><div class="phone-split"><span class="phone-cc" aria-hidden="true">+62</span><input class="inp" id="setOwnIn" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="81234567890"></div><button type="button" class="btn alt sm" id="setOwnAdd">+ Tambah</button></div>'+
+        '<p class="hint">Langsung ketik nomor setelah +62 tanpa angka 0 di awal. Semua nomor di daftar ini mendapat akses command khusus owner.</p>'+
       '</div>'+
       '<div class="row-act"><button type="submit" class="btn" id="setSaveBtn">Simpan pengaturan</button></div>'+
     '</form></div>'+
@@ -3818,6 +3849,7 @@ function renderSettings(){
       :'<button type="button" class="btn danger sm" data-ap="dask">Hapus bot ini</button>')+'</div>';
 
   var sc=$('setChips'),spi=$('setPrefIn'),ol=$('setOwnList'),oi=$('setOwnIn');
+  bindPhoneInput(oi);
   function drawSetPrefixes(){
     $$('.chip',sc).forEach(function(c){c.remove()});
     curPrefixes.forEach(function(p){
@@ -3850,8 +3882,8 @@ function renderSettings(){
     }).join(''):'<p class="hint" style="margin:0">Belum ada nomor owner. Tambahkan minimal 1 nomor.</p>';
   }
   function addSetOwner(){
-    var d=normPhone(oi.value);
-    if(!okPhone(d)){toast('Nomor owner tidak valid (contoh: 6281234567890)');oi.focus();return}
+    var d=readPhone62(oi.value);
+    if(!okPhone(d)){toast('Nomor owner tidak valid (langsung ketik setelah +62, contoh: 81234567890)');oi.focus();return}
     if(curOwners.indexOf(d)>-1){toast('Nomor sudah ada di daftar owner');oi.value='';return}
     if(curOwners.length>=10){toast('Maksimal 10 nomor owner');return}
     curOwners.push(d);oi.value='';drawSetOwners();
