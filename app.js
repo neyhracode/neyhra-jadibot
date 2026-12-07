@@ -610,6 +610,14 @@ app.put('/api/bots/:id', async (req, res) => {
         patch.owners = owners;
         mongoPatch.ownerNumber = owners.join(',');
     }
+    if (body.mode !== undefined) {
+        const nextMode = String(body.mode).trim().toLowerCase();
+        if (nextMode !== 'classic' && nextMode !== 'store') {
+            return res.status(400).json({ error: 'mode bot harus classic atau store' });
+        }
+        patch.mode = nextMode;
+        mongoPatch.mode = nextMode;
+    }
     try {
         const updated = await bot.updateBot(req.params.id, patch);
         await updateBot(req.params.id, mongoPatch);

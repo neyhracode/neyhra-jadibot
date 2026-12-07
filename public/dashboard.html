@@ -882,6 +882,7 @@ var api={
     var cur=demo.bots.filter(function(x){return x.id===id})[0];
     if(cur){
       if(b.name!==undefined)cur.name=b.name;
+      if(b.mode==='classic'||b.mode==='store')cur.mode=b.mode;
       if(b.prefixes!==undefined)cur.prefixes=b.prefixes.slice();
       if(b.owners!==undefined){cur.owners=b.owners.slice();cur.owner=b.owners[0]||null}
     }
@@ -3321,11 +3322,23 @@ function renderSettings(){
   var b=CUR;
   var curPrefixes=(Array.isArray(b.prefixes)?b.prefixes:[]).slice();
   var curOwners=botOwners(b).slice();
+  var curMode=isStoreBot(b)?'store':'classic';
   $('ab-pengaturan').innerHTML=
     '<div class="card"><h2>Pengaturan Bot</h2>'+
-    '<p class="hint" style="margin-top:4px">Ubah nama bot, prefix (boleh dikosongkan untuk tanpa prefix), dan daftar nomor owner.</p>'+
+    '<p class="hint" style="margin-top:4px">Ubah nama bot, mode bot (Classic / Store), prefix, dan daftar nomor owner.</p>'+
     '<form id="botSetForm" class="stack" style="margin-top:16px" novalidate>'+
       '<div><label class="lab" for="setName">Nama bot</label><input class="inp" id="setName" maxlength="24" value="'+esc(b.name)+'"></div>'+
+      '<div><span class="lab" id="setModeLab">Mode bot</span>'+
+        '<div class="mode-grid" role="radiogroup" aria-labelledby="setModeLab">'+
+          '<label class="mode-opt"><input type="radio" name="setMode" value="classic"'+(curMode==='classic'?' checked':'')+'>'+
+            '<span class="mode-box"><span class="mode-top"><span>Classic</span><span class="mode-tag">Serbaguna</span></span>'+
+            '<span class="mode-desc">Sticker, AFK, Moderator, Welcome Card, Registrasi, Leaderboard, dan Custom Command.</span></span></label>'+
+          '<label class="mode-opt"><input type="radio" name="setMode" value="store"'+(curMode==='store'?' checked':'')+'>'+
+            '<span class="mode-box"><span class="mode-top"><span>Store</span><span class="mode-tag">Toko / Jualan</span></span>'+
+            '<span class="mode-desc">Katalog produk, auto-detail, Payment + QRIS, status order, Anti-PM, dan Self mode.</span></span></label>'+
+        '</div>'+
+        '<p class="hint">Mengubah mode <strong>tidak menghapus data apa pun</strong>. Semua produk, QRIS, metode bayar Store maupun pengaturan plugin &amp; grup Classic tetap tersimpan aman dan bisa diganti balik kapan saja.</p>'+
+      '</div>'+
       '<div><span class="lab" id="setPrefLab">Prefix (opsional)</span>'+
         '<div class="chips" id="setChips"><input id="setPrefIn" aria-labelledby="setPrefLab" placeholder="Ketik lalu Enter, atau kosongkan" maxlength="5" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
         '<p class="hint">Kosongkan semua prefix agar bot bisa merespons tanpa prefix. Maksimal 5 prefix.</p>'+
@@ -3398,13 +3411,24 @@ function renderSettings(){
     var nm=$('setName').value.trim();
     if(nm.length<3||nm.length>24){toast('Nama bot harus 3 sampai 24 karakter');$('setName').focus();return}
     if(!curOwners.length){toast('Tambahkan minimal 1 nomor owner');oi.focus();return}
+    var mEl=document.querySelector('input[name=setMode]:checked');
+    var nextMode=mEl&&mEl.value==='store'?'store':'classic';
+    var modeChanged=nextMode!==curMode;
     var btn=$('setSaveBtn');btn.disabled=true;btn.textContent='Menyimpan…';
-    api.updateBot(CUR.id,{name:nm,prefixes:curPrefixes.slice(),owners:curOwners.slice()}).then(function(updated){
-      CUR=Object.assign({},CUR,updated,{name:nm,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0]});
+    api.updateBot(CUR.id,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice()}).then(function(updated){
+      CUR=Object.assign({},CUR,updated,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0]});
       BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
       renderSideBot();
+      if(modeChanged){
+        var pages=botPages(CUR);
+        $('sideNav').innerHTML=pages.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
+        $$('#sideNav a').forEach(function(a){if(a.getAttribute('data-pg')==='pengaturan')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+        if(isStoreBot(CUR))loadStore(false);
+        else loadCatalog(false);
+      }
       $('crumb').innerHTML='<small>'+esc(CUR.name)+'</small><b>Pengaturan</b>';
-      toast('Pengaturan bot disimpan');renderSettings();
+      toast(modeChanged?('Mode bot diubah ke '+(nextMode==='store'?'Store':'Classic')+' — semua data lama tetap tersimpan'):'Pengaturan bot disimpan');
+      renderSettings();
     }).catch(function(err){btn.disabled=false;btn.textContent='Simpan pengaturan';toast(err.message)});
   });
 }
