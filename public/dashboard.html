@@ -1554,7 +1554,7 @@ var PLUGINS=[
  {key:'afk',name:'AFK',ic:'at',tags:['State','Kartu','AFK Mail'],vars:['user','reason','groupName','botName'],desc:'Sistem state AFK otomatis dengan AFK Card dan AFK Mail. Mengaktifkan kategori AFK di menu Commands.',cfg:1},
  {key:'moderator',name:'Moderator',ic:'shield',tags:['Moderasi','Keamanan'],desc:'Gabungan auto-moderasi (Anti Link, Anti Spam, Filter Kata, Auto-Warn) dan command moderasi grup.',cfg:1},
  {key:'register',name:'Registrasi & Profile',ic:'user',tags:['Database','Profile'],desc:'Sistem registrasi user (!daftar) dengan format input kustom dan profil (!profile) berbasis data nyata.',cfg:1},
- {key:'level',name:'Level & XP',ic:'level',tags:['Komunitas'],desc:'Hitung XP dan level anggota berdasarkan keaktifan di grup.'}
+ {key:'level',name:'Level & XP',ic:'level',tags:['Komunitas'],cfg:1,desc:'Hitung XP dan level anggota berdasarkan keaktifan di grup.'}
 ];
 /* Contoh command: sesuaikan dengan command asli bot kamu */
 var CATS=[{k:'afk',t:'AFK',req:'afk'},{k:'moderasi',t:'Moderasi',req:'moderator'},{k:'registrasi',t:'Registrasi',req:'register'},{k:'stiker',t:'Stiker'},{k:'ekonomi',t:'Ekonomi'},{k:'downloader',t:'Downloader'},{k:'grup',t:'Grup'},{k:'info',t:'Info'},{k:'komunitas',t:'Komunitas'},{k:'developer',t:'Developer'}];
@@ -1563,26 +1563,26 @@ var COMMANDS=[
  {key:'mod_cmd',parent:'moderator',cat:'moderasi',name:'Command Moderasi',ic:'shield',tags:['Admin','Terhubung Moderator'],vars:['user','reason','count','max','groupName','botName'],cfg:1,desc:'Command moderasi grup (Anggota, Peringatan, Kontrol Grup) beserta template pesan warn & kick.',cmds:[{n:'kick @user',u:'Keluarkan anggota dari grup'},{n:'promote @user',u:'Jadikan anggota sebagai admin'},{n:'demote @user',u:'Cabut status admin'},{n:'warn @user <alasan>',u:'Beri peringatan ke anggota'},{n:'unwarn @user',u:'Kurangi peringatan anggota'},{n:'warns [@user]',u:'Cek jumlah peringatan'},{n:'mute / unmute',u:'Tutup atau buka chat grup'},{n:'del',u:'Reply pesan untuk menghapus'},{n:'hidetag <pesan>',u:'Mention semua tanpa daftar tag'}]},
  {key:'register_cmd',parent:'register',cat:'registrasi',name:'Tampilan & Command Profile',ic:'user',tags:['Terhubung Registrasi'],cfg:1,desc:'Pilih informasi apa saja yang ditampilkan pada !profile dan atur gaya tampilannya.',cmds:[{n:'daftar <format>',u:'Daftar ke database bot sesuai format'},{n:'profile',u:'Lihat profil & statistik nyata kamu'}]},
  {key:'sticker',cat:'stiker',name:'Sticker Maker',ic:'sticker',tags:['Hiburan'],vars:['user','groupName','botName'],cfg:1,desc:'Ubah gambar/video jadi stiker. Watermark global diatur di sini, dan tiap user bisa menimpanya secara pribadi via setwm.',cmds:[{n:'s',u:'Reply gambar/video, jadi stiker'},{n:'setwm <author> | <pack>',u:'Atur watermark stiker pribadi permanen'},{n:'toimg',u:'Reply stiker, jadi gambar'}]},
- {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'}]},
- {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
- {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
- {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
+ {key:'as',cat:'stiker',name:'Sound Sticker',ic:'sticker',tags:['Hiburan'],cfg:1,desc:'Buat stiker WhatsApp dengan audio embedded (sound sticker). Bisa dari video, audio, atau stiker yang ada; durasi dan potongan bisa diatur.',cmds:[{n:'as',u:'Reply video/audio/gambar/stiker, jadi stiker bersuara'},{n:'as <detik>',u:'Batasi durasi, contoh .as 15'},{n:'as <mulai> <durasi>',u:'Potong, contoh .as 10 20'},{n:'as mp3',u:'Reply stiker bersuara, ekstrak audionya jadi MP3'}]},
+ {key:'brat',cat:'stiker',name:'Brat Sticker',ic:'sticker',tags:['Hiburan'],cfg:1,desc:'Buat stiker teks gaya brat dari kalimat yang kamu ketik.',cmds:[{n:'brat',u:'Tambahkan teks setelah command'}]},
+ {key:'anime',cat:'stiker',name:'Anime Sticker',ic:'sticker',tags:['Hiburan'],cfg:1,desc:'Kirim stiker bertema anime.',cmds:[{n:'anime',u:'Kirim stiker anime'}]},
+ {key:'stickersearch',cat:'stiker',premium:1,name:'Cari Sticker Pack',ic:'search',tags:['Pencarian'],cfg:1,desc:'Cari sticker pack berdasarkan kata kunci.',cmds:[{n:'stickerpack',u:'Tambahkan kata kunci setelah command'}]},
  {key:'coin',cat:'ekonomi',name:'Work',ic:'coin',tags:['Game'],cfg:1,desc:'Kerja untuk dapat uang. Daftar pekerjaan dan gajinya bisa diatur.',cmds:[{n:'work',u:'Bekerja dan terima gaji'},{n:'mycoin',u:'Cek saldo coin'}]},
  {key:'pinterest',cat:'downloader',name:'Pinterest Search',ic:'search',tags:['Pencarian','Gambar'],cfg:1,desc:'Cari gambar Pinterest. Pencarian satuan tetap 1 gambar; multi-search bisa diatur ke Album, Carousel, atau Keduanya.',cmds:[{n:'pin <query>',u:'Cari 1 gambar random'},{n:'pin <query> | <jumlah>',u:'Multi-search format utama'},{n:'pin2 <query> | <jumlah>',u:'Format kedua (saat mode Keduanya aktif)'}]},
  {key:'tiktok',cat:'downloader',name:'TikTok',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video TikTok dari link.',cmds:[{n:'tiktok',u:'Tempel link video TikTok'}],fields:[{k:'noWm',t:'sw',l:'Tanpa watermark'},{k:'audio',t:'sw',l:'Kirim audio terpisah'}]},
- {key:'instagram',cat:'downloader',name:'Instagram',ic:'download',tags:['Media'],desc:'Unduh foto, video, dan reels Instagram dari link.',cmds:[{n:'ig',u:'Tempel link postingan atau reels'}]},
+ {key:'instagram',cat:'downloader',name:'Instagram',ic:'download',tags:['Media'],cfg:1,desc:'Unduh foto, video, dan reels Instagram dari link.',cmds:[{n:'ig',u:'Tempel link postingan atau reels'}]},
  {key:'youtube',cat:'downloader',name:'YouTube',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video atau audio YouTube. Kualitas dan batas durasi bisa diatur.',cmds:[{n:'ytmp4',u:'Unduh sebagai video'},{n:'ytmp3',u:'Unduh sebagai audio'}],fields:[{k:'quality',t:'seg',l:'Kualitas video',o:[['360','360p'],['720','720p'],['1080','1080p']]},{k:'maxMin',t:'num',l:'Batas durasi (menit)',max:120}]},
- {key:'facebook',cat:'downloader',name:'Facebook',ic:'download',tags:['Media'],desc:'Unduh video Facebook dari link.',cmds:[{n:'fb',u:'Tempel link video Facebook'}]},
- {key:'tagall',cat:'grup',name:'Tag Semua',ic:'at',tags:['Admin'],desc:'Mention semua anggota grup sekaligus. Khusus admin grup.',cmds:[{n:'tagall',u:'Ketik di grup'}]},
+ {key:'facebook',cat:'downloader',name:'Facebook',ic:'download',tags:['Media'],cfg:1,desc:'Unduh video Facebook dari link.',cmds:[{n:'fb',u:'Tempel link video Facebook'}]},
+ {key:'tagall',cat:'grup',name:'Tag Semua',ic:'at',tags:['Admin'],cfg:1,desc:'Mention semua anggota grup sekaligus. Khusus admin grup.',cmds:[{n:'tagall',u:'Ketik di grup'}]},
  {key:'cms',cat:'developer',name:'Code Generator',ic:'terminal',tags:['Owner'],desc:'Khusus owner bot: reply pesan apa pun, bot mengirim file .js berisi kode untuk mereproduksi pesan itu.',cmds:[{n:'cms',u:'Reply pesan yang mau di-generate codenya'}]},
- {key:'ping',cat:'info',name:'Ping',ic:'spark',tags:['Info'],desc:'Cek bot masih hidup dan seberapa cepat balasnya.',cmds:[{n:'ping',u:'Cek kecepatan respons'}]},
- {key:'owner',cat:'info',name:'Owner',ic:'user',tags:['Info'],desc:'Tampilkan nomor pemilik bot.',cmds:[{n:'owner',u:'Lihat kontak owner'}]},
- {key:'rank',cat:'komunitas',name:'Rank',ic:'level',tags:['Komunitas'],desc:'Cek XP dan level kamu di grup.',cmds:[{n:'rank',u:'Lihat XP dan level'}]},
- {key:'leaderboard',cat:'komunitas',name:'Leaderboard',ic:'trophy',tags:['Komunitas'],desc:'Peringkat anggota paling aktif di grup.',cmds:[{n:'leaderboard',u:'Lihat peringkat grup'}]},
+ {key:'ping',cat:'info',name:'Ping',ic:'spark',tags:['Info'],cfg:1,desc:'Cek bot masih hidup dan seberapa cepat balasnya.',cmds:[{n:'ping',u:'Cek kecepatan respons'}]},
+ {key:'owner',cat:'info',name:'Owner',ic:'user',tags:['Info'],cfg:1,desc:'Tampilkan nomor pemilik bot.',cmds:[{n:'owner',u:'Lihat kontak owner'}]},
+ {key:'rank',cat:'komunitas',name:'Rank',ic:'level',tags:['Komunitas'],cfg:1,desc:'Cek XP dan level kamu di grup.',cmds:[{n:'rank',u:'Lihat XP dan level'}]},
+ {key:'leaderboard',cat:'komunitas',name:'Leaderboard',ic:'trophy',tags:['Komunitas'],cfg:1,desc:'Peringkat anggota paling aktif di grup.',cmds:[{n:'leaderboard',u:'Lihat peringkat grup'}]},
  {key:'menu',cat:'info',name:'Menu',ic:'list',tags:['Info'],vars:['user','botName','groupName','prefix','total'],cfg:1,desc:'Tampilkan daftar command per kategori. Pilih tampilan v1 (daftar) atau v2 (kartu bergambar).',cmds:[{n:'menu',u:'Ketik di grup atau chat pribadi'}]}
 ];
 var ITEMS=PLUGINS.concat(COMMANDS);
-var VARS={total:'Jumlah command aktif',prefix:'Prefix bot',user:'Nama anggota',groupName:'Nama grup',count:'Jumlah anggota / peringatan',botName:'Nama bot',reason:'Alasan AFK atau pelanggaran',duration:'Durasi AFK',mailCount:'Jumlah pesan AFK Mail',max:'Batas maksimal peringatan'};
+var VARS={total:'Jumlah command aktif',prefix:'Prefix bot',user:'Nama anggota',groupName:'Nama grup',count:'Jumlah anggota / peringatan',botName:'Nama bot',reason:'Alasan AFK atau pelanggaran',duration:'Durasi AFK',mailCount:'Jumlah pesan AFK Mail',max:'Batas maksimal peringatan',result:'Hasil balasan asli command'};
 var ALIAS={nama:'user',grup:'groupName',jumlah:'count'};
 var DEFAULTS={
  welcome:{title:'Selamat datang!',message:'Halo {user}, selamat datang di {groupName}! Kamu anggota ke-{count}. Jangan lupa baca deskripsi grup ya.',showPfp:true,theme:'dark',style:'classic',subtitle:'di {groupName}',showCount:true},
@@ -1592,7 +1592,7 @@ var DEFAULTS={
  moderator:{antilink:true,antispam:true,spamMax:8,badwords:'',maxWarn:3,autoKick:false},
  mod_cmd:{warnMsg:'{user} mendapat peringatan ({count}/{max}). Alasan: {reason}',kickMsg:'{user} dikeluarkan dari grup. Alasan: {reason}'},
  register:{separator:'.',fields:[{key:'nama',label:'Nama',required:true,type:'text',unit:''},{key:'umur',label:'Umur',required:true,type:'number',unit:'tahun'}]},
- register_cmd:{profileTitle:'PROFILE',profileStyle:'box',sections:{fields:true,playerId:true,userId:true,role:true,registeredAt:true,money:true,level:true,chat:true,command:true,rank:true}},
+ register_cmd:{profileTitle:'PROFILE',profileStyle:'box',sections:{fields:true,playerId:true,userId:true,registeredAt:true,money:true,level:true,chat:true,command:true,rank:true}},
  pinterest:{mode:'album',primaryFormat:'album',maxPins:10},
  sticker:{pack:'{groupName}',author:'{user}'},
  tiktok:{noWm:true,audio:false},
@@ -2418,7 +2418,6 @@ function editBody(k,c,p){
       ['fields','Data registrasi (Nama, Umur, dll.)'],
       ['playerId','Player ID (contoh: USR-0001)'],
       ['userId','User ID / nomor WhatsApp'],
-      ['role','Role (Owner / Pro / VIP / Member)'],
       ['registeredAt','Tanggal terdaftar'],
       ['money','Money / Coin (dari wallet)'],
       ['level','Level, EXP & Progress bar'],
@@ -2469,18 +2468,47 @@ function editBody(k,c,p){
       '<div><label class="lab" for="cSel">Judul dropdown</label><input class="inp" id="cSel" maxlength="30" value="'+esc(c.selectTitle)+'"></div>'+
       '<div><label class="lab" for="cAll">Tulisan baris &ldquo;semua&rdquo;</label><input class="inp" id="cAll" maxlength="40" value="'+esc(c.allLabel)+'"></div>'+
     '</div>';}
-  return '<div><span class="lab" id="stLab2">Gaya kartu</span><div class="seg" role="radiogroup" aria-labelledby="stLab2"><label><input type="radio" name="cstyle2" value="classic"'+(c.style!=='swiss'?' checked':'')+'><span>Klasik</span></label><label><input type="radio" name="cstyle2" value="swiss"'+(c.style==='swiss'?' checked':'')+'><span>Swiss mono</span></label></div></div>'+
-   '<div><label class="lab" for="cTitle">Judul kartu</label><input class="inp" id="cTitle" maxlength="40" value="'+esc(c.title)+'"></div>'+
-   '<div><label class="lab" for="cSub">Subjudul kartu</label><input class="inp" id="cSub" maxlength="60" value="'+esc(c.subtitle==null?'di {groupName}':c.subtitle)+'"><p class="hint">Baris di bawah nama anggota. Boleh dikosongkan.</p></div>'+
-   '<div><label class="lab" for="cMsg">Pesan (caption)</label><textarea class="inp" id="cMsg" maxlength="300">'+esc(c.message)+'</textarea><p class="cnt" id="cCnt"></p>'+vbar(p.vars)+'</div>'+
-   '<label class="sw"><input type="checkbox" role="switch" id="cPfp"'+(c.showPfp?' checked':'')+'><span class="sw-t"></span><span>Tampilkan foto profil anggota</span></label>'+
-   '<label class="sw"><input type="checkbox" role="switch" id="cCount"'+(c.showCount!==false?' checked':'')+'><span class="sw-t"></span><span>Tampilkan jumlah anggota di kartu</span></label>'+
-   '<div><span class="lab" id="thLab">Tema kartu</span><div class="seg" role="radiogroup" aria-labelledby="thLab"><label><input type="radio" name="ctheme" value="dark"'+(c.theme!=='light'?' checked':'')+'><span>Gelap</span></label><label><input type="radio" name="ctheme" value="light"'+(c.theme==='light'?' checked':'')+'><span>Terang</span></label></div></div>';
+  if(k==='welcome'||k==='goodbye'){
+    return '<div><span class="lab" id="stLab2">Gaya kartu</span><div class="seg" role="radiogroup" aria-labelledby="stLab2"><label><input type="radio" name="cstyle2" value="classic"'+(c.style!=='swiss'?' checked':'')+'><span>Klasik</span></label><label><input type="radio" name="cstyle2" value="swiss"'+(c.style==='swiss'?' checked':'')+'><span>Swiss mono</span></label></div></div>'+
+     '<div><label class="lab" for="cTitle">Judul kartu</label><input class="inp" id="cTitle" maxlength="40" value="'+esc(c.title)+'"></div>'+
+     '<div><label class="lab" for="cSub">Subjudul kartu</label><input class="inp" id="cSub" maxlength="60" value="'+esc(c.subtitle==null?'di {groupName}':c.subtitle)+'"><p class="hint">Baris di bawah nama anggota. Boleh dikosongkan.</p></div>'+
+     '<div><label class="lab" for="cMsg">Pesan (caption)</label><textarea class="inp" id="cMsg" maxlength="300">'+esc(c.message)+'</textarea><p class="cnt" id="cCnt"></p>'+vbar(p.vars)+'</div>'+
+     '<label class="sw"><input type="checkbox" role="switch" id="cPfp"'+(c.showPfp?' checked':'')+'><span class="sw-t"></span><span>Tampilkan foto profil anggota</span></label>'+
+     '<label class="sw"><input type="checkbox" role="switch" id="cCount"'+(c.showCount!==false?' checked':'')+'><span class="sw-t"></span><span>Tampilkan jumlah anggota di kartu</span></label>'+
+     '<div><span class="lab" id="thLab">Tema kartu</span><div class="seg" role="radiogroup" aria-labelledby="thLab"><label><input type="radio" name="ctheme" value="dark"'+(c.theme!=='light'?' checked':'')+'><span>Gelap</span></label><label><input type="radio" name="ctheme" value="light"'+(c.theme==='light'?' checked':'')+'><span>Terang</span></label></div></div>';
+  }
+  return '<p class="hint" style="margin:0">Fitur <strong>'+esc(p.name)+'</strong> berjalan dengan setelan otomatis di Mode Simpel. Buka tab <strong>Mode Lanjutan (VIP+)</strong> di atas untuk mengkustomisasi teks balasan secara manual.</p>';
+}
+function isVipGroup(g){
+  var bp=CUR&&CUR.plan,gt=g&&g.tier;
+  return bp==='vip'||bp==='vvip'||bp==='premium'||gt==='vip'||gt==='vvip';
+}
+function advBody(c,g){
+  var adv=c.advanced||{enabled:false,header:'',replyTpl:'',footer:''};
+  if(!isVipGroup(g)){
+    return '<div style="padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">'+
+      '<strong style="display:block;margin-bottom:6px">Mode Lanjutan khusus VIP ke atas</strong>'+
+      '<p class="hint" style="margin:0 0 12px">Upgrade grup ini ke <strong>VIP / VVIP</strong> (atau bot <strong>Premium</strong>) untuk mengubah teks balasan command &amp; plugin secara manual (header, template balasan penuh, dan footer).</p>'+
+      '<a class="btn sm" href="'+hashFor('premium')+'">Lihat paket VIP / VVIP &rarr;</a></div>';
+  }
+  return '<label class="sw"><input type="checkbox" role="switch" id="cAdvOn"'+(adv.enabled?' checked':'')+'><span class="sw-t"></span><span>Aktifkan kustomisasi teks balasan manual</span></label>'+
+    '<div id="cAdvFields" class="stack"'+(adv.enabled?'':' hidden')+'>'+
+      '<div><label class="lab" for="cAdvHead">Header kustom (opsional)</label><textarea class="inp" id="cAdvHead" rows="2" maxlength="400" placeholder="Teks pembuka sebelum balasan asli…">'+esc(adv.header||'')+'</textarea></div>'+
+      '<div><label class="lab" for="cAdvTpl">Template balasan penuh (opsional)</label><textarea class="inp" id="cAdvTpl" rows="4" maxlength="1000" placeholder="Kosongkan untuk tetap memakai balasan asli. Pakai {result} untuk menyisipkan isi balasan asli.">'+(esc(adv.replyTpl||''))+'</textarea>'+vbar(['result','user','groupName','botName','prefix'])+'</div>'+
+      '<div><label class="lab" for="cAdvFoot">Footer kustom (opsional)</label><textarea class="inp" id="cAdvFoot" rows="2" maxlength="400" placeholder="Teks penutup setelah balasan asli…">'+esc(adv.footer||'')+'</textarea></div>'+
+    '</div>';
 }
 function renderEditor(){
   var e=APP.edit,p=ITEMS.filter(function(x){return x.key===e.key})[0],g=groupById(APP.selPlug),c=e.cfg;
+  var isAdv=!!e.advMode;
   $('plugArea').innerHTML='<button type="button" class="ghost" data-ap="pback">&larr; Kembali</button>'+
-   '<div class="edit" id="plugEdit"><div class="card"><div><h2>Pengaturan '+esc(p.name)+'</h2><p class="hint">Berlaku untuk grup <strong>'+esc(g.name)+'</strong>.</p></div>'+editBody(e.key,c,p)+
+   '<div class="edit" id="plugEdit"><div class="card"><div><h2>Pengaturan '+esc(p.name)+'</h2><p class="hint">Berlaku untuk grup <strong>'+esc(g.name)+'</strong>.</p></div>'+
+   '<div class="seg" id="edModeSeg" role="radiogroup" aria-label="Mode pengaturan" style="margin-bottom:4px">'+
+     '<label><input type="radio" name="edmode" value="simple"'+(!isAdv?' checked':'')+'><span>Mode Simpel</span></label>'+
+     '<label><input type="radio" name="edmode" value="adv"'+(isAdv?' checked':'')+'><span>Mode Lanjutan (VIP+)</span></label>'+
+   '</div>'+
+   '<div id="edSimple"'+(isAdv?' hidden':'')+' class="stack">'+editBody(e.key,c,p)+'</div>'+
+   '<div id="edAdv"'+(isAdv?'':' hidden')+' class="stack">'+advBody(c,g)+'</div>'+
    '<div class="row-act"><button type="button" class="btn" data-ap="psave">Simpan</button><button type="button" class="btn alt" data-ap="preset">Kembalikan ke default</button></div></div>'+
    '<div class="pv-side"><span class="lab">Pratinjau langsung</span>'+pvName(e.key)+'<div id="prev"></div><p class="hint">'+((e.key==='welcome'||e.key==='goodbye'||e.key==='afk')?'Pratinjau memakai data contoh dan berubah saat kamu mengetik. Foto profil asli diambil dari WhatsApp anggota (jadi hitam putih di gaya Swiss).':'Pratinjau memakai data contoh. Hasil asli menyesuaikan anggota dan grupnya.')+'</p></div></div>';
   if($('cCnt')&&c.message!=null)$('cCnt').textContent=c.message.length+'/300';drawPrev();
@@ -2585,7 +2613,6 @@ function drawPrev(){
     if(sec.fields){pl.push('Nama : Budi');pl.push('Umur : 19 tahun')}
     if(sec.playerId)pl.push('Player ID : USR-0001');
     if(sec.userId)pl.push('User ID : 6281234567890');
-    if(sec.role)pl.push('Role : 👤 Member (Aktif)');
     if(sec.registeredAt)pl.push('Terdaftar : 06 Des 2026');
     if(sec.money)pl.push('Money : 1.500 coin');
     if(sec.level){pl.push('Level : 4 • 180/360 EXP (50%)');pl.push('Progress : ▓▓▓▓░░░░')}
@@ -2613,11 +2640,45 @@ function drawPrev(){
   else if(e.key==='coin')h='<div class="mnu">'+esc(c.jobs.map(function(j){return (j.name||'(tanpa nama)')+' — '+fmtNum(j.pay)+' '+c.currency}).join('\n')+'\n\nCooldown: '+(c.cooldown||0)+' menit')+'</div>';
   else if(itemOf(e.key).fields)h='<div class="mnu">'+esc(itemOf(e.key).fields.map(function(f){return fieldSum(f,c)}).join('\n'))+'</div>';
   else if(e.key==='menu')h=c.version==='v2'?menuCardV2(c,v):'<div class="mnu">'+esc(menuText(c,v))+'</div>';
-  else h=cardPrev(e.key,c,v);
+  else if(e.key==='welcome'||e.key==='goodbye')h=cardPrev(e.key,c,v);
+  else{
+    var sampleMap={ping:'Pong! 42ms',owner:'Owner bot: 6281234567890',rank:'*Budi*\nXP: 320 · Level: 2',leaderboard:'*Leaderboard '+g.name+'*\n1. Budi — Lv 4 (680 XP)',tagall:'@Budi @Sari @Andi',level:'Level & XP aktif otomatis di grup ini.'};
+    var baseSample=sampleMap[e.key]||('Balasan default '+itemOf(e.key).name);
+    var adv=c.advanced;
+    if(adv&&adv.enabled&&isVipGroup(g)){
+      var vAdv=Object.assign({},v,{result:baseSample});
+      if(adv.replyTpl&&adv.replyTpl.trim()){baseSample=fill(adv.replyTpl,vAdv)}
+      else{baseSample=[adv.header&&adv.header.trim()?fill(adv.header,vAdv):'',baseSample,adv.footer&&adv.footer.trim()?fill(adv.footer,vAdv):''].filter(Boolean).join('\n\n')}
+    }
+    h='<div class="mnu">'+esc(baseSample)+'</div>';
+  }
+  if(e.advMode&&c.advanced&&c.advanced.enabled&&isVipGroup(g)&&e.key!=='welcome'&&e.key!=='goodbye'&&e.key!=='afk'&&!sampleMap){
+    var adv2=c.advanced,vAdv2=Object.assign({},v,{result:'[Hasil asli '+itemOf(e.key).name+']'});
+    var previewAdv=adv2.replyTpl&&adv2.replyTpl.trim()
+      ? fill(adv2.replyTpl,vAdv2)
+      : [adv2.header&&adv2.header.trim()?fill(adv2.header,vAdv2):'',vAdv2.result,adv2.footer&&adv2.footer.trim()?fill(adv2.footer,vAdv2):''].filter(Boolean).join('\n\n');
+    h='<div class="mnu">'+esc(previewAdv)+'</div>';
+  }
   $('prev').innerHTML=h;
 }
 function readEditor(){
-  var c=APP.edit.cfg,k=APP.edit.key;
+  var c=APP.edit.cfg,k=APP.edit.key,g=groupById(APP.selPlug);
+  var em=$$('input[name=edmode]').filter(function(x){return x.checked})[0];
+  if(em){
+    APP.edit.advMode=em.value==='adv';
+    if($('edSimple'))$('edSimple').hidden=APP.edit.advMode;
+    if($('edAdv'))$('edAdv').hidden=!APP.edit.advMode;
+  }
+  if($('cAdvOn')&&isVipGroup(g)){
+    var aOn=$('cAdvOn').checked;
+    if($('cAdvFields'))$('cAdvFields').hidden=!aOn;
+    c.advanced={
+      enabled:aOn,
+      header:$('cAdvHead')?$('cAdvHead').value:'',
+      replyTpl:$('cAdvTpl')?$('cAdvTpl').value:'',
+      footer:$('cAdvFoot')?$('cAdvFoot').value:''
+    };
+  }
   if(k==='afk'){
     var rA=$$('input[name=ctheme]').filter(function(x){return x.checked})[0];
     var srA=$$('input[name=cstyle2]').filter(function(x){return x.checked})[0],pvA=$('pvName');
@@ -2652,7 +2713,7 @@ function readEditor(){
     var ps=$$('input[name=cprofstyle]').filter(function(x){return x.checked})[0];
     c.profileStyle=ps?ps.value:'box';
     c.sections={};
-    ['fields','playerId','userId','role','registeredAt','money','level','chat','command','rank'].forEach(function(sk){
+    ['fields','playerId','userId','registeredAt','money','level','chat','command','rank'].forEach(function(sk){
       var el=$('cProf_'+sk);if(el)c.sections[sk]=el.checked;
     });
   }else if(k==='pinterest'){
@@ -2670,7 +2731,7 @@ function readEditor(){
     c.header=$('cHead').value;c.footer=$('cFoot').value;c.style=st?st.value:'list';c.showDesc=$('cDesc').checked;
     c.imageUrl=$('cImg').value.trim();c.body=$('cBody').value;c.cardFooter=$('cCFoot').value;c.menuLabel=$('cMLab').value;c.ownerLabel=$('cOLab').value;c.selectTitle=$('cSel').value;c.allLabel=$('cAll').value}
   else if(itemOf(k).fields){itemOf(k).fields.forEach(function(f){c[f.k]=readField(f)})}
-  else{var r=$$('input[name=ctheme]').filter(function(x){return x.checked})[0];
+  else if(k==='welcome'||k==='goodbye'){var r=$$('input[name=ctheme]').filter(function(x){return x.checked})[0];
     var sr=$$('input[name=cstyle2]').filter(function(x){return x.checked})[0],pv=$('pvName');
     c.style=sr?sr.value:'classic';c.title=$('cTitle').value;c.subtitle=$('cSub').value;c.message=$('cMsg').value;c.showPfp=$('cPfp').checked;c.showCount=$('cCount').checked;c.theme=r?r.value:'dark';
     if(pv)APP.prevName=pv.value;$('cCnt').textContent=c.message.length+'/300'}
@@ -3094,7 +3155,7 @@ $('app').addEventListener('click',function(e){
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='pcfg'){
     var st=A.plug[CUR.id+'|'+g.id][k]||{};
-    A.edit={key:k,cfg:Object.assign(cloneCfg(DEFAULTS[k]),st.config||{})};renderPlugArea();
+    A.edit={key:k,cfg:Object.assign(cloneCfg(DEFAULTS[k]||{}),st.config||{})};renderPlugArea();
   }else if(a==='pback'){A.edit=null;renderPlugArea()}
   else if(a==='jadd'){readEditor();if(A.edit.cfg.jobs.length>=20){toast('Maksimal 20 pekerjaan');return}A.edit.cfg.jobs.push({name:'',pay:100});renderEditor();var ns=$$('#jobs .jn');ns[ns.length-1].focus()}
   else if(a==='jdel'){readEditor();A.edit.cfg.jobs.splice(+btn.getAttribute('data-i'),1);renderEditor()}
@@ -3106,7 +3167,7 @@ $('app').addEventListener('click',function(e){
     var f=$(A.lastF)||document.querySelector('#plugEdit .inp'),t='{'+btn.getAttribute('data-v')+'}',s0=f.selectionStart==null?f.value.length:f.selectionStart,s1=f.selectionEnd==null?s0:f.selectionEnd;
     f.value=f.value.slice(0,s0)+t+f.value.slice(s1);f.focus();f.setSelectionRange(s0+t.length,s0+t.length);readEditor();
   }
-  else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]);renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
+  else if(a==='preset'){A.edit.cfg=cloneCfg(DEFAULTS[A.edit.key]||{});renderEditor();toast('Dikembalikan ke default. Tekan Simpan untuk menerapkan.')}
   else if(a==='psave'){
     var c=A.edit.cfg,ek=A.edit.key,gk=CUR.id+'|'+g.id;
     var k0=A.edit.key,bad=(k0==='menu'&&c.version==='v2'&&c.imageUrl&&!okImgUrl(c.imageUrl))?'URL gambar harus diawali https:// dan valid':k0==='coin'?((!c.jobs.length||c.jobs.some(function(j){return!j.name.trim()}))?'Isi nama semua pekerjaan (minimal 1)':''):k0==='register'?((!c.fields||!c.fields.length||c.fields.some(function(f){return!f.label||!f.label.trim()}))?'Isi label semua field registrasi (minimal 1)':''):((k0==='welcome'||k0==='goodbye')&&(!c.title.trim()||!c.message.trim()))?'Judul dan pesan tidak boleh kosong':'';

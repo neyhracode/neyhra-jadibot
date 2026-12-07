@@ -406,11 +406,11 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
     </div>
   </div>
   <div class="container">
-    <ul class="stats">
-      <li><b>99.9%</b><span>Server uptime SLA</span></li>
-      <li><b>&lt; 5s</b><span>Waktu pairing instan</span></li>
-      <li><b>2.000+</b><span>Sesi bot terhubung</span></li>
-      <li><b>24/7</b><span>Beli &amp; aktivasi via WhatsApp</span></li>
+    <ul class="stats" id="liveStats">
+      <li><b id="statBots">0 / 10</b><span>Bot terdaftar (slot maks 10)</span></li>
+      <li><b id="statGroups">0</b><span>Grup aktif memakai bot</span></li>
+      <li><b id="statSlots">10</b><span>Sisa slot bot tersedia</span></li>
+      <li><b>&lt; 5s</b><span>Pairing code 8 huruf / scan QR</span></li>
     </ul>
   </div>
 </section>
@@ -627,84 +627,71 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
     <div class="faq-body">
       <input type="search" id="faqSearch" class="search" placeholder="Ketik kata kunci untuk mencari pertanyaan" aria-label="Cari pertanyaan" autocomplete="off">
 
-      <div class="faq-item" id="faq-perbedaan" data-keywords="perbedaan jadibot pro vip vvip premium paket layanan">
-        <button type="button" class="faq-q" aria-expanded="false">Apa perbedaan antara Jadibot Pro, VIP/VVIP, dan Premium?</button>
+      <div class="faq-item" id="faq-perbedaan" data-keywords="perbedaan mode classic store paket gratis pro vip vvip premium">
+        <button type="button" class="faq-q" aria-expanded="false">Apa perbedaan Mode Classic vs Mode Store, dan paket Gratis, Pro, VIP/VVIP?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li><strong>Jadibot Pro:</strong> Mengalihkan server bot nomor kamu ke server yang stabil dan bebas pesan iklan sponsor (dipesan di web ini, pembayaran dikonfirmasi admin via WhatsApp).</li>
-          <li><strong>VIP &amp; VVIP Grup:</strong> Mengaktifkan nomor bot kamu agar bisa digunakan di 1 grup WhatsApp terdaftar. VIP memiliki batasan limit harian per member, sedangkan VVIP bebas limit harian untuk semua anggota di grup tersebut. Beli dengan ketik <span class="cmd">!buyvip</span> atau <span class="cmd">!buyvvip</span> di grupnya setelah bot aktif.</li>
-          <li><strong>Premium Pribadi:</strong> Keanggotaan untuk nomor pribadi kamu dengan limit penggunaan tanpa batas (unlimited), bebas digunakan di grup maupun di chat pribadi bot. Beli dengan ketik <span class="cmd">!buypremium</span>.</li>
+          <li><strong>Mode Classic:</strong> Bot komunitas serbaguna — Sticker Maker &amp; Sound Sticker, Custom Watermark (<span class="cmd">.setwm</span>), AFK &amp; AFK Mail, Moderator Grup (Anti-Link, Anti-Spam, Badword, Warn/Kick), Welcome &amp; Goodbye Card, Registrasi &amp; Profile (<span class="cmd">!daftar</span> / <span class="cmd">!profile</span>), Pinterest Album/Carousel (<span class="cmd">!pin</span>), Downloader, Work &amp; Coin, serta Leaderboard.</li>
+          <li><strong>Mode Store:</strong> Bot khusus jualan/toko — Katalog Produk &amp; auto-detail, Pembayaran &amp; QRIS opsional, status order (<span class="cmd">proses</span> / <span class="cmd">done</span>), notifikasi grup masuk/keluar, Anti-PM, Anti-Link, Hidetag, dan Self Mode dengan Live Preview di dashboard.</li>
+          <li><strong>Gratis vs Pro vs VIP/VVIP:</strong> Tier Gratis bisa langsung dipakai untuk uji coba (terkadang mengirim pesan promosi terpisah). Upgrade ke <strong>Pro</strong> menghilangkan pesan promosi dan menaikkan limit. <strong>VIP/VVIP Grup</strong> membuka <strong>Custom Command</strong> serta <strong>Mode Lanjutan</strong> (edit teks balasan manual) untuk 1 grup terdaftar.</li>
         </ul></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-jadibot" data-keywords="jadibot reguler pro server nomor whatsapp sendiri">
-        <button type="button" class="faq-q" aria-expanded="false">Apa itu Jadibot (Reguler vs Pro)?</button>
+      <div class="faq-item" id="faq-jadibot" data-keywords="jadibot pairing code neyhraxd scan qr slot 10 batas verifikasi 30 menit">
+        <button type="button" class="faq-q" aria-expanded="false">Bagaimana cara membuat bot, batas 10 slot, dan aturan verifikasi pairing?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li>Kamu menyiapkan nomor WhatsApp sendiri untuk dijadikan bot (admin tidak menyediakan nomor bot).</li>
-          <li>Jadibot Pro berjalan di server yang lebih optimal, responsif, dan bebas dari pesan promosi sponsor otomatis dibanding server standar.</li>
-          <li>Jadibot Pro dipesan lewat halaman web ini; pembayaran dilakukan manual melalui chat WhatsApp admin dan paket aktif setelah admin mengonfirmasi.</li>
-          <li>Pengguna bertanggung jawab atas nomornya sendiri sesuai kebijakan dan ketentuan penggunaan WhatsApp.</li>
+          <li>Masuk lewat Google, klik <strong>Buat bot</strong>, pilih <strong>Mode Classic</strong> atau <strong>Mode Store</strong>, lalu isi nama bot, nomor owner (bisa lebih dari 1), dan prefix (opsional — boleh tanpa prefix).</li>
+          <li>Tautkan WhatsApp lewat <strong>Kode Pairing 8 huruf</strong> (default <span class="cmd">NEYHRAXD</span> atau kustom 8 huruf A–Z tanpa I, O, U, 0) atau lewat <strong>Scan QR</strong>.</li>
+          <li>Demi menjaga performa server tetap stabil, kapasitas server dibatasi maksimal <strong>10 slot bot</strong>. Jumlah bot &amp; sisa slot bisa dipantau langsung di halaman utama.</li>
+          <li>Setiap sesi pairing/QR memiliki batas waktu verifikasi <strong>3 menit</strong>. Jika melewatkan atau membiarkan verifikasi kedaluwarsa <strong>2x</strong>, akun akan terkena jeda <strong>30 menit</strong> sebelum bisa pairing lagi.</li>
         </ul></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-vip-vvip" data-keywords="vip vvip grup jadibot batas limit harian unlimited">
-        <button type="button" class="faq-q" aria-expanded="false">Apa itu VIP &amp; VVIP Grup untuk Jadibot?</button>
+      <div class="faq-item" id="faq-vip-vvip" data-keywords="vip vvip grup mode lanjutan custom command limit harian">
+        <button type="button" class="faq-q" aria-expanded="false">Apa keuntungan VIP &amp; VVIP Grup?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li>Keduanya berlaku khusus untuk 1 grup WhatsApp terdaftar setelah nomor kamu terhubung sebagai bot (Jadibot).</li>
-          <li><strong>VIP:</strong> Seluruh anggota di 1 grup terdaftar bisa pakai bot dengan batas kuota limit harian per anggota.</li>
-          <li><strong>VVIP:</strong> Seluruh anggota di 1 grup terdaftar bebas pakai tanpa limit harian (Unlimited Limit Harian) dan bebas pesan promosi sponsor.</li>
-          <li>Cara beli: Cukup ketik <span class="cmd">!buyvip</span> atau <span class="cmd">!buyvvip</span> di dalam grup WhatsApp yang ingin didaftarkan setelah nomor kamu jadi bot.</li>
-          <li>VIP/VVIP tidak dapat dipindahkan ke grup lain setelah didaftarkan.</li>
-          <li>Dilarang keras menggunakan bot untuk grup yang memuat konten terlarang atau aktivitas ilegal.</li>
+          <li>Berlaku untuk 1 grup WhatsApp terdaftar yang dikelola bot kamu.</li>
+          <li>Membuka fitur <strong>Custom Command</strong> (tambah alias atau ganti nama command) dan <strong>Mode Lanjutan</strong> di hampir semua plugin &amp; command untuk mengubah teks balasan bot secara manual dari dashboard.</li>
+          <li><strong>VIP:</strong> Limit harian lebih tinggi per anggota dan bebas pesan promosi.</li>
+          <li><strong>VVIP:</strong> Bebas limit harian (unlimited) untuk seluruh anggota di grup tersebut.</li>
+          <li>Pembelian dilakukan lewat dashboard atau ketik <span class="cmd">!buyvip</span> / <span class="cmd">!buyvvip</span> di grup, lalu konfirmasi pembayaran via WhatsApp admin.</li>
         </ul></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-premium" data-keywords="premium pribadi unlimited akun keuntungan">
-        <button type="button" class="faq-q" aria-expanded="false">Apa keuntungan akun Premium Pribadi?</button>
+      <div class="faq-item" id="faq-premium" data-keywords="premium pribadi unlimited akun fitur">
+        <button type="button" class="faq-q" aria-expanded="false">Apa itu paket Premium?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li>Premium adalah membership bot untuk akun pribadi (bebas digunakan di grup maupun di chat pribadi bot).</li>
-          <li>Mendapatkan akses hampir seluruh fitur bot dan limit penggunaan tanpa batas (unlimited).</li>
-          <li>Cara beli: Cukup ketik command <span class="cmd">!buypremium</span> di grup atau di chat pribadi bot.</li>
-          <li>Status Premium tidak akan hilang meskipun bot utama yang kamu gunakan berganti nomor.</li>
-          <li>Premium akan hilang jika kamu mengganti nomor WhatsApp kamu sendiri (tidak dapat dipindahkan ke nomor lain &amp; no refund).</li>
-          <li>Paket 1 Tahun berlaku selama bot NeyhraBot masih beroperasi.</li>
+          <li>Paket <strong>Premium</strong> membuka hampir seluruh fitur bot (termasuk Custom Command &amp; Mode Lanjutan), bebas pesan promosi, dan tanpa batas limit harian.</li>
+          <li>Pemesanan dilakukan melalui menu <strong>Paket</strong> di dashboard dan dikonfirmasi oleh admin melalui WhatsApp.</li>
+          <li>Status paket mengikuti masa aktif yang dipilih (30 hari / 3 bulan / 1 tahun).</li>
         </ul></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-limit" data-keywords="limit harian level naik level reset 01.00 wita">
-        <button type="button" class="faq-q" aria-expanded="false">Bagaimana cara menambah limit harian atau menaikkan level?</button>
+      <div class="faq-item" id="faq-limit" data-keywords="stiker watermark setwm daftar profile pinterest pin console log">
+        <button type="button" class="faq-q" aria-expanded="false">Fitur kustomisasi apa saja yang tersedia di dashboard?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li>Limit harian direset otomatis setiap hari pada pukul 01.00 WITA (UTC+8).</li>
-          <li>Batas limit harian mengikuti level akun kamu (semakin tinggi level keaktifan, semakin besar batas limit harian).</li>
-          <li>Naikkan level dengan aktif menggunakan bot dalam percakapan sehari-hari. Cek profil via <span class="cmd">!info</span>.</li>
-          <li>Untuk penggunaan bebas tanpa batasan kuota harian sama sekali, kamu dapat berlangganan Premium dengan command <span class="cmd">!premium</span>.</li>
+          <li><strong>Watermark Stiker Pribadi:</strong> Pengaturan pack &amp; author di web menjadi default global, dan tiap user bisa menimpanya secara permanen lewat <span class="cmd">.setwm &lt;author&gt; | &lt;stickerpack&gt;</span>.</li>
+          <li><strong>Registrasi &amp; Profile:</strong> Atur field, urutan, wajib/opsional, dan pemisah <span class="cmd">!daftar</span> serta pilih data nyata apa saja yang tampil pada <span class="cmd">!profile</span>.</li>
+          <li><strong>Pinterest Multi-Search:</strong> Pencarian satuan (<span class="cmd">!pin &lt;query&gt;</span>) kirim 1 gambar; multi-search (<span class="cmd">!pin &lt;query&gt; | 5</span>) bisa dipilih ke <strong>Album</strong>, <strong>Carousel</strong>, atau <strong>Keduanya</strong> (<span class="cmd">!pin</span> &amp; <span class="cmd">!pin2</span>).</li>
+          <li><strong>Console Log per Bot:</strong> Pantau log sistem, command, dan error khusus untuk bot kamu sendiri secara real-time di tab <strong>Console</strong> (terisolasi per bot).</li>
         </ul></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-coin" data-keywords="coin credit ai assistant claim redeem shop admin">
-        <button type="button" class="faq-q" aria-expanded="false">Apa itu Coin, Credit, &amp; AI Assistant?</button>
+      <div class="faq-item" id="faq-sponsor" data-keywords="pesan sponsor promosi iklan gratis kontrol grup">
+        <button type="button" class="faq-q" aria-expanded="false">Bagaimana dengan pesan promosi di tier gratis dan kontrol grup?</button>
         <div class="faq-a"><div><div class="faq-content"><ul>
-          <li><strong>Coin:</strong> Dapatkan via command <span class="cmd">!claim</span> atau <span class="cmd">!redeem</span>, dan pantau saluran resmi WhatsApp NeyhraBot untuk kode redeem. Digunakan untuk mencoba assistant AI di <span class="cmd">!shop</span>.</li>
-          <li><strong>AI Assistant:</strong> Mengganti persona atau kepribadian AI Chat sesuai karakter favorit kamu.</li>
-          <li><strong>Credit:</strong> Saldo untuk membeli premium, konversi ke coin, &amp; akses fitur image generation. Beli melalui admin via command <span class="cmd">!admin</span>.</li>
-        </ul></div></div></div>
-      </div>
-
-      <div class="faq-item" id="faq-sponsor" data-keywords="pesan sponsor promosi iklan kontrol respon banchat jadibot">
-        <button type="button" class="faq-q" aria-expanded="false">Bagaimana dengan pesan sponsor, promosi, dan kontrol respon Jadibot?</button>
-        <div class="faq-a"><div><div class="faq-content"><ul>
-          <li>Jadibot pada mode gratis dapat menyertakan pesan sponsor promosi. Kamu dapat menghilangkannya dengan upgrade ke Pro, VIP, atau VVIP.</li>
-          <li>Secara default Jadibot merespon seluruh pesan yang cocok dengan command. Kamu dapat membatasi respon di ruang obrolan tertentu dengan fitur banchat (lihat panduan pada <span class="cmd">!MenuJadibot</span>).</li>
+          <li>Pada tier <strong>Gratis</strong>, saat command atau plugin dipicu, bot sesekali mengirim 1 pesan promosi terpisah (tidak menempel di dalam teks balasan command). Upgrade ke <strong>Pro</strong>, <strong>VIP</strong>, atau <strong>VVIP</strong> untuk menghilangkannya sepenuhnya.</li>
+          <li>Secara default bot nonaktif di semua grup sampai kamu menyalakannya per grup melalui menu <strong>Plugins / Commands</strong> di dashboard.</li>
         </ul></div></div></div>
       </div>
 
       <div class="faq-item" id="faq-fitur-terlarang" data-keywords="bug whatsapp push kontak massal jual panel bot neyhraplayground">
         <button type="button" class="faq-q" aria-expanded="false">Apakah ada fitur bug WhatsApp, push kontak massal, atau jual panel bot?</button>
-        <div class="faq-a"><div><div class="faq-content"><p><strong>TIDAK ADA.</strong> NeyhraPlayground tidak menyediakan fitur bug WhatsApp, push kontak massal (yang mengganggu privasi publik), atau penjualan panel bot. Kami berkomitmen menjaga integritas platform dan kenyamanan bersama.</p></div></div></div>
+        <div class="faq-a"><div><div class="faq-content"><p><strong>TIDAK ADA.</strong> NeyhraPlayground tidak menyediakan fitur bug WhatsApp, push kontak massal, spam otomatis, atau penjualan panel bot. Kami berkomitmen menjaga keamanan platform dan kenyamanan pengguna.</p></div></div></div>
       </div>
 
-      <div class="faq-item" id="faq-ganti-nomor" data-keywords="ganti nomor bot mengganti tautan perangkat session manager">
-        <button type="button" class="faq-q" aria-expanded="false">Bagaimana jika nomor bot saya ingin diganti?</button>
-        <div class="faq-a"><div><div class="faq-content"><p>Kamu dapat memutuskan tautan perangkat tertaut di aplikasi WhatsApp kamu atau melalui dashboard Session Manager, kemudian hubungkan nomor WhatsApp baru kapan saja dengan alur pairing yang sama.</p></div></div></div>
+      <div class="faq-item" id="faq-ganti-nomor" data-keywords="ganti nomor bot pengaturan multi owner prefix hapus">
+        <button type="button" class="faq-q" aria-expanded="false">Bagaimana cara mengubah nama bot, prefix, owner, atau ganti nomor bot?</button>
+        <div class="faq-a"><div><div class="faq-content"><p>Buka bot kamu di dashboard lalu masuk ke menu <strong>Pengaturan</strong> untuk mengubah nama bot, prefix (bisa kosong / tanpa prefix), dan menambah atau menghapus lebih dari satu nomor owner kapan saja. Untuk mengganti nomor WhatsApp bot, hapus bot lama di <strong>Pengaturan</strong> (atau putuskan perangkat tertaut di HP) lalu buat bot baru dengan nomor pengganti.</p></div></div></div>
       </div>
 
       <div class="no-result" id="faqNoResult">Tidak ada pertanyaan yang cocok dengan kata kunci tersebut.</div>
@@ -1355,6 +1342,19 @@ addEventListener('pointermove',e=>{
 const bar=$('#progress');let tick=false;
 function prog(){tick=false;const h=document.documentElement.scrollHeight-innerHeight;bar.style.transform='scaleX('+(h>0?Math.min(scrollY/h,1):0)+')'}
 addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(prog)}},{passive:true});prog();
+
+// Statistik live: jumlah bot, grup aktif, dan sisa slot (maks 10)
+fetch('/api/public/stats',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{
+  if(!s)return;
+  const max=Number(s.maxSlots||10);
+  const bots=Number(s.bots||0);
+  const groups=Number(s.activeGroups!=null?s.activeGroups:(s.totalGroups||0));
+  const rem=Math.max(0,max-bots);
+  const elB=$('#statBots'),elG=$('#statGroups'),elS=$('#statSlots');
+  if(elB)elB.textContent=bots+' / '+max;
+  if(elG)elG.textContent=groups.toLocaleString('id-ID');
+  if(elS)elS.textContent=rem===0?'Penuh':String(rem);
+}).catch(()=>{});
 </script>
 </body>
 </html>

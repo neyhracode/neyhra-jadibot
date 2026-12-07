@@ -553,6 +553,32 @@ app.get('/api/bots/:id/logs', forward(req => bot.getBotLogs(
 )));
 app.delete('/api/bots/:id/logs', forward(req => bot.clearBotLogs(req.params.id)));
 
+// Statistik publik untuk halaman utama (jumlah bot, grup aktif, slot maks 10; cache 30 detik)
+let statsCache = { at: 0, data: null };
+app.get('/api/public/stats', async (_req, res) => {
+    const now = Date.now();
+    if (statsCache.data && now - statsCache.at < 30_000) {
+        res.setHeader('Cache-Control', 'public, max-age=30');
+        return res.json(statsCache.data);
+    }
+    try {
+        const s = await bot.getStats();
+        const data = {
+            bots: Number(s?.bots || 0),
+            activeBots: Number(s?.activeBots || 0),
+            activeGroups: Number(s?.activeGroups || 0),
+            totalGroups: Number(s?.totalGroups || 0),
+            maxSlots: Number(s?.maxSlots || 10)
+        };
+        statsCache = { at: now, data };
+        res.setHeader('Cache-Control', 'public, max-age=30');
+        return res.json(data);
+    } catch {
+        const fallback = statsCache.data || { bots: 0, activeBots: 0, activeGroups: 0, totalGroups: 0, maxSlots: 10 };
+        return res.json(fallback);
+    }
+});
+
 // ── API: order manual (bayar lewat chat WhatsApp ke admin) ──
 // Dashboard memanggil path lama /api/pro/checkout; kini membuat ORDER (pending)
 // + link wa.me berisi pesan berformat. Paket baru aktif setelah admin ACC.
