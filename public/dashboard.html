@@ -545,21 +545,35 @@ input,textarea,select{scroll-margin-bottom:108px}
 .wa-box{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
 .wa-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
 .wa-row .inp{flex:1;min-width:160px}
+.cat-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cat-chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;font:500 13px/1.2 var(--sans);display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
+.cat-chip:hover,.cat-chip:active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.cat-chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--ink);font-weight:600}
+.cat-acc-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.cat-acc{border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.cat-sum{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;min-height:48px;font:600 14px/1.3 var(--sans);color:var(--ink);flex-wrap:wrap}
+.cat-sum::-webkit-details-marker{display:none}
+.cat-sum-l{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.cat-sum-l b{overflow-wrap:anywhere}
+.cat-sum-cnt{font:500 12px/1 var(--sans);color:var(--muted);background:var(--pill);padding:4px 8px;border-radius:8px;flex-shrink:0}
+.cat-acc-body{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.btn.sm.cat-add-btn{height:auto;min-height:44px;padding:8px 12px}
 @media (max-width:640px){
- .mode-grid{grid-template-columns:1fr}
+ .mode-grid,.cat-form-row{grid-template-columns:1fr}
  .pay-form{grid-template-columns:1fr}
- .pay-form .btn,.owner-add .btn,.row-act .btn,.wa-row .btn{min-height:44px}
+ .pay-form .btn,.owner-add .btn,.row-act .btn,.wa-row .btn,#stProdSave{min-height:44px}
  .owner-add,.wa-row,.adm-bar{flex-direction:column;align-items:stretch}
- .adm-bar .inp,.adm-bar .seg{max-width:none;width:100%}
+ .adm-bar .inp,.adm-bar .seg,#stProdSave{max-width:none;width:100%}
  .store-row{flex-direction:column}
- .store-row > div:last-child{width:100%;display:flex;gap:8px}
- .store-row > div:last-child .btn{flex:1;min-height:42px}
+ .store-row > div:last-child{width:100%;display:flex;gap:8px;flex-wrap:wrap}
+ .store-row > div:last-child .btn{flex:1;min-width:100px;min-height:44px}
  .rep-cols{grid-template-columns:1fr}
  .st-modebar{flex-direction:column;align-items:stretch}
  .st-modebar .seg{width:100%}
  .con-bar{flex-direction:column;align-items:stretch}
  .con-acts{width:100%}
- .con-acts .btn{flex:1}
+ .con-acts .btn{flex:1;min-height:44px}
 }
 /* ===== Per-bot Console Log ===== */
 .con-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -985,7 +999,7 @@ var api={
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/store'+(g?'?group='+encodeURIComponent(g):''));
     demo.store=demo.store||{};
     if(!demo.store[id])demo.store[id]={
-      products:[{category:'am',detail:'Halo {user}!\nAlight Motion Premium 1 Bulan: Rp15.000\nKetik *payment* untuk lanjut order.'}],
+      products:[{category:'am',section:'Aplikasi',detail:'Halo {user}!\nAlight Motion Premium 1 Bulan: Rp15.000\nKetik *payment* untuk lanjut order.'}],
       groupProducts:{},
       payments:[{name:'dana',value:'081234567890 a.n Toko'}],
       groupPayments:{},
@@ -1047,14 +1061,14 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/products',b);
     var g=(b&&b.group&&b.group!=='__global__')?String(b.group):null;
     return api.store(id,g).then(function(){
-      var st=demo.store[id],k=String(b.category||'').trim().toLowerCase();
+      var st=demo.store[id],k=String(b.category||'').trim().toLowerCase(),sec=String(b.section||'').trim();
       if(!g){
         var i=st.products.findIndex(function(x){return x.category.toLowerCase()===k});
-        if(i>-1)st.products[i]={category:b.category,detail:b.detail};else st.products.push({category:b.category,detail:b.detail});
+        if(i>-1)st.products[i]={category:b.category,detail:b.detail,section:sec};else st.products.push({category:b.category,detail:b.detail,section:sec});
       }else{
         var gm=st.groupProducts[g]=st.groupProducts[g]||{};
         if(b.restore===true)delete gm[k];
-        else gm[k]={category:b.category,detail:b.detail,deleted:false};
+        else gm[k]={category:b.category,detail:b.detail,section:sec,deleted:false};
       }
       return api.store(id,g).then(function(r){return{ok:true,products:r.products,hiddenProducts:r.hiddenProducts}});
     });
@@ -2148,6 +2162,7 @@ function rerender(){if(['profil','plugins','commands','leaderboard'].indexOf(APP
 var STORE_DEF={
   catalog:{
     header:'🛍️ *KATALOG PRODUK*\nSelamat datang! Silakan pilih produk dari daftar di bawah.\nKetik nama produk untuk melihat detail & harga.\n────────────────────',
+    categoryHeader:'📂 *{category}*',uncategorizedHeader:'',
     item:'• {value}',separator:'\n',empty:'Belum ada produk di katalog.',
     footer:'────────────────────\n📌 Tanyakan stok terlebih dahulu sebelum order.\n🗓️ {date} · {time} WIB'
   },
@@ -2261,36 +2276,93 @@ function bindStModeBar(box,rerenderFn){
   });
 }
 
-/* 1. Katalog Produk + Template Katalog + Live Preview */
+/* 1. Katalog Produk + Kategori Opsional + Template Katalog + Live Preview */
 function renderStoreCatalog(){
   var box=$('ab-catalog');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat katalog…</p>';loadStore(true);return}
   var g=stScopeGroup(),isGl=!!g.global,scopeId=isGl?null:g.id;
   var prods=APP.store.products||[],hiddenProds=APP.store.hiddenProducts||[];
-  var rc=(APP.store.renderConfig&&APP.store.renderConfig.catalog)||STORE_DEF.catalog;
-  var bar=stScopeBarHtml('Katalog')+stModeBar('Fokus kelola produk & lihat pratinjau cepat.','Kelola produk, ubah template katalog, dan lihat pratinjau langsung.');
+  var rc=Object.assign({},STORE_DEF.catalog,(APP.store.renderConfig&&APP.store.renderConfig.catalog)||{});
+  var bar=stScopeBarHtml('Katalog')+stModeBar('Fokus kelola produk, kategori, dan pratinjau cepat.','Kelola produk, kategori, ubah template katalog, dan lihat pratinjau langsung.');
   var adv=!!APP.storeAdv;
+
+  // Kumpulkan daftar kategori unik untuk quick-pick chips & pengelompokan accordion
+  var secMap={},secList=[];
+  prods.forEach(function(p){
+    var s=String(p.section||'').trim();
+    if(!s)return;
+    var k=s.toLowerCase();
+    if(!secMap[k]){secMap[k]=s;secList.push(s)}
+  });
+  secList.sort(function(a,b){return a.localeCompare(b,'id',{sensitivity:'base'})});
+
+  function renderProdRow(p){
+    var src=p.source||'global';
+    var delBtns=isGl
+      ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus Global</button>'
+      : (src==='group'
+        ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus</button>'
+        : '<button type="button" class="btn alt sm" data-st-dp="'+esc(p.category)+'">Hapus di grup</button><button type="button" class="btn danger sm" data-st-dp-gl="'+esc(p.category)+'">Hapus Global</button>');
+    return '<div class="store-row"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>'+esc(p.category)+'</b>'+stSrcBadge(src,isGl)+'</div><pre>'+esc(p.detail)+'</pre></div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0"><button type="button" class="btn alt sm" data-st-ep="'+esc(p.category)+'">Edit</button>'+delBtns+'</div></div>';
+  }
+
+  function renderGroupedList(){
+    if(!prods.length){
+      return '<p class="hint" style="margin-top:8px">Belum ada produk. Tambahkan dari form di atas atau via WA: <code>'+esc(PFX())+'addlist [kategori |] &lt;nama&gt;</code>.</p>';
+    }
+    if(!secList.length){
+      return '<div class="store-list">'+prods.map(renderProdRow).join('')+'</div>';
+    }
+    var bySec={},uncat=[];
+    prods.forEach(function(p){
+      var s=String(p.section||'').trim();
+      if(!s){uncat.push(p);return}
+      var k=s.toLowerCase();
+      if(!bySec[k])bySec[k]={label:secMap[k]||s,items:[]};
+      bySec[k].items.push(p);
+    });
+    var html='<div class="cat-acc-list">';
+    secList.forEach(function(s){
+      var grp=bySec[s.toLowerCase()];if(!grp)return;
+      html+='<details class="cat-acc" open>'+
+        '<summary class="cat-sum"><span class="cat-sum-l"><b>'+esc(grp.label)+'</b><span class="cat-sum-cnt">'+grp.items.length+' item</span></span>'+
+        '<button type="button" class="btn alt sm cat-add-btn" data-st-add-sec="'+esc(grp.label)+'" aria-label="Tambah produk di kategori '+esc(grp.label)+'">+ Tambah</button></summary>'+
+        '<div class="cat-acc-body">'+grp.items.map(renderProdRow).join('')+'</div></details>';
+    });
+    if(uncat.length){
+      html+='<details class="cat-acc" open>'+
+        '<summary class="cat-sum"><span class="cat-sum-l"><b>Tanpa Kategori</b><span class="cat-sum-cnt">'+uncat.length+' item</span></span>'+
+        '<button type="button" class="btn alt sm cat-add-btn" data-st-add-sec="" aria-label="Tambah produk tanpa kategori">+ Tambah</button></summary>'+
+        '<div class="cat-acc-body">'+uncat.map(renderProdRow).join('')+'</div></details>';
+    }
+    html+='</div>';
+    return html;
+  }
+
+  var chipsHtml=secList.length
+    ? '<div class="cat-chips" role="group" aria-label="Pilih cepat kategori">'+
+        '<button type="button" class="cat-chip" data-st-pick-sec="">Tanpa kategori</button>'+
+        secList.map(function(s){return '<button type="button" class="cat-chip" data-st-pick-sec="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+
+      '</div>'
+    : '';
+
   box.innerHTML=bar+
     '<div class="edit">'+
       '<div class="stack">'+
         '<div class="card"><h3>Tambah / Edit Produk '+(isGl?'(Global)':'('+esc(g.name)+')')+'</h3>'+
-          '<p class="hint" style="margin-top:4px">Pembeli cukup mengetik nama produk (tanpa prefix) untuk auto-detail. Pakai <code>{user}</code> untuk mention pembeli.</p>'+
+          '<p class="hint" style="margin-top:4px">Pembeli cukup mengetik nama produk (tanpa prefix) untuk auto-detail. Kategori bersifat opsional untuk mengelompokkan daftar di <code>'+esc(PFX())+'list</code>.</p>'+
           '<form id="stProdForm" class="stack" style="margin-top:14px">'+
-            '<div><label class="lab" for="stProdCat">Nama produk / kata kunci</label><input class="inp" id="stProdCat" maxlength="60" placeholder="Contoh: am, netflix, spotify"></div>'+
+            '<div class="cat-form-row">'+
+              '<div><label class="lab" for="stProdSec">Kategori (opsional)</label><input class="inp" id="stProdSec" maxlength="60" placeholder="Kosongkan jika tanpa kategori"></div>'+
+              '<div><label class="lab" for="stProdCat">Nama produk / kata kunci</label><input class="inp" id="stProdCat" maxlength="60" placeholder="Contoh: am, netflix, spotify"></div>'+
+            '</div>'+
+            chipsHtml+
             '<div><label class="lab" for="stProdDet">Detail produk</label><textarea class="inp" id="stProdDet" rows="4" maxlength="4000" placeholder="Halo {user}! Harga & detail produk..."></textarea></div>'+
             '<div><button type="submit" class="btn sm" id="stProdSave">'+(isGl?'Simpan ke Global':'Simpan ke grup ini')+'</button></div>'+
           '</form>'+
-          '<div style="margin-top:18px"><span class="lab">Daftar produk ('+prods.length+')</span>'+
-          (prods.length?'<div class="store-list">'+prods.map(function(p){
-            var src=p.source||'global';
-            var delBtns=isGl
-              ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus Global</button>'
-              : (src==='group'
-                ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus</button>'
-                : '<button type="button" class="btn alt sm" data-st-dp="'+esc(p.category)+'">Hapus di grup</button><button type="button" class="btn danger sm" data-st-dp-gl="'+esc(p.category)+'">Hapus Global</button>');
-            return '<div class="store-row"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>'+esc(p.category)+'</b>'+stSrcBadge(src,isGl)+'</div><pre>'+esc(p.detail)+'</pre></div>'+
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0"><button type="button" class="btn alt sm" data-st-ep="'+esc(p.category)+'">Edit</button>'+delBtns+'</div></div>';
-          }).join('')+'</div>':'<p class="hint" style="margin-top:8px">Belum ada produk. Tambahkan dari form di atas atau via WA: <code>'+esc(PFX())+'addlist &lt;nama&gt;</code>.</p>')+
+          '<div style="margin-top:18px"><span class="lab">Daftar produk ('+prods.length+(secList.length?' · '+secList.length+' kategori':'')+')</span>'+
+          renderGroupedList()+
           '</div>'+
           (!isGl&&hiddenProds.length?'<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><span class="lab">Disembunyikan dari Global ('+hiddenProds.length+')</span><div class="store-list" style="margin-top:8px">'+hiddenProds.map(function(hp){
             return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(hp.category)+'</b><p class="hint" style="margin:2px 0 0">Disembunyikan di grup ini (masih ada di Global)</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt sm" data-st-rp="'+esc(hp.category)+'">Pulihkan</button><button type="button" class="btn danger sm" data-st-dp-gl="'+esc(hp.category)+'">Hapus Global</button></div></div>';
@@ -2300,6 +2372,8 @@ function renderStoreCatalog(){
           '<p class="hint" style="margin-top:4px">Ubah tampilan pesan saat pembeli mengetik <code>'+esc(PFX())+'list</code>. Perubahan langsung terlihat di pratinjau.</p>'+
           '<form id="stCatTplForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stCatH">Header</label><textarea class="inp" id="stCatH" rows="4" maxlength="2000">'+esc(rc.header||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
+            '<div><label class="lab" for="stCatCH">Format judul kategori (jika pakai kategori)</label><input class="inp" id="stCatCH" maxlength="200" value="'+esc(rc.categoryHeader||'📂 *{category}*')+'">'+vbar(['category'])+'</div>'+
+            '<div><label class="lab" for="stCatUH">Judul produk tanpa kategori (opsional)</label><input class="inp" id="stCatUH" maxlength="200" placeholder="Kosongkan agar tampil tanpa judul" value="'+esc(rc.uncategorizedHeader||'')+'"></div>'+
             '<div><label class="lab" for="stCatI">Format tiap produk</label><input class="inp" id="stCatI" maxlength="200" value="'+esc(rc.item||'• {value}')+'">'+vbar(['value'])+'</div>'+
             '<div><label class="lab" for="stCatE">Teks jika kosong</label><input class="inp" id="stCatE" maxlength="200" value="'+esc(rc.empty||'')+'"></div>'+
             '<div><label class="lab" for="stCatF">Footer</label><textarea class="inp" id="stCatF" rows="3" maxlength="2000">'+esc(rc.footer||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
@@ -2307,33 +2381,101 @@ function renderStoreCatalog(){
           '</form>'+
         '</div>'+
       '</div>'+
-      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'list)</span><div id="stCatPrev"></div><p class="hint">Pratinjau otomatis diperbarui saat kamu mengubah daftar produk atau template.</p></div>'+
+      '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'list)</span><div id="stCatPrev"></div><p class="hint">Pratinjau otomatis diperbarui saat kamu mengubah kategori, produk, atau template.</p></div>'+
     '</div>';
   bindStScopeBar(box);
   bindStModeBar(box,renderStoreCatalog);
 
+  function syncChipActive(){
+    var cur=($('stProdSec').value||'').trim().toLowerCase();
+    $$('[data-st-pick-sec]',box).forEach(function(ch){
+      var val=String(ch.getAttribute('data-st-pick-sec')||'').trim().toLowerCase();
+      ch.classList.toggle('on',val===cur);
+    });
+  }
+  syncChipActive();
+  $('stProdSec').addEventListener('input',syncChipActive);
+  $$('[data-st-pick-sec]',box).forEach(function(ch){
+    ch.addEventListener('click',function(){
+      $('stProdSec').value=ch.getAttribute('data-st-pick-sec')||'';
+      syncChipActive();
+      $('stProdCat').focus();
+    });
+  });
+  $$('[data-st-add-sec]',box).forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      $('stProdSec').value=btn.getAttribute('data-st-add-sec')||'';
+      syncChipActive();
+      $('stProdCat').value='';$('stProdDet').value='';
+      $('stProdCat').scrollIntoView({behavior:'smooth',block:'center'});
+      $('stProdCat').focus();
+    });
+  });
+
   function drawCatPrev(){
-    var nv=stNowVars(),h=$('stCatH').value,it=$('stCatI').value||'• {value}',em=$('stCatE').value,f=$('stCatF').value;
-    var names=prods.length?prods.map(function(p){return p.category}).sort(function(a,b){return a.localeCompare(b,'id',{sensitivity:'base'})}):['Alight Motion','Netflix','Spotify'];
-    var body=names.length?names.map(function(x){return stTpl(it,Object.assign({value:x},nv))}).join('\n'):stTpl(em,nv);
-    var txt=[stTpl(h,nv),body,stTpl(f,nv)].filter(function(s){return s!==''}).join('\n');
+    var nv=stNowVars(),h=$('stCatH').value,ch=$('stCatCH').value||'📂 *{category}*',uh=$('stCatUH').value||'',it=$('stCatI').value||'• {value}',em=$('stCatE').value,f=$('stCatF').value;
+    var items=prods.length
+      ? prods.map(function(p){return{name:p.category,section:String(p.section||'').trim()}})
+      : [{name:'Produk A',section:'Kategori 1'},{name:'Produk B',section:'Kategori 1'},{name:'Produk C',section:'Kategori 2'}];
+    var hasSec=items.some(function(x){return !!x.section});
+    var body='';
+    if(!items.length){
+      body=stTpl(em,nv);
+    }else if(!hasSec){
+      var flat=items.map(function(x){return x.name}).sort(function(a,b){return a.localeCompare(b,'id',{sensitivity:'base'})});
+      body=flat.map(function(x){return stTpl(it,Object.assign({value:x,category:''},nv))}).join('\n');
+    }else{
+      var gm={},gk=[],uc=[];
+      items.forEach(function(x){
+        if(!x.section){uc.push(x.name);return}
+        var k=x.section.toLowerCase();
+        if(!gm[k]){gm[k]={label:x.section,list:[]};gk.push(k)}
+        gm[k].list.push(x.name);
+      });
+      gk.sort(function(a,b){return gm[a].label.localeCompare(gm[b].label,'id',{sensitivity:'base'})});
+      var blocks=gk.map(function(k){
+        var gr=gm[k];
+        var sorted=gr.list.slice().sort(function(a,b){return a.localeCompare(b,'id',{sensitivity:'base'})});
+        var hdr=stTpl(ch,Object.assign({category:gr.label},nv));
+        var rows=sorted.map(function(v){return stTpl(it,Object.assign({value:v,category:gr.label},nv))}).join('\n');
+        return [hdr,rows].filter(Boolean).join('\n');
+      });
+      if(uc.length){
+        var su=uc.slice().sort(function(a,b){return a.localeCompare(b,'id',{sensitivity:'base'})});
+        var uhdr=uh?stTpl(uh,nv):'';
+        var urows=su.map(function(v){return stTpl(it,Object.assign({value:v,category:''},nv))}).join('\n');
+        blocks.push([uhdr,urows].filter(Boolean).join('\n'));
+      }
+      body=blocks.join('\n\n');
+    }
+    var joiner=hasSec?'\n\n':'\n';
+    var txt=[stTpl(h,nv),body,stTpl(f,nv)].filter(function(s){return s!==''}).join(joiner);
     $('stCatPrev').innerHTML='<div class="mnu">'+fmtMd(txt)+'</div>';
   }
   drawCatPrev();
-  ['stCatH','stCatI','stCatE','stCatF'].forEach(function(id){$(id).addEventListener('input',drawCatPrev)});
+  ['stCatH','stCatCH','stCatUH','stCatI','stCatE','stCatF'].forEach(function(id){$(id).addEventListener('input',drawCatPrev)});
   $('stCatTplForm').addEventListener('click',function(e){
     var v=e.target.closest('[data-v]');if(!v)return;
     var ta=v.closest('div').parentNode.querySelector('textarea,input');if(!ta)return;
     ta.value+=v.getAttribute('data-v');ta.focus();drawCatPrev();
   });
   $('stCatReset').addEventListener('click',function(){
-    $('stCatH').value=STORE_DEF.catalog.header;$('stCatI').value=STORE_DEF.catalog.item;
+    $('stCatH').value=STORE_DEF.catalog.header;$('stCatCH').value=STORE_DEF.catalog.categoryHeader;
+    $('stCatUH').value=STORE_DEF.catalog.uncategorizedHeader;$('stCatI').value=STORE_DEF.catalog.item;
     $('stCatE').value=STORE_DEF.catalog.empty;$('stCatF').value=STORE_DEF.catalog.footer;
-    drawCatPrev();toast('Diisi ulang ke default — klik Simpan template untuk menerapkan');
+    drawCatPrev();toast('Diisi ulang ke default. Klik Simpan template untuk menerapkan.');
   });
   $('stCatTplForm').addEventListener('submit',function(e){
     e.preventDefault();var btn=$('stCatSave');btn.disabled=true;
-    var catCfg={header:$('stCatH').value,item:$('stCatI').value,empty:$('stCatE').value,footer:$('stCatF').value};
+    var catCfg={
+      header:$('stCatH').value,
+      categoryHeader:$('stCatCH').value,
+      uncategorizedHeader:$('stCatUH').value,
+      item:$('stCatI').value,
+      empty:$('stCatE').value,
+      footer:$('stCatF').value
+    };
     api.setStoreSettings(CUR.id,{renderConfig:{catalog:catCfg}}).then(function(){
       APP.store.renderConfig=APP.store.renderConfig||{};
       APP.store.renderConfig.catalog=Object.assign({},APP.store.renderConfig.catalog,catCfg);
@@ -2342,10 +2484,10 @@ function renderStoreCatalog(){
   });
   $('stProdForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var cat=$('stProdCat').value.trim(),det=$('stProdDet').value.trim();
+    var sec=$('stProdSec').value.trim(),cat=$('stProdCat').value.trim(),det=$('stProdDet').value.trim();
     if(!cat||!det){toast('Isi nama produk dan detailnya dulu');return}
     var btn=$('stProdSave');btn.disabled=true;
-    api.setStoreProduct(CUR.id,{category:cat,detail:det,group:scopeId||undefined}).then(function(r){
+    api.setStoreProduct(CUR.id,{category:cat,detail:det,section:sec,group:scopeId||undefined}).then(function(r){
       APP.store.products=r.products||APP.store.products;
       if(r.hiddenProducts)APP.store.hiddenProducts=r.hiddenProducts;
       toast(isGl?'Produk Global disimpan':'Produk disimpan untuk grup ini');renderStoreCatalog();
@@ -2353,7 +2495,13 @@ function renderStoreCatalog(){
   });
   $$('[data-st-ep]',box).forEach(function(b){b.addEventListener('click',function(){
     var cat=b.getAttribute('data-st-ep'),p=prods.filter(function(x){return x.category===cat})[0];
-    if(!p)return;$('stProdCat').value=p.category;$('stProdDet').value=p.detail;$('stProdCat').focus();
+    if(!p)return;
+    $('stProdSec').value=p.section||'';
+    $('stProdCat').value=p.category;
+    $('stProdDet').value=p.detail;
+    syncChipActive();
+    $('stProdCat').scrollIntoView({behavior:'smooth',block:'center'});
+    $('stProdCat').focus();
   })});
   $$('[data-st-dp]',box).forEach(function(b){b.addEventListener('click',function(){
     var cat=b.getAttribute('data-st-dp');

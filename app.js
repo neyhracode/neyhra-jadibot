@@ -753,6 +753,7 @@ app.get('/api/bots/:id/store', forward(req => bot.getStore(req.params.id, req.qu
 app.put('/api/bots/:id/store/products', forward(req => bot.setStoreProduct(req.params.id, {
     category: String(req.body?.category || ''),
     detail: String(req.body?.detail || ''),
+    section: String(req.body?.section || ''),
     ...(req.body?.group ? { group: String(req.body.group) } : {}),
     ...(req.body?.restore === true ? { restore: true } : {})
 })));
