@@ -15,7 +15,9 @@
 //    Sinkronisasi berkala (kalau perlu) lewat /api/cron/sync yang dipanggil
 //    Vercel Cron dengan secret.
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Buffer } from 'node:buffer';
 
 import express from 'express';
@@ -26,7 +28,9 @@ import {
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
     approveOrder, rejectOrder, markOrderActivated,
     putOauthState, takeOauthState, rateLimitHit,
-    getPricingDoc, savePricingDoc, newId
+    getPricingDoc, savePricingDoc,
+    getCatalogDoc, saveCatalogDoc, isValidCatalogPayload,
+    newId
 } from './lib/store.js';
 import { DEFAULT_PRICING, PLAN_KEYS, PLAN_NAME, effectivePrice } from './lib/pricing.js';
 import { createBotClient } from './lib/bot-client.js';
@@ -126,11 +130,19 @@ app.use((req, res, next) => {
 app.set('trust proxy', true); // di belakang Vercel proxy
 
 app.use('/api/bots/:id/store/qris', express.json({ limit: '3mb' }));
+app.use('/api/internal/catalog/sync', express.json({
+    limit: '2mb',
+    verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); }
+}));
 app.use(express.json({ limit: '64kb' }));
 
-// CSRF double-submit untuk POST/PUT/DELETE /api/*
+// CSRF double-submit untuk POST/PUT/DELETE /api/* (kecuali cron & internal HMAC bot-to-web)
 app.use((req, res, next) => {
-    if (['POST', 'PUT', 'DELETE'].includes(req.method) && req.path.startsWith('/api/') && !req.path.startsWith('/api/cron/') && req.path !== '/api/admin/login') {
+    if (['POST', 'PUT', 'DELETE'].includes(req.method)
+        && req.path.startsWith('/api/')
+        && !req.path.startsWith('/api/cron/')
+        && !req.path.startsWith('/api/internal/')
+        && req.path !== '/api/admin/login') {
         const cookies = parseCookies(req);
         const cookieToken = cookies[CSRF_COOKIE];
         const headerToken = req.headers['x-csrf-token'];
@@ -579,24 +591,140 @@ app.get('/api/public/stats', async (_req, res) => {
     }
 });
 
-// Katalog plugin & command Schema-Driven (auto-detect dari folder plugins/ bot; cache 15 detik)
-let catalogCache = { at: 0, data: null };
-app.get('/api/catalog', async (req, res) => {
-    const now = Date.now();
-    const force = req.query.fresh === '1';
-    if (!force && catalogCache.data && now - catalogCache.at < 15_000) {
-        res.setHeader('Cache-Control', 'private, max-age=15');
-        return res.json(catalogCache.data);
+// ── Katalog Plugin & Command Schema-Driven (Serverless-ready via MongoDB) ──
+// Arsitektur 3 lapis untuk Web (Vercel serverless) <-> MongoDB <-> Bot (Pterodactyl):
+//  1. Push: Bot Pterodactyl mendorong katalog ke POST /api/internal/catalog/sync saat start -> simpan ke MongoDB.
+//  2. Pull: Jika MongoDB kosong/stale (>60d) atau ?fresh=1, Vercel menarik GET /internal/catalog dari bot -> simpan ke MongoDB.
+//  3. Fallback: Jika bot sedang restart/offline/belum di-update, tetap sajikan dari MongoDB (atau bundle public/catalog-demo.json).
+const CATALOG_STALE_MS = 60_000;
+const APP_DIR = path.dirname(fileURLToPath(import.meta.url));
+let bundledCatalogCache = null;
+
+const loadBundledCatalog = async () => {
+    if (bundledCatalogCache) return bundledCatalogCache;
+    try {
+        const raw = await fs.readFile(path.join(APP_DIR, 'public', 'catalog-demo.json'), 'utf8');
+        const parsed = JSON.parse(raw);
+        if (isValidCatalogPayload(parsed)) {
+            bundledCatalogCache = parsed;
+            return parsed;
+        }
+    } catch { /* abaikan bila file fallback tidak ada */ }
+    return null;
+};
+
+const verifyBotHmac = req => {
+    if (!INTERNAL_KEY) return false;
+    const ts = String(req.headers['x-timestamp'] || '');
+    const sig = String(req.headers['x-signature'] || '');
+    const tsNum = Number(ts);
+    if (!ts || !sig || !Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum) > 5 * 60_000) {
+        return false;
+    }
+    const rawBody = typeof req.rawBody === 'string' ? req.rawBody : JSON.stringify(req.body || {});
+    const bodyHash = crypto.createHash('sha256').update(rawBody).digest('hex');
+    const urlPath = req.originalUrl || req.url || '/api/internal/catalog/sync';
+    const expected = crypto.createHmac('sha256', INTERNAL_KEY)
+        .update(`${ts}${req.method.toUpperCase()}${urlPath}${bodyHash}`)
+        .digest('hex');
+    return safeEqual(expected, sig);
+};
+
+app.post('/api/internal/catalog/sync', async (req, res) => {
+    if (!verifyBotHmac(req)) {
+        return res.status(401).json({ error: 'signature tidak valid' });
+    }
+    if (!isValidCatalogPayload(req.body)) {
+        return res.status(400).json({ error: 'payload katalog tidak valid' });
     }
     try {
-        const data = await bot.getCatalog();
-        catalogCache = { at: now, data };
-        res.setHeader('Cache-Control', 'private, max-age=15');
-        return res.json(data);
+        await readyIndexes();
+        const saved = await saveCatalogDoc(req.body, 'bot-push');
+        return res.json({
+            ok: true,
+            hash: saved.hash,
+            updated_at: saved.updated_at,
+            plugins: saved.catalog.plugins.length,
+            commands: saved.catalog.commands.length
+        });
     } catch (err) {
-        if (catalogCache.data) return res.json(catalogCache.data);
-        return res.status(err.statusCode || 502).json({ error: err.message || 'gagal memuat katalog plugin' });
+        console.error('[catalog] sync push gagal:', err?.message || err);
+        return res.status(err.statusCode || 500).json({ error: err.message || 'gagal menyimpan katalog' });
     }
+});
+
+app.get('/api/catalog', async (req, res) => {
+    const force = req.query.fresh === '1';
+    let mongoDoc = null;
+    try {
+        mongoDoc = await getCatalogDoc();
+    } catch (err) {
+        console.warn('[catalog] baca MongoDB gagal:', err?.message || err);
+    }
+
+    const updatedMs = mongoDoc?.updated_at ? Date.parse(mongoDoc.updated_at) : 0;
+    const isFreshMongo = !force && mongoDoc && Number.isFinite(updatedMs) && (Date.now() - updatedMs < CATALOG_STALE_MS);
+
+    if (isFreshMongo) {
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json({
+            ok: true,
+            ...mongoDoc.catalog,
+            _meta: { source: mongoDoc.source || 'mongo', updated_at: mongoDoc.updated_at, hash: mongoDoc.hash }
+        });
+    }
+
+    // Coba tarik terbaru dari bot Pterodactyl lalu simpan ke MongoDB (persisten lintas instance serverless)
+    try {
+        const live = await bot.getCatalog({ timeoutMs: force ? 8_000 : 4_500 });
+        if (isValidCatalogPayload(live)) {
+            let saved = null;
+            try {
+                await readyIndexes();
+                saved = await saveCatalogDoc(live, 'bot-pull');
+            } catch (saveErr) {
+                console.warn('[catalog] simpan ke MongoDB gagal (tetap kirim live):', saveErr?.message || saveErr);
+            }
+            res.setHeader('Cache-Control', force ? 'no-store' : 'private, max-age=15');
+            return res.json({
+                ok: true,
+                schemaVersion: Number(live.schemaVersion || 1),
+                plugins: live.plugins,
+                commands: live.commands,
+                categories: live.categories,
+                _meta: {
+                    source: 'bot-pull',
+                    updated_at: saved?.updated_at || new Date().toISOString(),
+                    hash: saved?.hash || null
+                }
+            });
+        }
+    } catch (err) {
+        console.warn('[catalog] pull dari bot gagal, pakai fallback:', err?.message || err);
+    }
+
+    // Fallback 1: snapshot terakhir di MongoDB (tetap jalan walau panel bot sedang restart/offline)
+    if (mongoDoc) {
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json({
+            ok: true,
+            ...mongoDoc.catalog,
+            _meta: { source: 'mongo-fallback', updated_at: mongoDoc.updated_at, hash: mongoDoc.hash, stale: true }
+        });
+    }
+
+    // Fallback 2: bundle bawaan (mencegah dashboard error bila Vercel di-deploy sebelum bot Pterodactyl di-update)
+    const bundled = await loadBundledCatalog();
+    if (bundled) {
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json({
+            ok: true,
+            ...bundled,
+            _meta: { source: 'bundled-fallback', updated_at: null, stale: true }
+        });
+    }
+
+    return res.status(502).json({ error: 'Katalog plugin belum tersedia. Pastikan server bot sudah aktif & tersinkron.' });
 });
 
 // ── API: order manual (bayar lewat chat WhatsApp ke admin) ──

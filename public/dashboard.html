@@ -2296,7 +2296,7 @@ function renderItems(kind){
   var g=groupById(APP.selPlug);
   box.innerHTML='<div class="card gp-bar"><span class="lab">Grup</span><div class="gp-row"><div id="gpSel"></div>'+
     '<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label></div>'+
-    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p>'+(g.enabled?'<p style="margin-top:12px"><button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button></p>':'')+'</div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih grup',value:g.id,
     options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:(x.enabled?'Aktif':'Nonaktif')+(x.tier?' · '+String(x.tier).toUpperCase():'')}}),
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
@@ -3243,7 +3243,12 @@ $('app').addEventListener('click',function(e){
       if(A===APP)renderGroupList();
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='catretry'){
-    loadCatalog(true);
+    btn.setAttribute('aria-busy','true');
+    APP.plug={};
+    loadCatalog(true).then(function(){
+      btn.removeAttribute('aria-busy');
+      toast(CATALOG_ERR?'Gagal menyegarkan katalog: '+CATALOG_ERR:'Katalog plugin diperbarui');
+    });
   }else if(a==='pall'){
     var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS.filter(function(x){return !x.parent}):PLUGINS).map(function(x){return x.key});
     if(!confirm('Matikan semua '+lbl+' di grup \u201C'+g.name+'\u201D? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
