@@ -718,18 +718,32 @@ app.delete('/api/bots/:id/commands', forward(req => bot.delCustomCmd(req.params.
 app.delete('/api/bots/:id/leaderboard', forward(req => bot.resetLeaderboard(req.params.id, req.query.group)));
 app.get('/api/bots/:id/leaderboard', forward(req => bot.leaderboard(req.params.id, req.query.group)));
 
-// ── API: Mode Store (katalog, payment, tema, keamanan, QRIS) ──
-app.get('/api/bots/:id/store', forward(req => bot.getStore(req.params.id)));
+// ── API: Mode Store (katalog, payment, tema, keamanan, QRIS; dukung scope Global / per-grup) ──
+app.get('/api/bots/:id/store', forward(req => bot.getStore(req.params.id, req.query.group ? String(req.query.group) : undefined)));
 app.put('/api/bots/:id/store/products', forward(req => bot.setStoreProduct(req.params.id, {
     category: String(req.body?.category || ''),
-    detail: String(req.body?.detail || '')
+    detail: String(req.body?.detail || ''),
+    ...(req.body?.group ? { group: String(req.body.group) } : {}),
+    ...(req.body?.restore === true ? { restore: true } : {})
 })));
-app.delete('/api/bots/:id/store/products', forward(req => bot.delStoreProduct(req.params.id, String(req.query.category || ''))));
+app.delete('/api/bots/:id/store/products', forward(req => bot.delStoreProduct(
+    req.params.id,
+    String(req.query.category || ''),
+    req.query.group ? String(req.query.group) : undefined,
+    req.query.alsoGlobal === '1' || req.query.alsoGlobal === 'true'
+)));
 app.put('/api/bots/:id/store/payments', forward(req => bot.setStorePayment(req.params.id, {
     name: String(req.body?.name || ''),
-    value: String(req.body?.value || '')
+    value: String(req.body?.value || ''),
+    ...(req.body?.group ? { group: String(req.body.group) } : {}),
+    ...(req.body?.restore === true ? { restore: true } : {})
 })));
-app.delete('/api/bots/:id/store/payments', forward(req => bot.delStorePayment(req.params.id, String(req.query.name || ''))));
+app.delete('/api/bots/:id/store/payments', forward(req => bot.delStorePayment(
+    req.params.id,
+    String(req.query.name || ''),
+    req.query.group ? String(req.query.group) : undefined,
+    req.query.alsoGlobal === '1' || req.query.alsoGlobal === 'true'
+)));
 app.put('/api/bots/:id/store/settings', forward(req => bot.setStoreSettings(req.params.id, req.body || {})));
 app.put('/api/bots/:id/store/qris', rateLimit('qris-upload', 15, 15 * 60_000), forward(req => bot.setStoreQris(req.params.id, { data: String(req.body?.data || '') })));
 app.get('/api/bots/:id/store/qris', async (req, res) => {

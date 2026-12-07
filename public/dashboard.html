@@ -914,12 +914,27 @@ var api={
   },
   plugins:function(id,gid){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins');
-    var st=demo.plug[gid]||{};
-    return later({plugins:ITEMS.map(function(p){var x=st[p.key]||{};return{key:p.key,enabled:!!x.enabled,config:x.config||null}})});
+    var isGl=(gid==='__global__'),st=demo.plug[gid]||{},gl=isGl?{}:(demo.plug['__global__']||{});
+    return later({
+      isGlobal:isGl,
+      plugins:ITEMS.map(function(p){
+        var g=st[p.key],gb=gl[p.key];
+        if(isGl)return{key:p.key,enabled:!!(g&&g.enabled),config:(g&&g.config)||null,inherited:false,hasOverride:!!g};
+        var en=g?!!g.enabled:(gb?!!gb.enabled:false);
+        var cfg=(g&&g.config!=null)?g.config:((gb&&gb.config)||null);
+        return{key:p.key,enabled:en,config:cfg,inherited:!g&&!!gb,hasOverride:!!g,globalEnabled:!!(gb&&gb.enabled)};
+      })
+    });
   },
   setPlugin:function(id,gid,key,body){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/groups/'+encodeURIComponent(gid)+'/plugins/'+encodeURIComponent(key),body);
-    var st=demo.plug[gid]=demo.plug[gid]||{};st[key]=Object.assign({},st[key],body);return later({ok:true});
+    var st=demo.plug[gid]=demo.plug[gid]||{};
+    if(body&&body.reset===true&&gid!=='__global__'){
+      delete st[key];
+      var gb=(demo.plug['__global__']||{})[key];
+      return later({ok:true,reset:true,enabled:!!(gb&&gb.enabled),config:(gb&&gb.config)||null});
+    }
+    st[key]=Object.assign({},st[key],body);return later({ok:true});
   },
   customCmds:function(id){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/commands');
@@ -955,63 +970,166 @@ var api={
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/leaderboard?group='+encodeURIComponent(gid));
     return later({entries:demoLb(id,gid)});
   },
-  store:function(id){
-    if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/store');
+  store:function(id,group){
+    var g=(group&&group!=='__global__')?String(group):null;
+    if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/store'+(g?'?group='+encodeURIComponent(g):''));
     demo.store=demo.store||{};
     if(!demo.store[id])demo.store[id]={
       products:[{category:'am',detail:'Halo {user}!\nAlight Motion Premium 1 Bulan: Rp15.000\nKetik *payment* untuk lanjut order.'}],
+      groupProducts:{},
       payments:[{name:'dana',value:'081234567890 a.n Toko'}],
+      groupPayments:{},
       renderConfig:JSON.parse(JSON.stringify({catalog:STORE_DEF.catalog,payment:STORE_DEF.payment,orderStatus:STORE_DEF.orderStatus,groupNotify:STORE_DEF.groupNotify})),
       antipm:{enabled:false,warn:true,warnText:''},
       trustedPm:[],
       self:{global:false,groups:{}},
       groupNotifyEnabled:false,
+      qrisEnabled:true,
       disabledCmds:[],
+      groupDisabledCmds:{},
       qrisUpdatedAt:null
     };
-    return later(demo.store[id]);
+    var st=demo.store[id];
+    var buildMerged=function(baseArr,gMap,keyField){
+      var gm=(g&&gMap[g])||{};
+      var byKey={},hidden=[];
+      baseArr.forEach(function(it){
+        var k=String(it[keyField]).toLowerCase();
+        var ov=gm[k];
+        if(ov&&ov.deleted){hidden.push(Object.assign({},it,{source:'global'}));return}
+        if(ov){byKey[k]=Object.assign({},ov,{source:'override'})}
+        else{byKey[k]=Object.assign({},it,{source:'global'})}
+      });
+      Object.keys(gm).forEach(function(k){
+        var ov=gm[k];
+        if(ov&&!ov.deleted&&!byKey[k])byKey[k]=Object.assign({},ov,{source:'group'});
+      });
+      return{list:Object.keys(byKey).map(function(k){return byKey[k]}),hidden:hidden};
+    };
+    var prodRes=g?buildMerged(st.products,st.groupProducts,'category'):{list:st.products.map(function(x){return Object.assign({},x,{source:'global'})}),hidden:[]};
+    var payRes=g?buildMerged(st.payments,st.groupPayments,'name'):{list:st.payments.map(function(x){return Object.assign({},x,{source:'global'})}),hidden:[]};
+    var gOv=(g&&st.groupDisabledCmds[g])||{};
+    var effDis=st.disabledCmds.slice();
+    Object.keys(gOv).forEach(function(k){
+      var idx=effDis.indexOf(k);
+      if(gOv[k]&&idx===-1)effDis.push(k);
+      else if(!gOv[k]&&idx>-1)effDis.splice(idx,1);
+    });
+    return later({
+      group:g||'__global__',
+      products:prodRes.list,
+      hiddenProducts:prodRes.hidden,
+      payments:payRes.list,
+      hiddenPayments:payRes.hidden,
+      renderConfig:st.renderConfig,
+      antipm:st.antipm,
+      trustedPm:st.trustedPm,
+      self:st.self,
+      groupNotifyEnabled:st.groupNotifyEnabled,
+      qrisEnabled:st.qrisEnabled,
+      disabledCmds:effDis,
+      globalDisabledCmds:st.disabledCmds.slice(),
+      groupDisabledCmdOverrides:Object.assign({},gOv),
+      qrisUpdatedAt:st.qrisUpdatedAt
+    });
   },
   setStoreProduct:function(id,b){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/products',b);
-    return api.store(id).then(function(){
-      var a=demo.store[id].products,i=a.findIndex(function(x){return x.category.toLowerCase()===b.category.toLowerCase()});
-      if(i>-1)a[i]={category:b.category,detail:b.detail};else a.push({category:b.category,detail:b.detail});
-      return {ok:true,products:a.slice()};
+    var g=(b&&b.group&&b.group!=='__global__')?String(b.group):null;
+    return api.store(id,g).then(function(){
+      var st=demo.store[id],k=String(b.category||'').trim().toLowerCase();
+      if(!g){
+        var i=st.products.findIndex(function(x){return x.category.toLowerCase()===k});
+        if(i>-1)st.products[i]={category:b.category,detail:b.detail};else st.products.push({category:b.category,detail:b.detail});
+      }else{
+        var gm=st.groupProducts[g]=st.groupProducts[g]||{};
+        if(b.restore===true)delete gm[k];
+        else gm[k]={category:b.category,detail:b.detail,deleted:false};
+      }
+      return api.store(id,g).then(function(r){return{ok:true,products:r.products,hiddenProducts:r.hiddenProducts}});
     });
   },
-  delStoreProduct:function(id,cat){
-    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/products?category='+encodeURIComponent(cat));
-    return api.store(id).then(function(){
-      demo.store[id].products=demo.store[id].products.filter(function(x){return x.category.toLowerCase()!==cat.toLowerCase()});
-      return {ok:true,products:demo.store[id].products.slice()};
+  delStoreProduct:function(id,cat,group,alsoGlobal){
+    var g=(group&&group!=='__global__')?String(group):null;
+    if(!DEMO){
+      var q='?category='+encodeURIComponent(cat)+(g?'&group='+encodeURIComponent(g):'')+(alsoGlobal?'&alsoGlobal=1':'');
+      return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/products'+q);
+    }
+    return api.store(id,g).then(function(){
+      var st=demo.store[id],k=String(cat||'').trim().toLowerCase();
+      if(!g||alsoGlobal){
+        st.products=st.products.filter(function(x){return x.category.toLowerCase()!==k});
+        Object.keys(st.groupProducts).forEach(function(gid){if(st.groupProducts[gid])delete st.groupProducts[gid][k]});
+      }else{
+        var gm=st.groupProducts[g]=st.groupProducts[g]||{};
+        var inGl=st.products.some(function(x){return x.category.toLowerCase()===k});
+        if(inGl)gm[k]={category:cat,detail:'',deleted:true};else delete gm[k];
+      }
+      return api.store(id,g).then(function(r){return{ok:true,products:r.products,hiddenProducts:r.hiddenProducts}});
     });
   },
   setStorePayment:function(id,b){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/payments',b);
-    return api.store(id).then(function(){
-      var a=demo.store[id].payments,k=b.name.toLowerCase(),i=a.findIndex(function(x){return x.name===k});
-      if(i>-1)a[i]={name:k,value:b.value};else a.push({name:k,value:b.value});
-      return {ok:true,payments:a.slice()};
+    var g=(b&&b.group&&b.group!=='__global__')?String(b.group):null;
+    return api.store(id,g).then(function(){
+      var st=demo.store[id],k=String(b.name||'').trim().toLowerCase();
+      if(!g){
+        var i=st.payments.findIndex(function(x){return x.name===k});
+        if(i>-1)st.payments[i]={name:k,value:b.value};else st.payments.push({name:k,value:b.value});
+      }else{
+        var gm=st.groupPayments[g]=st.groupPayments[g]||{};
+        if(b.restore===true)delete gm[k];
+        else gm[k]={name:k,value:b.value,deleted:false};
+      }
+      return api.store(id,g).then(function(r){return{ok:true,payments:r.payments,hiddenPayments:r.hiddenPayments}});
     });
   },
-  delStorePayment:function(id,name){
-    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/payments?name='+encodeURIComponent(name));
-    return api.store(id).then(function(){
-      demo.store[id].payments=demo.store[id].payments.filter(function(x){return x.name!==name.toLowerCase()});
-      return {ok:true,payments:demo.store[id].payments.slice()};
+  delStorePayment:function(id,name,group,alsoGlobal){
+    var g=(group&&group!=='__global__')?String(group):null;
+    if(!DEMO){
+      var q='?name='+encodeURIComponent(name)+(g?'&group='+encodeURIComponent(g):'')+(alsoGlobal?'&alsoGlobal=1':'');
+      return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/store/payments'+q);
+    }
+    return api.store(id,g).then(function(){
+      var st=demo.store[id],k=String(name||'').trim().toLowerCase();
+      if(!g||alsoGlobal){
+        st.payments=st.payments.filter(function(x){return x.name!==k});
+        Object.keys(st.groupPayments).forEach(function(gid){if(st.groupPayments[gid])delete st.groupPayments[gid][k]});
+      }else{
+        var gm=st.groupPayments[g]=st.groupPayments[g]||{};
+        var inGl=st.payments.some(function(x){return x.name===k});
+        if(inGl)gm[k]={name:k,value:'',deleted:true};else delete gm[k];
+      }
+      return api.store(id,g).then(function(r){return{ok:true,payments:r.payments,hiddenPayments:r.hiddenPayments}});
     });
   },
   setStoreSettings:function(id,b){
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/settings',b);
-    return api.store(id).then(function(){
-      if(b.antipm)demo.store[id].antipm=Object.assign({},demo.store[id].antipm,b.antipm);
-      if(b.self)demo.store[id].self=Object.assign({},demo.store[id].self,b.self);
-      if(typeof b.groupNotifyEnabled==='boolean')demo.store[id].groupNotifyEnabled=b.groupNotifyEnabled;
-      if(typeof b.qrisEnabled==='boolean')demo.store[id].qrisEnabled=b.qrisEnabled;
-      if(Array.isArray(b.disabledCmds))demo.store[id].disabledCmds=b.disabledCmds.slice();
+    var g=(b&&b.group&&b.group!=='__global__')?String(b.group):null;
+    return api.store(id,g).then(function(){
+      var st=demo.store[id];
+      if(b.antipm)st.antipm=Object.assign({},st.antipm,b.antipm);
+      if(b.self)st.self=Object.assign({},st.self,b.self);
+      if(typeof b.groupNotifyEnabled==='boolean')st.groupNotifyEnabled=b.groupNotifyEnabled;
+      if(typeof b.qrisEnabled==='boolean')st.qrisEnabled=b.qrisEnabled;
+      if(g){
+        if(b.resetDisabledCmds===true){delete st.groupDisabledCmds[g]}
+        else if(b.cmdOverride&&b.cmdOverride.key){
+          var gm=st.groupDisabledCmds[g]=st.groupDisabledCmds[g]||{};
+          if(b.cmdOverride.disabled===null||b.cmdOverride.disabled===undefined)delete gm[b.cmdOverride.key];
+          else gm[b.cmdOverride.key]=!!b.cmdOverride.disabled;
+        }else if(Array.isArray(b.disabledCmds)){
+          var gm2={};
+          STORE_CMD_DEFS.forEach(function(c){
+            var want=b.disabledCmds.indexOf(c.key)>-1,base=st.disabledCmds.indexOf(c.key)>-1;
+            if(want!==base)gm2[c.key]=want;
+          });
+          if(Object.keys(gm2).length)st.groupDisabledCmds[g]=gm2;else delete st.groupDisabledCmds[g];
+        }
+      }else if(Array.isArray(b.disabledCmds)){st.disabledCmds=b.disabledCmds.slice()}
       if(b.renderConfig){
         Object.keys(b.renderConfig).forEach(function(k){
-          demo.store[id].renderConfig[k]=Object.assign({},demo.store[id].renderConfig[k],b.renderConfig[k]);
+          st.renderConfig[k]=Object.assign({},st.renderConfig[k],b.renderConfig[k]);
         });
       }
       return {ok:true};
@@ -1755,13 +1873,17 @@ function loadCatalog(force){
   });
   return CATALOG_PROM;
 }
+var GLOBAL_GID='__global__';
 var MODE='home',CUR=null,APP=newApp(),gsN=0;
 var homeEls=[document.querySelector('header.top'),document.querySelector('main'),$('bar')];
-function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:null,selLb:'global',edit:null,page:null,delAsk:false,store:null}}
+function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:GLOBAL_GID,selStoreGroup:GLOBAL_GID,selLb:'global',edit:null,page:null,delAsk:false,store:null,storeScope:null}}
 function mobile(){return matchMedia('(max-width:860px)').matches}
 function fmtNum(n){return Number(n||0).toLocaleString('id-ID')}
 function fmtTime(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
-function groupById(id){return(APP.groups||[]).filter(function(g){return g.id===id})[0]}
+function groupById(id){
+  if(id===GLOBAL_GID)return{id:GLOBAL_GID,name:'Global (semua grup)',global:true,enabled:true};
+  return(APP.groups||[]).filter(function(g){return g.id===id})[0];
+}
 function hashFor(k){return '#b/'+encodeURIComponent(CUR.id)+'/'+k}
 function openHash(id,k){location.hash='b/'+encodeURIComponent(id)+'/'+k}
 function parseHash(){var m=location.hash.slice(1).match(/^b\/([^\/]+)(?:\/([a-z]+))?$/);if(!m)return null;try{return{id:decodeURIComponent(m[1]),page:m[2]||'profil'}}catch(e){return null}}
@@ -2034,11 +2156,54 @@ function stNowVars(){
 function loadStore(force){
   var A=APP;
   if(!CUR||!isStoreBot(CUR))return Promise.resolve();
-  if(A.store&&!force)return Promise.resolve(A.store);
-  return api.store(CUR.id).then(function(r){
-    if(A!==APP)return;A.store=r;
+  var scope=A.selStoreGroup||GLOBAL_GID;
+  if(A.store&&!force&&A.storeScope===scope)return Promise.resolve(A.store);
+  return api.store(CUR.id,scope).then(function(r){
+    if(A!==APP)return;A.store=r;A.storeScope=scope;
     if(['catalog','payment','storecfg','storecmds'].indexOf(APP.page)>-1)renderPage(APP.page);
   }).catch(function(e){if(A===APP)toast(e.message)});
+}
+
+function stScopeGroup(){
+  var g=groupById(APP.selStoreGroup||GLOBAL_GID);
+  if(!g){APP.selStoreGroup=GLOBAL_GID;g=groupById(GLOBAL_GID)}
+  return g;
+}
+function stSrcBadge(src,isGlobalScope){
+  if(isGlobalScope)return '<span class="tg">Global</span>';
+  if(src==='group')return '<span class="tg pr">Khusus grup</span>';
+  if(src==='override')return '<span class="tg pr">Diubah di grup</span>';
+  return '<span class="tg">Global</span>';
+}
+function stScopeBarHtml(kindLabel){
+  var g=stScopeGroup(),isGl=!!g.global;
+  return '<div class="card gp-bar" style="margin-bottom:16px"><span class="lab">Target '+esc(kindLabel)+'</span><div class="gp-row"><div class="st-grpsel"></div>'+
+    (isGl?'<span class="pill"><i class="dot ok"></i>Base semua grup</span>'
+      :'<label class="sw"><input type="checkbox" role="switch" class="st-grpswitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif di grup ini':'Bot nonaktif di grup ini')+'</span></label>')+
+    '</div><p class="hint">'+(isGl
+      ?'Perubahan di <b>Global</b> menjadi base untuk semua grup. Menghapus di Global akan menghapusnya dari semua grup.'
+      :'Menampilkan gabungan <b>Global + khusus grup ini</b>. Kamu bisa tambah/ubah khusus grup, sembunyikan item Global di grup ini, atau hapus dari Global.')+'</p></div>';
+}
+function bindStScopeBar(box){
+  var host=box&&box.querySelector('.st-grpsel');if(!host)return;
+  var g=stScopeGroup();
+  var opts=[{id:GLOBAL_GID,name:'Global (semua grup)',global:true,meta:'Base semua grup'}].concat(
+    (APP.groups||[]).map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:x.enabled?'Aktif':'Nonaktif'}})
+  );
+  groupSelect(host,{label:'Pilih Global atau grup',value:g.id,options:opts,onChange:function(id){
+    APP.selStoreGroup=id;APP.store=null;APP.storeScope=null;
+    renderPage(APP.page);
+  }});
+  var sw=box.querySelector('.st-grpswitch');
+  if(sw&&!g.global){
+    sw.addEventListener('change',function(){
+      var on=sw.checked,A=APP;sw.disabled=true;
+      api.setGroup(CUR.id,g.id,on).then(function(){
+        g.enabled=on;toast(on?'Bot Store dinyalakan di grup ini':'Bot Store dimatikan di grup ini');
+        if(A===APP)renderPage(APP.page);
+      }).catch(function(err){sw.checked=!on;sw.disabled=false;toast(err.message)});
+    });
+  }
 }
 
 function stModeBar(descSimple,descAdv){
@@ -2060,25 +2225,36 @@ function bindStModeBar(box,rerenderFn){
 function renderStoreCatalog(){
   var box=$('ab-catalog');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat katalog…</p>';loadStore(true);return}
-  var prods=APP.store.products||[],rc=(APP.store.renderConfig&&APP.store.renderConfig.catalog)||STORE_DEF.catalog;
-  var bar=stModeBar('Fokus kelola produk & lihat pratinjau cepat.','Kelola produk, ubah template katalog, dan lihat pratinjau langsung.');
+  var g=stScopeGroup(),isGl=!!g.global,scopeId=isGl?null:g.id;
+  var prods=APP.store.products||[],hiddenProds=APP.store.hiddenProducts||[];
+  var rc=(APP.store.renderConfig&&APP.store.renderConfig.catalog)||STORE_DEF.catalog;
+  var bar=stScopeBarHtml('Katalog')+stModeBar('Fokus kelola produk & lihat pratinjau cepat.','Kelola produk, ubah template katalog, dan lihat pratinjau langsung.');
   var adv=!!APP.storeAdv;
   box.innerHTML=bar+
     '<div class="edit">'+
       '<div class="stack">'+
-        '<div class="card"><h3>Tambah / Edit Produk</h3>'+
+        '<div class="card"><h3>Tambah / Edit Produk '+(isGl?'(Global)':'('+esc(g.name)+')')+'</h3>'+
           '<p class="hint" style="margin-top:4px">Pembeli cukup mengetik nama produk (tanpa prefix) untuk auto-detail. Pakai <code>{user}</code> untuk mention pembeli.</p>'+
           '<form id="stProdForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stProdCat">Nama produk / kata kunci</label><input class="inp" id="stProdCat" maxlength="60" placeholder="Contoh: am, netflix, spotify"></div>'+
             '<div><label class="lab" for="stProdDet">Detail produk</label><textarea class="inp" id="stProdDet" rows="4" maxlength="4000" placeholder="Halo {user}! Harga & detail produk..."></textarea></div>'+
-            '<div><button type="submit" class="btn sm" id="stProdSave">Simpan produk</button></div>'+
+            '<div><button type="submit" class="btn sm" id="stProdSave">'+(isGl?'Simpan ke Global':'Simpan ke grup ini')+'</button></div>'+
           '</form>'+
           '<div style="margin-top:18px"><span class="lab">Daftar produk ('+prods.length+')</span>'+
           (prods.length?'<div class="store-list">'+prods.map(function(p){
-            return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(p.category)+'</b><pre>'+esc(p.detail)+'</pre></div>'+
-              '<div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="btn alt sm" data-st-ep="'+esc(p.category)+'">Edit</button><button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus</button></div></div>';
+            var src=p.source||'global';
+            var delBtns=isGl
+              ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus Global</button>'
+              : (src==='group'
+                ? '<button type="button" class="btn danger sm" data-st-dp="'+esc(p.category)+'">Hapus</button>'
+                : '<button type="button" class="btn alt sm" data-st-dp="'+esc(p.category)+'">Hapus di grup</button><button type="button" class="btn danger sm" data-st-dp-gl="'+esc(p.category)+'">Hapus Global</button>');
+            return '<div class="store-row"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>'+esc(p.category)+'</b>'+stSrcBadge(src,isGl)+'</div><pre>'+esc(p.detail)+'</pre></div>'+
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0"><button type="button" class="btn alt sm" data-st-ep="'+esc(p.category)+'">Edit</button>'+delBtns+'</div></div>';
           }).join('')+'</div>':'<p class="hint" style="margin-top:8px">Belum ada produk. Tambahkan dari form di atas atau via WA: <code>'+esc(PFX())+'addlist &lt;nama&gt;</code>.</p>')+
           '</div>'+
+          (!isGl&&hiddenProds.length?'<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><span class="lab">Disembunyikan dari Global ('+hiddenProds.length+')</span><div class="store-list" style="margin-top:8px">'+hiddenProds.map(function(hp){
+            return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(hp.category)+'</b><p class="hint" style="margin:2px 0 0">Disembunyikan di grup ini (masih ada di Global)</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt sm" data-st-rp="'+esc(hp.category)+'">Pulihkan</button><button type="button" class="btn danger sm" data-st-dp-gl="'+esc(hp.category)+'">Hapus Global</button></div></div>';
+          }).join('')+'</div></div>':'')+
         '</div>'+
         '<div class="card"'+(adv?'':' hidden')+'><h3>Template Katalog</h3>'+
           '<p class="hint" style="margin-top:4px">Ubah tampilan pesan saat pembeli mengetik <code>'+esc(PFX())+'list</code>. Perubahan langsung terlihat di pratinjau.</p>'+
@@ -2093,6 +2269,7 @@ function renderStoreCatalog(){
       '</div>'+
       '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'list)</span><div id="stCatPrev"></div><p class="hint">Pratinjau otomatis diperbarui saat kamu mengubah daftar produk atau template.</p></div>'+
     '</div>';
+  bindStScopeBar(box);
   bindStModeBar(box,renderStoreCatalog);
 
   function drawCatPrev(){
@@ -2128,9 +2305,10 @@ function renderStoreCatalog(){
     var cat=$('stProdCat').value.trim(),det=$('stProdDet').value.trim();
     if(!cat||!det){toast('Isi nama produk dan detailnya dulu');return}
     var btn=$('stProdSave');btn.disabled=true;
-    api.setStoreProduct(CUR.id,{category:cat,detail:det}).then(function(r){
+    api.setStoreProduct(CUR.id,{category:cat,detail:det,group:scopeId||undefined}).then(function(r){
       APP.store.products=r.products||APP.store.products;
-      toast('Produk disimpan');renderStoreCatalog();
+      if(r.hiddenProducts)APP.store.hiddenProducts=r.hiddenProducts;
+      toast(isGl?'Produk Global disimpan':'Produk disimpan untuk grup ini');renderStoreCatalog();
     }).catch(function(err){btn.disabled=false;toast(err.message)});
   });
   $$('[data-st-ep]',box).forEach(function(b){b.addEventListener('click',function(){
@@ -2138,9 +2316,27 @@ function renderStoreCatalog(){
     if(!p)return;$('stProdCat').value=p.category;$('stProdDet').value=p.detail;$('stProdCat').focus();
   })});
   $$('[data-st-dp]',box).forEach(function(b){b.addEventListener('click',function(){
-    var cat=b.getAttribute('data-st-dp');if(!confirm('Hapus produk "'+cat+'"?'))return;
-    api.delStoreProduct(CUR.id,cat).then(function(r){
-      APP.store.products=r.products||[];toast('Produk dihapus');renderStoreCatalog();
+    var cat=b.getAttribute('data-st-dp');
+    var msg=isGl?'Hapus produk "'+cat+'" dari Global (semua grup)?':'Hapus produk "'+cat+'" di grup ini?';
+    if(!confirm(msg))return;
+    api.delStoreProduct(CUR.id,cat,scopeId,false).then(function(r){
+      APP.store.products=r.products||[];APP.store.hiddenProducts=r.hiddenProducts||[];
+      toast(isGl?'Produk dihapus dari Global':'Produk dihapus dari grup ini');renderStoreCatalog();
+    }).catch(function(err){toast(err.message)});
+  })});
+  $$('[data-st-dp-gl]',box).forEach(function(b){b.addEventListener('click',function(){
+    var cat=b.getAttribute('data-st-dp-gl');
+    if(!confirm('Hapus produk "'+cat+'" secara GLOBAL dari semua grup?'))return;
+    api.delStoreProduct(CUR.id,cat,scopeId,true).then(function(r){
+      APP.store.products=r.products||[];APP.store.hiddenProducts=r.hiddenProducts||[];
+      toast('Produk dihapus dari Global (semua grup)');renderStoreCatalog();
+    }).catch(function(err){toast(err.message)});
+  })});
+  $$('[data-st-rp]',box).forEach(function(b){b.addEventListener('click',function(){
+    var cat=b.getAttribute('data-st-rp');
+    api.setStoreProduct(CUR.id,{category:cat,group:scopeId,restore:true}).then(function(r){
+      APP.store.products=r.products||[];APP.store.hiddenProducts=r.hiddenProducts||[];
+      toast('Produk dipulihkan dari Global');renderStoreCatalog();
     }).catch(function(err){toast(err.message)});
   })});
 }
@@ -2149,11 +2345,12 @@ function renderStoreCatalog(){
 function renderStorePayment(){
   var box=$('ab-payment');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat pembayaran…</p>';loadStore(true);return}
-  var pays=APP.store.payments||[],qv=APP.store.qrisUpdatedAt;
+  var g=stScopeGroup(),isGl=!!g.global,scopeId=isGl?null:g.id;
+  var pays=APP.store.payments||[],hiddenPays=APP.store.hiddenPayments||[],qv=APP.store.qrisUpdatedAt;
   var qrisOn=APP.store.qrisEnabled!==false;
   var rc=(APP.store.renderConfig&&APP.store.renderConfig.payment)||STORE_DEF.payment;
   var qrisSrc=(!DEMO&&qv)?('/api/bots/'+encodeURIComponent(CUR.id)+'/store/qris?v='+encodeURIComponent(qv)):'/default-qris.jpg';
-  var bar=stModeBar('Fokus atur QRIS & rekening/e-wallet.','Atur QRIS, rekening, dan kustomisasi template caption payment.');
+  var bar=stScopeBarHtml('Pembayaran')+stModeBar('Fokus atur QRIS & rekening/e-wallet.','Atur QRIS, rekening, dan kustomisasi template caption payment.');
   var adv=!!APP.storeAdv;
   box.innerHTML=bar+
     '<div class="edit">'+
@@ -2169,17 +2366,26 @@ function renderStorePayment(){
             '</div>'+
           '</div>'+
         '</div>'+
-        '<div class="card"><h3>Metode Pembayaran</h3>'+
+        '<div class="card"><h3>Metode Pembayaran '+(isGl?'(Global)':'('+esc(g.name)+')')+'</h3>'+
           '<p class="hint" style="margin-top:4px">Kamu bisa menambahkan lebih dari satu metode (DANA, GoPay, OVO, BCA, dll).</p>'+
           '<form id="stPayForm" class="pay-form" style="margin-top:12px">'+
             '<div><label class="lab" for="stPayName">Metode</label><input class="inp" id="stPayName" maxlength="40" placeholder="dana / gopay / bca"></div>'+
             '<div><label class="lab" for="stPayVal">Nomor / Rekening</label><input class="inp" id="stPayVal" maxlength="160" placeholder="081234567890 a.n Toko"></div>'+
-            '<button type="submit" class="btn sm" id="stPaySave">Tambah</button>'+
+            '<button type="submit" class="btn sm" id="stPaySave">'+(isGl?'Simpan Global':'Simpan di grup')+'</button>'+
           '</form>'+
           (pays.length?'<div class="store-list">'+pays.map(function(m){
-            return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(String(m.name).toUpperCase())+'</b><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
-              '<div><button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus</button></div></div>';
+            var src=m.source||'global';
+            var delBtns=isGl
+              ? '<button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus Global</button>'
+              : (src==='group'
+                ? '<button type="button" class="btn danger sm" data-st-dm="'+esc(m.name)+'">Hapus</button>'
+                : '<button type="button" class="btn alt sm" data-st-dm="'+esc(m.name)+'">Hapus di grup</button><button type="button" class="btn danger sm" data-st-dm-gl="'+esc(m.name)+'">Hapus Global</button>');
+            return '<div class="store-row"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>'+esc(String(m.name).toUpperCase())+'</b>'+stSrcBadge(src,isGl)+'</div><p class="hint" style="margin:4px 0 0">'+esc(m.value)+'</p></div>'+
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0">'+delBtns+'</div></div>';
           }).join('')+'</div>':'<p class="hint" style="margin-top:12px">Belum ada metode pembayaran tambahan.</p>')+
+          (!isGl&&hiddenPays.length?'<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><span class="lab">Disembunyikan dari Global ('+hiddenPays.length+')</span><div class="store-list" style="margin-top:8px">'+hiddenPays.map(function(hp){
+            return '<div class="store-row"><div style="min-width:0;flex:1"><b>'+esc(String(hp.name).toUpperCase())+'</b><p class="hint" style="margin:2px 0 0">Disembunyikan di grup ini</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn alt sm" data-st-rm="'+esc(hp.name)+'">Pulihkan</button><button type="button" class="btn danger sm" data-st-dm-gl="'+esc(hp.name)+'">Hapus Global</button></div></div>';
+          }).join('')+'</div></div>':'')+
         '</div>'+
         '<div class="card"'+(adv?'':' hidden')+'><h3>Template Payment</h3>'+
           '<p class="hint" style="margin-top:4px">Template pesan yang dikirim saat pembeli mengetik <code>'+esc(PFX())+'payment</code>.</p>'+
@@ -2194,6 +2400,7 @@ function renderStorePayment(){
       '</div>'+
       '<div class="pv-side"><span class="lab">Pratinjau langsung ('+esc(PFX())+'payment)</span><div id="stPayPrev"></div><p class="hint">Frame gambar otomatis mengikuti ukuran QRIS. Jika QRIS dimatikan, bot hanya mengirim teks metode bayar.</p></div>'+
     '</div>';
+  bindStScopeBar(box);
   bindStModeBar(box,renderStorePayment);
 
   function drawPayPrev(){
@@ -2252,15 +2459,34 @@ function renderStorePayment(){
     e.preventDefault();
     var n=$('stPayName').value.trim(),v=$('stPayVal').value.trim();
     if(!n||!v){toast('Isi nama metode dan nomornya');return}
-    api.setStorePayment(CUR.id,{name:n,value:v}).then(function(r){
+    api.setStorePayment(CUR.id,{name:n,value:v,group:scopeId||undefined}).then(function(r){
       APP.store.payments=r.payments||APP.store.payments;
-      toast('Metode pembayaran ditambahkan');renderStorePayment();
+      if(r.hiddenPayments)APP.store.hiddenPayments=r.hiddenPayments;
+      toast(isGl?'Metode pembayaran Global disimpan':'Metode pembayaran disimpan untuk grup ini');renderStorePayment();
     }).catch(function(err){toast(err.message)});
   });
   $$('[data-st-dm]',box).forEach(function(b){b.addEventListener('click',function(){
-    var n=b.getAttribute('data-st-dm');if(!confirm('Hapus metode "'+n+'"?'))return;
-    api.delStorePayment(CUR.id,n).then(function(r){
-      APP.store.payments=r.payments||[];toast('Metode dihapus');renderStorePayment();
+    var n=b.getAttribute('data-st-dm');
+    var msg=isGl?'Hapus metode "'+n+'" dari Global (semua grup)?':'Hapus metode "'+n+'" di grup ini?';
+    if(!confirm(msg))return;
+    api.delStorePayment(CUR.id,n,scopeId,false).then(function(r){
+      APP.store.payments=r.payments||[];APP.store.hiddenPayments=r.hiddenPayments||[];
+      toast(isGl?'Metode dihapus dari Global':'Metode dihapus dari grup ini');renderStorePayment();
+    }).catch(function(err){toast(err.message)});
+  })});
+  $$('[data-st-dm-gl]',box).forEach(function(b){b.addEventListener('click',function(){
+    var n=b.getAttribute('data-st-dm-gl');
+    if(!confirm('Hapus metode "'+n+'" secara GLOBAL dari semua grup?'))return;
+    api.delStorePayment(CUR.id,n,scopeId,true).then(function(r){
+      APP.store.payments=r.payments||[];APP.store.hiddenPayments=r.hiddenPayments||[];
+      toast('Metode dihapus dari Global (semua grup)');renderStorePayment();
+    }).catch(function(err){toast(err.message)});
+  })});
+  $$('[data-st-rm]',box).forEach(function(b){b.addEventListener('click',function(){
+    var n=b.getAttribute('data-st-rm');
+    api.setStorePayment(CUR.id,{name:n,group:scopeId,restore:true}).then(function(r){
+      APP.store.payments=r.payments||[];APP.store.hiddenPayments=r.hiddenPayments||[];
+      toast('Metode dipulihkan dari Global');renderStorePayment();
     }).catch(function(err){toast(err.message)});
   })});
 }
@@ -2354,27 +2580,57 @@ function renderStoreConfig(){
   });
 }
 
-/* 4. Commands Store (Aktifkan / Nonaktifkan seperti Classic + link ke Custom Command) */
+/* 4. Commands Store (Global + per-grup override seperti Classic + link ke Custom Command) */
 function renderStoreCmds(){
   var box=$('ab-storecmds');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat command Store…</p>';loadStore(true);return}
-  var p=PFX(),dis=APP.store.disabledCmds||[];
-  box.innerHTML=
+  var g=stScopeGroup(),isGl=!!g.global,scopeId=isGl?null:g.id;
+  var p=PFX(),dis=APP.store.disabledCmds||[],gOv=APP.store.groupDisabledCmdOverrides||{};
+  var ovKeys=Object.keys(gOv);
+  box.innerHTML=stScopeBarHtml('Commands Store')+
     '<div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">'+
-      '<div><strong>'+STORE_CMD_DEFS.filter(function(c){return dis.indexOf(c.key)===-1}).length+' dari '+STORE_CMD_DEFS.length+' fitur command aktif</strong>'+
-      '<p class="hint" style="margin:2px 0 0">Matikan command yang tidak ingin dipakai di bot Store kamu, atau buat alias di Custom Command.</p></div>'+
-      '<a class="btn alt sm" href="'+hashFor('custom')+'">Atur Custom Command</a>'+
+      '<div><strong>'+STORE_CMD_DEFS.filter(function(c){return dis.indexOf(c.key)===-1}).length+' dari '+STORE_CMD_DEFS.length+' fitur command aktif'+(isGl?' (Global)':' ('+esc(g.name)+')')+'</strong>'+
+      '<p class="hint" style="margin:2px 0 0">'+(isGl
+        ?'Matikan/nyalakan command secara Global untuk semua grup, atau buat alias di Custom Command.'
+        :'Ubah khusus grup ini tanpa mengubah grup lain. Item tanpa override otomatis mengikuti Global.')+'</p></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        (!isGl&&ovKeys.length?'<button type="button" class="btn alt sm" id="stCmdResetAll">Reset semua ke Global</button>':'')+
+        '<a class="btn alt sm" href="'+hashFor('custom')+'">Atur Custom Command</a>'+
+      '</div>'+
     '</div>'+
     '<div class="plugs">'+STORE_CMD_DEFS.map(function(c){
       var on=dis.indexOf(c.key)===-1;
+      var hasOv=!isGl&&Object.prototype.hasOwnProperty.call(gOv,c.key);
+      var srcTag=isGl?'':(hasOv?'<span class="tg pr">Khusus grup</span>':'<span class="tg">Dari Global</span>');
       return '<article class="card plug" data-st-cmd="'+esc(c.key)+'"><div class="plug-top"><span class="plug-ic">'+ic(c.ic)+'</span>'+
-        '<div style="min-width:0;flex:1"><h3>'+esc(c.name)+'</h3><div class="tags">'+c.tags.map(function(t){return '<span class="tg">'+esc(t)+'</span>'}).join('')+'</div></div>'+
+        '<div style="min-width:0;flex:1"><h3>'+esc(c.name)+'</h3><div class="tags">'+srcTag+c.tags.map(function(t){return '<span class="tg">'+esc(t)+'</span>'}).join('')+'</div></div>'+
         '<span class="pill"><i class="dot'+(on?' ok':'')+'"></i>'+(on?'Aktif':'Nonaktif')+'</span></div>'+
         '<p class="pd">'+esc(c.desc)+'</p>'+
         '<div class="cmds">'+c.cmds.map(function(m){return '<div><span class="cmd" data-copy="'+esc(p+m.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(p+m.n)+'</span> <small>'+esc(m.u)+'</small></div>'}).join('')+'</div>'+
-        '<div class="plug-foot"><button type="button" class="btn sm'+(on?' alt':'')+'" data-st-toggle="'+esc(c.key)+'">'+(on?'Nonaktifkan':'Aktifkan')+'</button></div></article>';
+        '<div class="plug-foot"><button type="button" class="btn sm'+(on?' alt':'')+'" data-st-toggle="'+esc(c.key)+'">'+(on?'Nonaktifkan':'Aktifkan')+'</button>'+
+        (hasOv?'<button type="button" class="btn alt sm" data-st-cmd-rst="'+esc(c.key)+'">Reset Global</button>':'')+
+        '</div></article>';
     }).join('')+'</div>';
+  bindStScopeBar(box);
 
+  var rstAll=$('stCmdResetAll');
+  if(rstAll){
+    rstAll.addEventListener('click',function(){
+      if(!confirm('Kembalikan semua command grup "'+g.name+'" agar mengikuti pengaturan Global?'))return;
+      rstAll.disabled=true;
+      api.setStoreSettings(CUR.id,{group:scopeId,resetDisabledCmds:true}).then(function(){
+        APP.store=null;APP.storeScope=null;toast('Semua command grup dikembalikan ke Global');loadStore(true);
+      }).catch(function(err){rstAll.disabled=false;toast(err.message)});
+    });
+  }
+  $$('[data-st-cmd-rst]',box).forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var key=btn.getAttribute('data-st-cmd-rst');btn.disabled=true;
+      api.setStoreSettings(CUR.id,{group:scopeId,cmdOverride:{key:key,disabled:null}}).then(function(){
+        APP.store=null;APP.storeScope=null;toast('Dikembalikan ke pengaturan Global');loadStore(true);
+      }).catch(function(err){btn.disabled=false;toast(err.message)});
+    });
+  });
   $$('[data-st-toggle]',box).forEach(function(btn){
     btn.addEventListener('click',function(){
       var key=btn.getAttribute('data-st-toggle');
@@ -2382,10 +2638,11 @@ function renderStoreCmds(){
       var idx=curDis.indexOf(key);
       if(idx>-1)curDis.splice(idx,1);else curDis.push(key);
       btn.disabled=true;
-      api.setStoreSettings(CUR.id,{disabledCmds:curDis}).then(function(){
-        APP.store.disabledCmds=curDis;
-        toast(idx>-1?'Command diaktifkan':'Command dinonaktifkan');
-        renderStoreCmds();
+      var payload=isGl?{disabledCmds:curDis}:{group:scopeId,disabledCmds:curDis};
+      api.setStoreSettings(CUR.id,payload).then(function(){
+        APP.store=null;APP.storeScope=null;
+        toast((idx>-1?'Command diaktifkan':'Command dinonaktifkan')+(isGl?' (Global)':' di grup ini'));
+        loadStore(true);
       }).catch(function(err){btn.disabled=false;toast(err.message)});
     });
   });
@@ -2462,7 +2719,8 @@ function renderGroupList(){
   h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><button type="button" class="btn danger sm" data-ap="gall"'+(anyOn?'':' disabled')+'>Matikan semua grup</button></div>';
   box.innerHTML=h+'<div class="glist">'+APP.groups.map(function(g){
     var mTxt=(g.members==null?'—':fmtNum(g.members))+' anggota';
-    return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+mTxt+' · Masuk '+esc(fmtDate(g.joined_at))+'</small></div><span class="pill"><i class="dot'+(g.enabled?' ok':'')+'"></i>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></div>';
+    return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+mTxt+' · Masuk '+esc(fmtDate(g.joined_at))+'</small></div>'+
+      '<label class="sw" style="flex-shrink:0"><input type="checkbox" role="switch" data-gtoggle="'+esc(g.id)+'"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Aktif':'Nonaktif')+'</span></label></div>';
   }).join('')+'</div>';
   bindAvatars(box);
 }
@@ -2474,18 +2732,25 @@ function renderItems(kind){
   var box=$('ab-'+kind);$('ab-'+(kind==='plugins'?'commands':'plugins')).innerHTML='';
   if(CUR.status!=='connected'){box.innerHTML=noConn();return}
   if(APP.groups===null){box.innerHTML='<p class="skel">Memuat grup…</p>';return}
-  if(!APP.groups.length){box.innerHTML=noGroups();return}
-  if(!groupById(APP.selPlug))APP.selPlug=APP.groups[0].id;
-  var g=groupById(APP.selPlug);
-  box.innerHTML='<div class="card gp-bar"><span class="lab">Grup</span><div class="gp-row"><div id="gpSel"></div>'+
-    '<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label></div>'+
-    '<p class="hint">Bot nonaktif di semua grup secara default. Nyalakan untuk mengizinkan bot merespons di grup yang dipilih.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
-  groupSelect($('gpSel'),{label:'Pilih grup',value:g.id,
-    options:APP.groups.map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:(x.enabled?'Aktif':'Nonaktif')+(x.tier?' · '+String(x.tier).toUpperCase():'')}}),
+  if(!APP.selPlug||!groupById(APP.selPlug))APP.selPlug=GLOBAL_GID;
+  var g=groupById(APP.selPlug),isGl=!!g.global;
+  var opts=[{id:GLOBAL_GID,name:'Global (semua grup)',global:true,meta:'Base semua grup'}].concat(
+    (APP.groups||[]).map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:(x.enabled?'Aktif':'Nonaktif')+(x.tier?' · '+String(x.tier).toUpperCase():'')}})
+  );
+  box.innerHTML='<div class="card gp-bar"><span class="lab">Target '+(kind==='commands'?'Commands':'Plugins')+'</span><div class="gp-row"><div id="gpSel"></div>'+
+    (isGl
+      ?'<span class="pill"><i class="dot ok"></i>Base semua grup</span>'
+      :'<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label>')+
+    '</div>'+
+    '<p class="hint">'+(isGl
+      ?'Pengaturan <b>Global</b> berlaku otomatis ke semua grup yang belum diatur khusus. Ubah sekali di sini tanpa edit grup 1 per 1.'
+      :'Bot nonaktif di semua grup secara default. Plugin/command tanpa pengaturan khusus grup otomatis mengikuti <b>Global</b>.')+'</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+(isGl?' (Global)':'')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+  groupSelect($('gpSel'),{label:'Pilih Global atau grup',value:g.id,options:opts,
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
   renderPlugArea();
 }
-function plugCard(p,s,locked,st){
+function plugCard(p,s,locked,st,isGl){
   var mt=!!s.maintenance;if(mt)s={enabled:false};
   var isLinked=!!p.parent;
   var on=isLinked?!!(st&&st[p.parent]&&st[p.parent].enabled):!!s.enabled;
@@ -2494,13 +2759,16 @@ function plugCard(p,s,locked,st){
   var long=(usage&&usage.length>2)||String(p.desc||'').length>110;
   var typeTag=(p.kind==='command'||isLinked)?'Command':'Otomatis';
   var tierTag=p.tier?String(p.tier).toUpperCase():null;
-  var allTags=[typeTag].concat(tierTag?[tierTag]:[],Array.isArray(p.tags)?p.tags:[]);
+  var srcTag=(!isGl&&!mt&&!isLinked)?(s.hasOverride?'Khusus grup':(s.inherited?'Dari Global':null)):null;
+  var allTags=[typeTag].concat(srcTag?[srcTag]:[],tierTag?[tierTag]:[],Array.isArray(p.tags)?p.tags:[]);
   return '<article class="card plug'+(locked?' locked':'')+(long?' fold':'')+'" data-k="'+esc(p.key)+'"><div class="plug-top"><span class="plug-ic">'+ic(p.icon)+'</span>'+
-    '<div style="min-width:0;flex:1"><h3>'+esc(p.name)+'</h3><div class="tags">'+allTags.map(function(t){return '<span class="tg'+(t===tierTag?' pr':'')+'">'+esc(t)+'</span>'}).join('')+'</div></div>'+
+    '<div style="min-width:0;flex:1"><h3>'+esc(p.name)+'</h3><div class="tags">'+allTags.map(function(t){return '<span class="tg'+((t===tierTag||t==='Khusus grup')?' pr':'')+'">'+esc(t)+'</span>'}).join('')+'</div></div>'+
     '<span class="pill"><i class="dot'+(on?' ok':'')+'"></i>'+(mt?'Maintenance':on?'Aktif':'Nonaktif')+'</span></div>'+
     '<p class="pd">'+esc(p.desc||'')+'</p>'+(usage?'<div class="cmds">'+usage.map(function(c){return '<div><span class="cmd" data-copy="'+esc(PFX()+c.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+c.n)+'</span> <small>'+esc(c.u)+'</small></div>'}).join('')+'</div>':'')+(long?'<button type="button" class="fold-btn" data-ap="fold">Lihat selengkapnya</button>':'')+'<div class="plug-foot">'+
     (isLinked?'':'<button type="button" class="btn sm'+(on?' alt':'')+'" data-ap="ptoggle"'+(locked||mt?' disabled':'')+'>'+(mt?'Lagi maintenance':on?'Nonaktifkan':'Aktifkan')+'</button>')+
-    (hasCfg?'<button type="button" class="btn '+(isLinked?'':'alt ')+'sm" data-ap="pcfg"'+(locked||mt?' disabled':'')+'>Pengaturan</button>':'')+'</div></article>';
+    (hasCfg?'<button type="button" class="btn '+(isLinked?'':'alt ')+'sm" data-ap="pcfg"'+(locked||mt?' disabled':'')+'>Pengaturan</button>':'')+
+    (!isGl&&!isLinked&&!mt&&s.hasOverride?'<button type="button" class="btn alt sm" data-ap="preset_global"'+(locked?' disabled':'')+'>Reset Global</button>':'')+
+    '</div></article>';
 }
 function qm(x){
   var q=(APP.q||'').trim().toLowerCase();
@@ -2508,7 +2776,7 @@ function qm(x){
   var hay=[x.name||'',(x.tags||[]).join(' '),(x.usage||[]).map(function(c){return c.n}).join(' '),(x.commands||[]).join(' '),x.desc||''].join(' ').toLowerCase();
   return hay.indexOf(q)>-1;
 }
-function plugGrid(l,st,locked){return '<div class="plugs">'+l.map(function(p){return plugCard(p,st[p.key]||{enabled:false},locked,st)}).join('')+'</div>'}
+function plugGrid(l,st,locked,isGl){return '<div class="plugs">'+l.map(function(p){return plugCard(p,st[p.key]||{enabled:false},locked,st,isGl)}).join('')+'</div>'}
 function renderPlugArea(){
   var area=$('plugArea'),g=groupById(APP.selPlug);if(!area||!g)return;
   if(!CATALOG_LOADED){
@@ -2530,13 +2798,13 @@ function renderPlugArea(){
     }).catch(function(e){if(A===APP&&$('plugArea'))$('plugArea').innerHTML='<p class="skel">Gagal memuat plugin: '+esc(e.message)+'</p>'});
     return;
   }
-  var locked=!g.enabled;
+  var isGl=!!g.global,locked=!g.enabled;
   area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+(APP.page==='commands'?CATS.map(function(c){
     if(c.req&&!(st[c.req]&&st[c.req].enabled&&!st[c.req].maintenance))return '';
     var all=COMMANDS.filter(function(x){return x.cat===c.k}),l=all.filter(qm);
     var activeCount=all.filter(function(x){var src=x.parent?st[x.parent]:st[x.key];return src&&src.enabled&&!src.maintenance}).length;
-    return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked):'';
-  }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked));
+    return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked,isGl):'';
+  }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked,isGl));
 }
 function cloneCfg(o){return JSON.parse(JSON.stringify(o==null?{}:o))}
 function vbar(keys){
@@ -3457,12 +3725,15 @@ $('app').addEventListener('click',function(e){
     });
   }else if(a==='pall'){
     var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS.filter(function(x){return !x.parent}):PLUGINS).map(function(x){return x.key});
-    if(!confirm('Matikan semua '+lbl+' di grup \u201C'+g.name+'\u201D? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
+    var targetLabel=g.global?'Global (semua grup)':'grup \u201C'+g.name+'\u201D';
+    if(!confirm('Matikan semua '+lbl+' di '+targetLabel+'? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
     btn.setAttribute('aria-busy','true');
     api.setPluginsBulk(CUR.id,g.id,false,keys,isCmd?'commands':'plugins').then(function(){
       var gk=CUR.id+'|'+g.id,m=A.plug[gk]=A.plug[gk]||{};
-      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false})});A.edit=null;
-      toast('Semua '+lbl+' dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
+      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false,hasOverride:true,inherited:false})});
+      if(g.global){var keep=A.plug[gk];A.plug={};A.plug[gk]=keep}
+      A.edit=null;
+      toast('Semua '+lbl+' dimatikan di '+(g.global?'Global':'grup ini'));if(A===APP&&isPl())renderPage(APP.page);
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='link'){
     var bb=CUR;closeBot();openLink(bb.id);
@@ -3470,8 +3741,19 @@ $('app').addEventListener('click',function(e){
     var key=CUR.id+'|'+g.id,s=A.plug[key][k]||{enabled:false},on=!s.enabled;
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,k,{enabled:on}).then(function(){
-      A.plug[key][k]=Object.assign({},s,{enabled:on});if(A===APP&&isPl())renderPlugArea();
-      var itm=itemOf(k);toast((itm?itm.name:k)+(on?' diaktifkan':' dinonaktifkan'));
+      A.plug[key][k]=Object.assign({},s,{enabled:on,hasOverride:true,inherited:false});
+      if(g.global){var keep=A.plug[key];A.plug={};A.plug[key]=keep}
+      if(A===APP&&isPl())renderPlugArea();
+      var itm=itemOf(k);toast((itm?itm.name:k)+(on?' diaktifkan':' dinonaktifkan')+(g.global?' (Global)':''));
+    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+  }else if(a==='preset_global'){
+    if(!g||g.global)return;
+    var keyR=CUR.id+'|'+g.id;
+    btn.setAttribute('aria-busy','true');
+    api.setPlugin(CUR.id,g.id,k,{reset:true}).then(function(r){
+      delete A.plug[keyR];
+      if(A===APP&&isPl())renderPlugArea();
+      var itm=itemOf(k);toast((itm?itm.name:k)+' dikembalikan ke pengaturan Global');
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='pcfg'){
     var st=A.plug[CUR.id+'|'+g.id][k]||{};
@@ -3526,7 +3808,9 @@ $('app').addEventListener('click',function(e){
     if(bad){toast(bad);return}
     btn.setAttribute('aria-busy','true');
     api.setPlugin(CUR.id,g.id,ek,{config:c}).then(function(){
-      var m=A.plug[gk],cur1=m[ek]||{enabled:false};m[ek]=Object.assign({},cur1,{config:cloneCfg(c)});toast('Pengaturan disimpan');
+      var m=A.plug[gk],cur1=m[ek]||{enabled:false};m[ek]=Object.assign({},cur1,{config:cloneCfg(c),hasOverride:true,inherited:false});
+      if(g.global){var keep=A.plug[gk];A.plug={};A.plug[gk]=keep}
+      toast(g.global?'Pengaturan Global disimpan':'Pengaturan disimpan');
     }).catch(function(err){toast(err.message)}).then(function(){btn.removeAttribute('aria-busy')});
   }else if(a==='dask'){APP.delAsk=true;renderSettings()}
   else if(a==='dno'){APP.delAsk=false;renderSettings()}
@@ -3549,6 +3833,14 @@ $('app').addEventListener('change',function(e){
     api.setGroup(CUR.id,g.id,on).then(function(){
       g.enabled=on;if(!on)A.edit=null;toast(on?'Bot dinyalakan di grup ini':'Bot dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
     }).catch(function(err){t.checked=!on;t.disabled=false;toast(err.message)});
+  }else if(t.hasAttribute('data-gtoggle')){
+    var gid=t.getAttribute('data-gtoggle'),gg=groupById(gid),onG=t.checked,A2=APP;
+    if(!gg)return;
+    t.disabled=true;
+    api.setGroup(CUR.id,gg.id,onG).then(function(){
+      gg.enabled=onG;toast(onG?'Bot dinyalakan di '+gg.name:'Bot dimatikan di '+gg.name);
+      if(A2===APP)renderGroupList();
+    }).catch(function(err){t.checked=!onG;t.disabled=false;toast(err.message)});
   }else if(APP.edit&&t.closest('#plugEdit'))readEditor();
 });
 
