@@ -618,16 +618,36 @@ const verifyBotHmac = req => {
     const ts = String(req.headers['x-timestamp'] || '');
     const sig = String(req.headers['x-signature'] || '');
     const tsNum = Number(ts);
-    if (!ts || !sig || !Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum) > 5 * 60_000) {
+    const skewMs = Number.isFinite(tsNum) ? Math.abs(Date.now() - tsNum) : Infinity;
+    if (!ts || !sig || skewMs > 5 * 60_000) {
+        console.warn(`[catalog] hmac ditolak: timestamp tidak valid (skewMs=${skewMs})`);
         return false;
     }
-    const rawBody = typeof req.rawBody === 'string' ? req.rawBody : JSON.stringify(req.body || {});
-    const bodyHash = crypto.createHash('sha256').update(rawBody).digest('hex');
-    const urlPath = req.originalUrl || req.url || '/api/internal/catalog/sync';
-    const expected = crypto.createHmac('sha256', INTERNAL_KEY)
-        .update(`${ts}${req.method.toUpperCase()}${urlPath}${bodyHash}`)
-        .digest('hex');
-    return safeEqual(expected, sig);
+    const method = req.method.toUpperCase();
+    const bodyCandidates = [];
+    if (typeof req.rawBody === 'string' && req.rawBody.length) bodyCandidates.push(req.rawBody);
+    const serialized = JSON.stringify(req.body ?? {});
+    if (!bodyCandidates.includes(serialized)) bodyCandidates.push(serialized);
+
+    // Di Vercel, rewrite /api/:path* -> /api/index dapat mengubah req.originalUrl (mis. menambah ?path=...)
+    const pathCandidates = [...new Set([
+        '/api/internal/catalog/sync',
+        req.path,
+        req.originalUrl,
+        req.url
+    ].filter(Boolean))];
+
+    for (const raw of bodyCandidates) {
+        const bodyHash = crypto.createHash('sha256').update(raw).digest('hex');
+        for (const p of pathCandidates) {
+            const expected = crypto.createHmac('sha256', INTERNAL_KEY)
+                .update(`${ts}${method}${p}${bodyHash}`)
+                .digest('hex');
+            if (safeEqual(expected, sig)) return true;
+        }
+    }
+    console.warn(`[catalog] hmac tidak cocok: path=${req.path} originalUrl=${req.originalUrl} hasRaw=${typeof req.rawBody === 'string'} bodyLen=${serialized.length} skewMs=${skewMs}`);
+    return false;
 };
 
 app.post('/api/internal/catalog/sync', async (req, res) => {
