@@ -2162,7 +2162,7 @@ function rerender(){if(['profil','plugins','commands','leaderboard'].indexOf(APP
 var STORE_DEF={
   catalog:{
     header:'🛍️ *KATALOG PRODUK*\nSelamat datang! Silakan pilih produk dari daftar di bawah.\nKetik nama produk untuk melihat detail & harga.\n────────────────────',
-    categoryHeader:'📂 *{category}*',uncategorizedHeader:'',
+    categoryHeader:'*{category}*',uncategorizedHeader:'',
     item:'• {value}',separator:'\n',empty:'Belum ada produk di katalog.',
     footer:'────────────────────\n📌 Tanyakan stok terlebih dahulu sebelum order.\n🗓️ {date} · {time} WIB'
   },
@@ -2372,7 +2372,7 @@ function renderStoreCatalog(){
           '<p class="hint" style="margin-top:4px">Ubah tampilan pesan saat pembeli mengetik <code>'+esc(PFX())+'list</code>. Perubahan langsung terlihat di pratinjau.</p>'+
           '<form id="stCatTplForm" class="stack" style="margin-top:14px">'+
             '<div><label class="lab" for="stCatH">Header</label><textarea class="inp" id="stCatH" rows="4" maxlength="2000">'+esc(rc.header||'')+'</textarea>'+vbar(['date','time'])+'</div>'+
-            '<div><label class="lab" for="stCatCH">Format judul kategori (jika pakai kategori)</label><input class="inp" id="stCatCH" maxlength="200" value="'+esc(rc.categoryHeader||'📂 *{category}*')+'">'+vbar(['category'])+'</div>'+
+            '<div><label class="lab" for="stCatCH">Format judul kategori (jika pakai kategori)</label><input class="inp" id="stCatCH" maxlength="200" value="'+esc(rc.categoryHeader||'*{category}*')+'">'+vbar(['category'])+'</div>'+
             '<div><label class="lab" for="stCatUH">Judul produk tanpa kategori (opsional)</label><input class="inp" id="stCatUH" maxlength="200" placeholder="Kosongkan agar tampil tanpa judul" value="'+esc(rc.uncategorizedHeader||'')+'"></div>'+
             '<div><label class="lab" for="stCatI">Format tiap produk</label><input class="inp" id="stCatI" maxlength="200" value="'+esc(rc.item||'• {value}')+'">'+vbar(['value'])+'</div>'+
             '<div><label class="lab" for="stCatE">Teks jika kosong</label><input class="inp" id="stCatE" maxlength="200" value="'+esc(rc.empty||'')+'"></div>'+
@@ -2414,7 +2414,7 @@ function renderStoreCatalog(){
   });
 
   function drawCatPrev(){
-    var nv=stNowVars(),h=$('stCatH').value,ch=$('stCatCH').value||'📂 *{category}*',uh=$('stCatUH').value||'',it=$('stCatI').value||'• {value}',em=$('stCatE').value,f=$('stCatF').value;
+    var nv=stNowVars(),h=$('stCatH').value,ch=$('stCatCH').value||'*{category}*',uh=$('stCatUH').value||'',it=$('stCatI').value||'• {value}',em=$('stCatE').value,f=$('stCatF').value;
     var items=prods.length
       ? prods.map(function(p){return{name:p.category,section:String(p.section||'').trim()}})
       : [{name:'Produk A',section:'Kategori 1'},{name:'Produk B',section:'Kategori 1'},{name:'Produk C',section:'Kategori 2'}];
