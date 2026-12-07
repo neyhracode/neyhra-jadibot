@@ -536,11 +536,21 @@ input,textarea,select{scroll-margin-bottom:108px}
 .rep-cols .inp{min-width:0;width:100%}
 .rep-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .rep-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.adm-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.adm-bar .inp{max-width:300px;min-width:200px;flex:1}
+.maint-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;margin-bottom:16px;border-radius:12px;border:1px solid color-mix(in srgb,#f59e0b 45%,var(--line));background:color-mix(in srgb,#f59e0b 10%,var(--surface));font-size:13px;line-height:1.45}
+.maint-bar b{color:var(--ink)}
+.owner-tag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.owner-tag code{font-family:var(--mono);color:var(--ink);font-size:11.5px}
+.wa-box{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
+.wa-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.wa-row .inp{flex:1;min-width:160px}
 @media (max-width:640px){
  .mode-grid{grid-template-columns:1fr}
  .pay-form{grid-template-columns:1fr}
- .pay-form .btn,.owner-add .btn,.row-act .btn{min-height:44px}
- .owner-add{flex-direction:column}
+ .pay-form .btn,.owner-add .btn,.row-act .btn,.wa-row .btn{min-height:44px}
+ .owner-add,.wa-row,.adm-bar{flex-direction:column;align-items:stretch}
+ .adm-bar .inp,.adm-bar .seg{max-width:none;width:100%}
  .store-row{flex-direction:column}
  .store-row > div:last-child{width:100%;display:flex;gap:8px}
  .store-row > div:last-child .btn{flex:1;min-height:42px}
@@ -588,6 +598,13 @@ input,textarea,select{scroll-margin-bottom:108px}
   <!-- 1. Bot -->
   <section class="view" id="v-0" aria-labelledby="h-0">
     <div class="vh"><h1 id="h-0" tabindex="-1">Bot kamu</h1><p id="botSum">Memuat…</p></div>
+    <div class="adm-bar" id="admBotBar" hidden>
+      <div class="seg" role="radiogroup" aria-label="Cakupan daftar bot">
+        <label><input type="radio" name="botScope" value="mine" checked><span>Bot saya</span></label>
+        <label><input type="radio" name="botScope" value="all"><span>Semua bot (Maintenance)</span></label>
+      </div>
+      <input class="inp" id="admBotQ" type="search" placeholder="Cari nama bot, ID akun, atau nomor WA…" aria-label="Cari bot user" hidden>
+    </div>
     <div class="bots" id="bots"></div>
     <div class="card empty" id="empty" hidden>
       <div data-robot data-mode="sleepy" data-size="76" data-label="Robot menunggu bot baru" style="margin:0 auto 14px"></div>
@@ -719,7 +736,7 @@ input,textarea,select{scroll-margin-bottom:108px}
       <span class="pill" id="apDemo" hidden>Demo</span>
       <button type="button" class="theme" id="theme2" aria-label="Ganti tema"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     </div>
-    <div class="app-content" id="appContent"></div>
+    <div class="app-content"><div class="maint-bar" id="maintBar" hidden></div><div id="appContent"></div></div>
   </div>
 </div>
 
@@ -812,17 +829,45 @@ function http(method,url,body){
   });
 }
 var demo={
-  user:{name:'Pengguna Demo',email:'demo@example.com',picture:null,tier:'premium',tier_until:new Date(Date.now()+20*DAY).toISOString()},
+  user:{account_id:'NH-D3M0X9K2',name:'Pengguna Demo',email:'demo@example.com',picture:null,tier:'premium',tier_until:new Date(Date.now()+20*DAY).toISOString(),wa_number:'6281298765432',wa_verified_at:new Date(Date.now()-5*DAY).toISOString(),is_admin:true},
   bots:[
-    {id:'d1',name:'NeyhraBot Utama',number:'6281234567890',prefixes:['!','.'],owner:'6281298765432',status:'connected',shard:1,plan:'pro',expires_at:new Date(Date.now()+18*DAY).toISOString(),created_at:new Date(Date.now()-40*DAY).toISOString()},
-    {id:'d2',name:'Bot Grup Kampus',number:'6285711112222',prefixes:['#'],owner:'6281298765432',status:'disconnected',shard:2,plan:'free',expires_at:null,created_at:new Date(Date.now()-9*DAY).toISOString()}
+    {id:'d1',name:'NeyhraBot Utama',number:'6281234567890',prefixes:['!','.'],owner:'6281298765432',status:'connected',shard:1,plan:'pro',expires_at:new Date(Date.now()+18*DAY).toISOString(),created_at:new Date(Date.now()-40*DAY).toISOString(),is_mine:true},
+    {id:'d2',name:'Bot Grup Kampus',number:'6285711112222',prefixes:['#'],owner:'6281298765432',status:'disconnected',shard:2,plan:'free',expires_at:null,created_at:new Date(Date.now()-9*DAY).toISOString(),is_mine:true},
+    {id:'d3',name:'Bot Toko Budi',number:'6285799990000',prefixes:['.'],owner:'6285799990000',status:'connected',shard:1,plan:'vip',expires_at:new Date(Date.now()+12*DAY).toISOString(),created_at:new Date(Date.now()-4*DAY).toISOString(),is_mine:false,owner_info:{account_id:'NH-B7P2Q4R8',name:'Budi Santoso',email:'budi@example.com',wa_number:'6285799990000'}}
   ]
 };
 function later(v){return new Promise(function(r){setTimeout(function(){r(JSON.parse(JSON.stringify(v)))},300)})}
 function randCode(){var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<8;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 var api={
   me:function(){return DEMO?later(demo.user):http('GET','/api/me')},
-  bots:function(){return DEMO?later({bots:demo.bots}):http('GET','/api/bots')},
+  requestWaOtp:function(phone){
+    if(!DEMO)return http('POST','/api/me/wa/request',{phone:phone});
+    demo._otp={phone:normPhone(phone),code:'123456'};
+    return later({ok:true,phone:demo._otp.phone,expires_in:300,cooldown:60,demo_code:'123456'});
+  },
+  verifyWaOtp:function(code){
+    if(!DEMO)return http('POST','/api/me/wa/verify',{code:code});
+    if(!demo._otp||String(code).replace(/\D/g,'')!==demo._otp.code)return Promise.reject(new Error('Kode OTP salah (demo: 123456)'));
+    demo.user.wa_number=demo._otp.phone;demo.user.wa_verified_at=new Date().toISOString();delete demo._otp;
+    return later({ok:true,wa_number:demo.user.wa_number,wa_verified_at:demo.user.wa_verified_at});
+  },
+  unlinkWa:function(){
+    if(!DEMO)return http('DELETE','/api/me/wa');
+    demo.user.wa_number=null;demo.user.wa_verified_at=null;
+    return later({ok:true});
+  },
+  bots:function(scope,q){
+    if(!DEMO){
+      var qs=[];
+      if(scope==='all')qs.push('scope=all');
+      if(q)qs.push('q='+encodeURIComponent(q));
+      return http('GET','/api/bots'+(qs.length?'?'+qs.join('&'):''));
+    }
+    var list=scope==='all'?demo.bots:demo.bots.filter(function(b){return b.is_mine!==false});
+    var nd=String(q||'').trim().toLowerCase();
+    if(nd)list=list.filter(function(b){return [b.name,b.number,b.id,b.owner,b.owner_info&&b.owner_info.account_id,b.owner_info&&b.owner_info.name,b.owner_info&&b.owner_info.wa_number].filter(Boolean).join(' ').toLowerCase().indexOf(nd)>-1});
+    return later({scope:scope||'mine',bots:list});
+  },
   bot:function(id){return DEMO?later(demo.bots.filter(function(b){return b.id===id})[0]||{}):http('GET','/api/bots/'+encodeURIComponent(id))},
   create:function(p){
     if(!DEMO)return http('POST','/api/bots',p);
@@ -1017,7 +1062,7 @@ function demoLb(id,gid){
 }
 
 /* ---------- State ---------- */
-var ME=null,BOTS=[],BOTS_LOADED=false;
+var ME=null,BOTS=[],BOTS_LOADED=false,BOT_SCOPE='mine',BOT_Q='',admQT=null;
 
 /* ---------- Tab 1: daftar bot ---------- */
 function row(k,v){return '<dt>'+k+'</dt><dd>'+v+'</dd>'}
@@ -1044,32 +1089,72 @@ function botRows(b){
     row('Dibuat',esc(fmtDate(b.created_at)));
 }
 function botMode(st){return st==='connected'?'playful':st==='pending'?'bounce':'glitch'}
+function ownerLabel(b){
+  var oi=b&&b.owner_info;
+  if(!oi)return 'Akun lain';
+  return (oi.name||oi.email||'User')+(oi.account_id?' · '+oi.account_id:'');
+}
+function confirmDeleteBot(b){
+  if(!b||b.is_mine!==false)return true;
+  var typed=prompt('MODE MAINTENANCE: Kamu akan menghapus bot milik '+ownerLabel(b)+'.\nKetik nama bot "'+b.name+'" untuk konfirmasi hapus:');
+  if(typed===null)return false;
+  if(typed.trim()!==String(b.name||'').trim()){toast('Nama bot tidak cocok. Penghapusan dibatalkan.');return false}
+  return true;
+}
 function botCard(b){
-  var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending';
+  var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending',other=b.is_mine===false;
+  var owTag=other?'<div class="owner-tag">Milik: <b>'+esc((b.owner_info&&b.owner_info.name)||'User')+'</b>'+(b.owner_info&&b.owner_info.account_id?' <code>'+esc(b.owner_info.account_id)+'</code>':'')+'</div>':'';
   return '<article class="card bot" data-id="'+esc(b.id)+'">'+
-    '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+modeBadge(b)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div>'+
+    '<div class="bot-top"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div data-robot data-mode="'+botMode(b.status)+'" data-size="42" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h3>'+esc(b.name)+modeBadge(b)+'</h3><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p>'+owTag+'</div></div>'+
     '<span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     '<dl class="kv">'+botRows(b)+'</dl>'+
     '<div class="bot-foot">'+
-      '<button type="button" class="btn sm" data-act="open">Kelola bot</button>'+
+      '<button type="button" class="btn sm" data-act="open">'+(other?'Maintenance bot':'Kelola bot')+'</button>'+
       (pend?'<button type="button" class="btn alt sm" data-act="link">Lihat kode / QR</button>':'')+
       '<span class="ask"><button type="button" class="ghost danger" data-act="ask">Hapus bot</button></span>'+
-      '<span class="confirm">Hapus bot ini?<button type="button" class="btn sm" data-act="del">Ya, hapus</button><button type="button" class="ghost" data-act="cancel">Batal</button></span>'+
+      '<span class="confirm">'+(other?'Hapus bot user ini?':'Hapus bot ini?')+'<button type="button" class="btn sm" data-act="del">Ya, hapus</button><button type="button" class="ghost" data-act="cancel">Batal</button></span>'+
     '</div></article>';
 }
+function syncAdminBotBar(){
+  var isAdm=!!(ME&&ME.is_admin);
+  var bar=$('admBotBar'),qEl=$('admBotQ');
+  if(bar)bar.hidden=!isAdm;
+  if(qEl)qEl.hidden=!(isAdm&&BOT_SCOPE==='all');
+}
 function renderBots(){
+  syncAdminBotBar();
   var box=$('bots'),n=BOTS.length,on=BOTS.filter(function(b){return b.status==='connected'}).length;
   box.innerHTML=BOTS.map(botCard).join('');
-  $('empty').hidden=n>0;
-  $('botSum').textContent=n?n+' bot · '+on+' terhubung':'Belum ada bot yang dibuat.';
+  var emptyEl=$('empty');
+  if(BOT_SCOPE==='all'){
+    emptyEl.hidden=true;
+    if(!n)box.innerHTML='<div class="card empty"><h3>Tidak ada bot ditemukan</h3><p>'+(BOT_Q?'Tidak ada bot yang cocok dengan pencarian "'+esc(BOT_Q)+'".':'Belum ada bot terdaftar di server.')+'</p></div>';
+    $('botSum').textContent='Mode Maintenance · '+n+' bot ('+on+' terhubung)';
+  }else{
+    emptyEl.hidden=n>0;
+    $('botSum').textContent=n?n+' bot · '+on+' terhubung':'Belum ada bot yang dibuat.';
+  }
   if(ME)renderProfile();
 }
 var loadSeq=0;
 function loadBots(){var seq=++loadSeq;
-  return api.bots().then(function(r){if(seq!==loadSeq)return;BOTS=(r&&r.bots)||(Array.isArray(r)?r:[]);BOTS_LOADED=true;renderBots();refreshCur()}).catch(function(e){
+  var sc=(ME&&ME.is_admin)?BOT_SCOPE:'mine';
+  return api.bots(sc,sc==='all'?BOT_Q:'').then(function(r){if(seq!==loadSeq)return;BOTS=(r&&r.bots)||(Array.isArray(r)?r:[]);BOTS_LOADED=true;renderBots();refreshCur()}).catch(function(e){
     $('botSum').textContent='Gagal memuat bot: '+e.message;
   });
 }
+$$('input[name=botScope]').forEach(function(r){
+  r.addEventListener('change',function(){
+    BOT_SCOPE=r.value==='all'?'all':'mine';
+    syncAdminBotBar();
+    loadBots();
+  });
+});
+if($('admBotQ'))$('admBotQ').addEventListener('input',function(){
+  BOT_Q=$('admBotQ').value;
+  clearTimeout(admQT);
+  admQT=setTimeout(function(){if(BOT_SCOPE==='all')loadBots()},220);
+});
 $('bots').addEventListener('click',function(e){
   var btn=e.target.closest('[data-act]'),card=e.target.closest('.bot');
   if(!card)return;
@@ -1080,6 +1165,8 @@ $('bots').addEventListener('click',function(e){
   else if(act==='ask')card.classList.add('asking');
   else if(act==='cancel')card.classList.remove('asking');
   else if(act==='del'){
+    var target=BOTS.filter(function(x){return x.id===id})[0];
+    if(!confirmDeleteBot(target))return;
     btn.setAttribute('aria-busy','true');
     api.del(id).then(function(){toast('Bot dihapus');return loadBots()}).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(act==='link'){
@@ -1195,12 +1282,19 @@ $('form').addEventListener('submit',function(e){
     btn.removeAttribute('aria-busy');btn.textContent='Buat bot';
   });
 });
+function prefillOwnerFromMe(force){
+  var el=$('fOwner');if(!el||!ME||!ME.wa_number)return;
+  if(!force&&el.value.trim())return;
+  el.value=ME.wa_number;
+  $('h-owner').textContent='Otomatis terisi dari WhatsApp tertaut ('+fmtPhone(ME.wa_number)+') · tetap bisa diubah.';
+}
 function resetForm(){
   $('form').reset();prefixes=['!'];renderChips();pIn.value='';
   $('f-number').hidden=false;$('f-paircode').hidden=false;$('qrNote').hidden=true;
   $('h-owner').textContent=HINT_OWNER;$('h-number').textContent=HINT_NUM;
   ['f-name:e-name','f-prefix:e-prefix','f-owner:e-owner','f-number:e-number','f-paircode:e-paircode'].forEach(function(p){var a=p.split(':');setErr(a[0],a[1],'')});
   $('formErr').hidden=true;
+  prefillOwnerFromMe(true);
 }
 
 /* Panel kode pairing / QR */
@@ -1485,17 +1579,85 @@ function loadOrders(){
 loadOrders();
 
 /* ---------- Tab 4: profil ---------- */
+var WA_UI={editing:false,pendingPhone:null,cooldownUntil:0,timer:null};
+function stopWaTimer(){if(WA_UI.timer){clearInterval(WA_UI.timer);WA_UI.timer=null}}
 function renderProfile(){
+  stopWaTimer();
   var u=ME,tier=u.tier||'free',name=u.name||'Pengguna',paid=tier!=='free';
   var initials=name.split(/\s+/).slice(0,2).map(function(w){return w[0]||''}).join('').toUpperCase()||'?';
-  $('profile').innerHTML='<div class="who"><div class="avatar" id="avatar">'+esc(initials)+'</div><div><h2>'+esc(name)+'</h2><p>'+esc(u.email||'')+'</p><span class="tier'+(paid?' paid':'')+'">'+esc(TIER[tier]||tier)+'</span></div></div>'+
-    '<dl class="kv">'+row('Tier',esc(TIER[tier]||tier))+row('Berlaku sampai',paid&&u.tier_until?esc(fmtDate(u.tier_until)):'—')+row('Jumlah bot',BOTS.length)+'</dl>'+
-    '<button type="button" class="btn alt block" id="logout">Keluar</button>'+
+  var accId=u.account_id||'—';
+  var waNum=u.wa_number||null;
+  var showForm=!waNum||WA_UI.editing;
+  var waBox='<div class="wa-box">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>WhatsApp Tertaut</strong>'+
+      (waNum?'<span class="pill"><i class="dot ok"></i>Terverifikasi</span>':'<span class="pill"><i class="dot"></i>Belum tertaut</span>')+
+    '</div>'+
+    (waNum&&!WA_UI.editing
+      ? '<p class="hint" style="margin:0">Nomor <strong class="mono">'+esc(fmtPhone(waNum))+'</strong> otomatis mengisi field <strong>Nomor Owner</strong> saat membuat bot baru.</p>'+
+        '<div class="wa-row"><button type="button" class="btn alt sm" id="waChange">Ganti nomor</button><button type="button" class="btn danger sm" id="waUnlink">Putuskan tautan</button></div>'
+      : '<p class="hint" style="margin:0">Tautkan &amp; verifikasi nomor WhatsApp kamu dengan kode OTP agar otomatis mengisi <strong>Nomor Owner</strong> saat membuat bot baru.</p>'+
+        '<div class="wa-row"><input class="inp" id="waPhoneIn" type="tel" inputmode="tel" placeholder="Contoh: 081234567890" value="'+esc(WA_UI.pendingPhone||waNum||'')+'"><button type="button" class="btn sm" id="waSendBtn">Kirim kode OTP</button></div>'+
+        (WA_UI.pendingPhone
+          ? '<div class="wa-row"><input class="inp mono" id="waOtpIn" type="text" inputmode="numeric" maxlength="6" placeholder="Masukkan 6 digit OTP"><button type="button" class="btn sm" id="waVerifyBtn">Verifikasi</button></div><p class="hint" style="margin:0">Kode 6 digit dikirim ke <strong class="mono">'+esc(fmtPhone(WA_UI.pendingPhone))+'</strong> (berlaku 5 menit).</p>'
+          : '')+
+        (waNum?'<div><button type="button" class="ghost" id="waCancelEdit">Batal</button></div>':''))+
+  '</div>';
+
+  $('profile').innerHTML='<div class="who"><div class="avatar" id="avatar">'+esc(initials)+'</div><div><h2>'+esc(name)+'</h2><p>'+esc(u.email||'')+'</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><span class="tier'+(paid?' paid':'')+'">'+esc(TIER[tier]||tier)+'</span>'+(u.is_admin?'<span class="tier paid">Admin Maintenance</span>':'')+'</div></div></div>'+
+    '<dl class="kv">'+
+      row('ID Akun','<span class="mono" style="margin-right:8px">'+esc(accId)+'</span><button type="button" class="btn alt sm" data-copy="'+esc(accId)+'" style="padding:3px 10px;min-height:28px">Salin</button>')+
+      row('Tier',esc(TIER[tier]||tier))+
+      row('Berlaku sampai',paid&&u.tier_until?esc(fmtDate(u.tier_until)):'—')+
+      row('Jumlah bot',BOTS.filter(function(b){return b.is_mine!==false}).length)+
+    '</dl>'+
+    waBox+
+    '<button type="button" class="btn alt block" id="logout" style="margin-top:16px">Keluar</button>'+
     '<div class="links"><a href="index.html#syarat">Syarat &amp; Ketentuan</a><a href="index.html#privasi">Kebijakan Privasi</a><a href="mailto:support@neyhraplayground.my.id">Bantuan</a></div>';
   if(u.picture&&/^https:\/\//.test(u.picture)){
     var im=new Image();im.referrerPolicy='no-referrer';im.alt='';
     im.onload=function(){var a=$('avatar');if(a){a.textContent='';a.appendChild(im)}};im.src=u.picture;
   }
+  function tickWaCooldown(){
+    var sb=$('waSendBtn');if(!sb){stopWaTimer();return}
+    var left=Math.ceil((WA_UI.cooldownUntil-Date.now())/1000);
+    if(left>0){sb.disabled=true;sb.textContent='Kirim ulang ('+left+'d)'}
+    else{sb.disabled=false;sb.textContent='Kirim kode OTP';stopWaTimer()}
+  }
+  if(showForm&&WA_UI.cooldownUntil>Date.now()){tickWaCooldown();WA_UI.timer=setInterval(tickWaCooldown,1000)}
+  if($('waChange'))$('waChange').addEventListener('click',function(){WA_UI.editing=true;WA_UI.pendingPhone=null;renderProfile()});
+  if($('waCancelEdit'))$('waCancelEdit').addEventListener('click',function(){WA_UI.editing=false;WA_UI.pendingPhone=null;renderProfile()});
+  if($('waUnlink'))$('waUnlink').addEventListener('click',function(){
+    if(!confirm('Putuskan tautan nomor WhatsApp dari akun ini?'))return;
+    var b=this;b.disabled=true;
+    api.unlinkWa().then(function(){
+      ME.wa_number=null;ME.wa_verified_at=null;WA_UI.editing=false;WA_UI.pendingPhone=null;
+      toast('Tautan WhatsApp diputus');renderProfile();
+    }).catch(function(err){b.disabled=false;toast(err.message)});
+  });
+  if($('waSendBtn'))$('waSendBtn').addEventListener('click',function(){
+    var raw=($('waPhoneIn')&&$('waPhoneIn').value)||'',d=normPhone(raw);
+    if(!okPhone(d)){toast('Nomor WhatsApp tidak valid (contoh: 081234567890)');return}
+    var b=this;b.disabled=true;b.textContent='Mengirim…';
+    api.requestWaOtp(d).then(function(r){
+      WA_UI.pendingPhone=r.phone||d;
+      WA_UI.cooldownUntil=Date.now()+((r.cooldown||60)*1000);
+      toast(r.demo_code?('Mode demo — kode OTP: '+r.demo_code):'Kode OTP terkirim ke WhatsApp kamu');
+      renderProfile();
+      if($('waOtpIn'))$('waOtpIn').focus();
+    }).catch(function(err){b.disabled=false;b.textContent='Kirim kode OTP';toast(err.message)});
+  });
+  if($('waVerifyBtn'))$('waVerifyBtn').addEventListener('click',function(){
+    var code=String(($('waOtpIn')&&$('waOtpIn').value)||'').replace(/\D/g,'');
+    if(code.length!==6){toast('Masukkan 6 digit kode OTP');return}
+    var b=this;b.disabled=true;b.textContent='Memverifikasi…';
+    api.verifyWaOtp(code).then(function(r){
+      ME.wa_number=r.wa_number;ME.wa_verified_at=r.wa_verified_at;
+      WA_UI.editing=false;WA_UI.pendingPhone=null;WA_UI.cooldownUntil=0;
+      prefillOwnerFromMe(true);
+      toast('WhatsApp berhasil diverifikasi & ditautkan');
+      renderProfile();
+    }).catch(function(err){b.disabled=false;b.textContent='Verifikasi';toast(err.message)});
+  });
   $('logout').addEventListener('click',function(){
     var b=this;b.setAttribute('aria-busy','true');b.textContent='Keluar…';
     api.logout().catch(function(){}).then(function(){location.href=LOGIN_URL});
@@ -1639,9 +1801,28 @@ function route(){
   if(MODE==='bot'){closeBot();cur=-1;select(Math.max(0,NAMES.indexOf(location.hash.slice(1))),true);loadBots();return}
   var j=NAMES.indexOf(location.hash.slice(1));if(j>-1&&j!==cur)select(j);
 }
+function renderMaintBar(){
+  var bar=$('maintBar');if(!bar)return;
+  if(!CUR||CUR.is_mine!==false){bar.hidden=true;bar.innerHTML='';return}
+  bar.hidden=false;
+  bar.innerHTML='<div><b>Mode Maintenance</b> · Sedang mengelola bot milik <b>'+esc(ownerLabel(CUR))+'</b>. Semua perubahan langsung berlaku ke bot user ini.</div>'+
+    '<a class="btn alt sm" href="#bot">Kembali ke daftar bot</a>';
+}
 function openBot(id,page){
   var b=BOTS.filter(function(x){return x.id===id})[0];
-  if(!b){if(BOTS_LOADED){toast('Bot tidak ditemukan');location.hash='bot'}return}
+  if(!b){
+    if(BOTS_LOADED){
+      if(ME&&ME.is_admin){
+        api.bot(id).then(function(fetched){
+          if(!fetched||!fetched.id){toast('Bot tidak ditemukan');location.hash='bot';return}
+          BOTS.push(fetched);openBot(id,page);
+        }).catch(function(){toast('Bot tidak ditemukan');location.hash='bot'});
+        return;
+      }
+      toast('Bot tidak ditemukan');location.hash='bot';
+    }
+    return;
+  }
   var pages=botPages(b);
   if(!pages.some(function(p){return p.k===page}))page='profil';
   var enter=MODE!=='bot'||!CUR||CUR.id!==id;
@@ -1650,6 +1831,7 @@ function openBot(id,page){
     MODE='bot';stopPoll();stopConPoll();APP=newApp();
     homeEls.forEach(function(e){e.hidden=true});$('app').hidden=false;$('apDemo').hidden=!DEMO;
     renderSideBot();
+    renderMaintBar();
     $('sideNav').innerHTML=pages.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
     setSide(!mobile());
     loadGroups(false);
@@ -1660,7 +1842,7 @@ function openBot(id,page){
 }
 function closeBot(){
   stopConPoll();
-  MODE='home';CUR=null;$('app').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
+  MODE='home';CUR=null;$('app').hidden=true;if($('maintBar'))$('maintBar').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
 }
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
@@ -3325,6 +3507,7 @@ $('app').addEventListener('click',function(e){
   }else if(a==='dask'){APP.delAsk=true;renderSettings()}
   else if(a==='dno'){APP.delAsk=false;renderSettings()}
   else if(a==='dyes'){
+    if(!confirmDeleteBot(CUR))return;
     btn.setAttribute('aria-busy','true');
     api.del(CUR.id).then(function(){toast('Bot dihapus');location.hash='bot'}).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }
@@ -3461,7 +3644,7 @@ api.me().catch(function(e){
   if(e.noBackend||e instanceof TypeError){DEMO=true;$('demoBar').hidden=false;return api.me()}
   throw e;
 }).then(function(u){
-  ME=u;loadCatalog(false);return loadBots().then(function(){if(initial){history.replaceState(null,'','#b/'+encodeURIComponent(initial.id)+'/'+initial.page);route()}});
+  ME=u;syncAdminBotBar();prefillOwnerFromMe(false);loadCatalog(false);return loadBots().then(function(){if(initial){history.replaceState(null,'','#b/'+encodeURIComponent(initial.id)+'/'+initial.page);route()}});
 }).catch(function(e){
   $('botSum').textContent='Gagal memuat dashboard: '+e.message;
 });

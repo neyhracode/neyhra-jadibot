@@ -23,7 +23,9 @@ import { Buffer } from 'node:buffer';
 import express from 'express';
 
 import {
-    getDb, ensureIndexes, getUserById, upsertUser,
+    getDb, ensureIndexes, getUserById, getUsersByIds, ensureUserAccountId, upsertUser,
+    setUserWaNumber, clearUserWaNumber,
+    putWaVerification, getWaVerification, incWaVerificationAttempts, deleteWaVerification,
     getBot, insertBot, updateBot, deleteBot, listBotsAdmin, setBotPlan,
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
     approveOrder, rejectOrder, markOrderActivated,
@@ -39,6 +41,13 @@ import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin
 
 const env = k => process.env[k]?.trim();
 const digits = v => String(v || '').replace(/\D/g, '');
+const normPhone = v => {
+    let d = digits(v);
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.startsWith('0')) d = `62${d.slice(1)}`;
+    if (d.startsWith('620')) d = `62${d.slice(3)}`;
+    return d;
+};
 
 const BASE_URL = env('WEB_BASE_URL') || (env('VERCEL_URL') ? `https://${env('VERCEL_URL')}` : '');
 const BOT_INTERNAL_URL = env('BOT_INTERNAL_URL') || 'http://localhost:3100';
@@ -46,6 +55,13 @@ const INTERNAL_KEY = env('INTERNAL_KEY');
 const SESSION_SECRET = env('SESSION_SECRET');
 const GOOGLE_CLIENT_ID = env('GOOGLE_CLIENT_ID');
 const GOOGLE_CLIENT_SECRET = env('GOOGLE_CLIENT_SECRET');
+// Daftar ID akun (NH-XXXXXXXX) yang diberi akses Maintenance di dashboard biasa
+const ADMIN_ACCOUNT_IDS = new Set(
+    String(env('ADMIN_ACCOUNT_IDS') || '')
+        .split(/[\s,;]+/)
+        .map(s => s.trim().toUpperCase())
+        .filter(Boolean)
+);
 // Pembayaran manual via WhatsApp (tanpa payment gateway)
 const ADMIN_WA_NUMBER = (env('ADMIN_WA_NUMBER') || '').replace(/\D/g, '');
 const PAYMENT_INFO = env('PAYMENT_INFO') || ''; // opsional: "DANA 0812xxxx a.n. Nama"
@@ -160,9 +176,19 @@ app.use(async (req, res, next) => {
         if (sess) {
             const u = await getUserById(sess.uid);
             if (u) {
+                const accountId = u.account_id || await ensureUserAccountId(u);
+                const isAdmin = !!(accountId && ADMIN_ACCOUNT_IDS.has(String(accountId).toUpperCase()));
                 req.user = {
-                    id: u.id, email: u.email, name: u.name,
-                    picture: u.picture, tier: u.tier, tierUntil: u.tier_until
+                    id: u.id,
+                    accountId,
+                    email: u.email,
+                    name: u.name,
+                    picture: u.picture,
+                    tier: u.tier,
+                    tierUntil: u.tier_until,
+                    waNumber: u.wa_number || null,
+                    waVerifiedAt: u.wa_verified_at || null,
+                    isAdmin
                 };
             }
         }
@@ -266,13 +292,103 @@ app.get('/auth/google/callback', async (req, res) => {
     }
 });
 
-// ── API: me / logout ────────────────────────────────────
+// ── API: me / tautan WhatsApp / logout ──────────────────
 app.get('/api/me', (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
     res.json({
-        name: req.user.name, email: req.user.email, picture: req.user.picture,
-        tier: req.user.tier, tier_until: req.user.tierUntil
+        account_id: req.user.accountId,
+        name: req.user.name,
+        email: req.user.email,
+        picture: req.user.picture,
+        tier: req.user.tier,
+        tier_until: req.user.tierUntil,
+        wa_number: req.user.waNumber,
+        wa_verified_at: req.user.waVerifiedAt,
+        is_admin: !!req.user.isAdmin
     });
+});
+
+const WA_OTP_TTL_MS = 5 * 60_000;
+const WA_OTP_COOLDOWN_MS = 60_000;
+const WA_OTP_MAX_ATTEMPTS = 5;
+const hashWaOtp = (userId, phone, code) =>
+    crypto.createHmac('sha256', SESSION_SECRET).update(`wa-otp:${userId}:${phone}:${code}`).digest('hex');
+
+app.post('/api/me/wa/request', rateLimit('wa-otp', 6, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    const phone = normPhone(req.body?.phone);
+    if (phone.length < 8 || phone.length > 15 || phone.startsWith('0')) {
+        return res.status(400).json({ error: 'Nomor WhatsApp tidak valid (contoh: 6281234567890).' });
+    }
+    try {
+        await readyIndexes();
+        const prev = await getWaVerification(req.user.id);
+        if (prev?.sent_at) {
+            const elapsed = Date.now() - new Date(prev.sent_at).getTime();
+            if (elapsed < WA_OTP_COOLDOWN_MS) {
+                const wait = Math.ceil((WA_OTP_COOLDOWN_MS - elapsed) / 1000);
+                return res.status(429).json({ error: `Tunggu ${wait} detik sebelum mengirim ulang kode OTP.` });
+            }
+        }
+        const code = String(crypto.randomInt(100000, 1000000));
+        const msg = [
+            '🔐 *Kode Verifikasi NeyhraBot*',
+            '',
+            `Kode OTP kamu: *${code}*`,
+            `ID Akun: ${req.user.accountId}`,
+            '',
+            'Berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.'
+        ].join('\n');
+        await bot.sendOtp(phone, msg);
+        await putWaVerification({
+            userId: req.user.id,
+            phone,
+            codeHash: hashWaOtp(req.user.id, phone, code),
+            expiresAt: new Date(Date.now() + WA_OTP_TTL_MS)
+        });
+        res.json({ ok: true, phone, expires_in: Math.floor(WA_OTP_TTL_MS / 1000), cooldown: Math.floor(WA_OTP_COOLDOWN_MS / 1000) });
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message || 'Gagal mengirim kode OTP ke WhatsApp.' });
+    }
+});
+
+app.post('/api/me/wa/verify', rateLimit('wa-otp-verify', 20, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    const code = digits(req.body?.code);
+    if (code.length !== 6) return res.status(400).json({ error: 'Masukkan 6 digit kode OTP.' });
+    try {
+        const pending = await getWaVerification(req.user.id);
+        if (!pending || !pending.expiresAt || new Date(pending.expiresAt).getTime() <= Date.now()) {
+            return res.status(400).json({ error: 'Kode OTP sudah kedaluwarsa atau belum diminta. Kirim kode baru.' });
+        }
+        if ((pending.attempts || 0) >= WA_OTP_MAX_ATTEMPTS) {
+            await deleteWaVerification(req.user.id);
+            return res.status(429).json({ error: 'Terlalu banyak percobaan salah. Minta kode OTP baru.' });
+        }
+        const expected = hashWaOtp(req.user.id, pending.phone, code);
+        if (!safeEqual(expected, String(pending.code_hash || ''))) {
+            const tries = await incWaVerificationAttempts(req.user.id);
+            const left = Math.max(0, WA_OTP_MAX_ATTEMPTS - tries);
+            if (left === 0) await deleteWaVerification(req.user.id);
+            return res.status(400).json({ error: left ? `Kode OTP salah. Sisa ${left} percobaan.` : 'Kode OTP salah. Minta kode baru.' });
+        }
+        const saved = await setUserWaNumber(req.user.id, pending.phone);
+        await deleteWaVerification(req.user.id);
+        res.json({ ok: true, ...saved });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Gagal memverifikasi kode OTP.' });
+    }
+});
+
+app.delete('/api/me/wa', async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    try {
+        await clearUserWaNumber(req.user.id);
+        await deleteWaVerification(req.user.id);
+        res.json({ ok: true });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Gagal memutus tautan WhatsApp.' });
+    }
 });
 
 // ── API: harga & promo (PUBLIK — dipakai landing + dashboard) ──
@@ -306,9 +422,49 @@ app.post('/api/logout', (req, res) => {
 // ── API: bots ───────────────────────────────────────────
 app.get('/api/bots', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
+    const wantAll = req.user.isAdmin && req.query.scope === 'all';
     try {
-        const { bots } = await bot.listBots(req.user.id);
-        res.json({ bots });
+        if (!wantAll) {
+            const { bots } = await bot.listBots(req.user.id);
+            return res.json({
+                scope: 'mine',
+                bots: (bots || []).map(b => ({ ...b, is_mine: true }))
+            });
+        }
+        const [{ bots: liveBots }, mongoBots] = await Promise.all([
+            bot.listBots(),
+            listBotsAdmin({ limit: 500 })
+        ]);
+        const localById = new Map((mongoBots || []).map(x => [x.id, x]));
+        const ownerIds = (liveBots || [])
+            .map(b => b.owner_user_id || localById.get(b.id)?.owner_user_id)
+            .filter(Boolean);
+        const owners = await getUsersByIds(ownerIds);
+        const ownerById = new Map(owners.map(u => [u.id, u]));
+
+        const needle = String(req.query.q || '').trim().toLowerCase();
+        const enriched = (liveBots || []).map(b => {
+            const uid = b.owner_user_id || localById.get(b.id)?.owner_user_id || null;
+            const ow = uid ? ownerById.get(uid) : null;
+            return {
+                ...b,
+                is_mine: uid === req.user.id,
+                owner_info: ow ? {
+                    account_id: ow.account_id || null,
+                    name: ow.name || null,
+                    email: ow.email || null,
+                    wa_number: ow.wa_number || null
+                } : null
+            };
+        }).filter(b => {
+            if (!needle) return true;
+            const hay = [
+                b.name, b.number, b.id, b.owner,
+                b.owner_info?.account_id, b.owner_info?.name, b.owner_info?.email, b.owner_info?.wa_number
+            ].filter(Boolean).join(' ').toLowerCase();
+            return hay.includes(needle);
+        });
+        return res.json({ scope: 'all', bots: enriched });
     } catch (err) {
         res.status(err.statusCode || 502).json({ error: err.message });
     }
@@ -381,21 +537,47 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
     }
 });
 
-// ownership dicek dari Mongo; data teknis/status dari bot service (prompt B8)
+// ownership dicek dari Mongo; admin (ADMIN_ACCOUNT_IDS) diizinkan akses semua bot untuk maintenance
 async function requireOwnBot(req, res) {
     const local = await getBot(req.params.id);
-    if (!local || local.owner_user_id !== req.user.id) {
-        res.status(404).json({ error: 'bot tidak ditemukan' });
-        return null;
+    if (local && local.owner_user_id === req.user.id) {
+        req.botLocal = local;
+        req.isMaintenance = false;
+        return local;
     }
-    return local;
+    if (req.user.isAdmin) {
+        req.botLocal = local || { id: req.params.id, owner_user_id: null };
+        req.isMaintenance = true;
+        return req.botLocal;
+    }
+    res.status(404).json({ error: 'bot tidak ditemukan' });
+    return null;
 }
 
 app.get('/api/bots/:id', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
-    if (!(await requireOwnBot(req, res))) return;
+    const local = await requireOwnBot(req, res);
+    if (!local) return;
     try {
-        res.json(await bot.getBot(req.params.id));
+        const data = await bot.getBot(req.params.id);
+        const ownerUid = data?.owner_user_id || local?.owner_user_id || null;
+        let ownerInfo = null;
+        if (req.user.isAdmin && ownerUid && ownerUid !== req.user.id) {
+            const ow = await getUserById(ownerUid);
+            if (ow) {
+                ownerInfo = {
+                    account_id: ow.account_id || null,
+                    name: ow.name || null,
+                    email: ow.email || null,
+                    wa_number: ow.wa_number || null
+                };
+            }
+        }
+        res.json({
+            ...data,
+            is_mine: ownerUid === req.user.id,
+            ...(ownerInfo ? { owner_info: ownerInfo } : {})
+        });
     } catch (err) {
         if (err.statusCode === 404) return res.status(404).json({ error: 'bot tidak ditemukan' });
         res.status(err.statusCode || 502).json({ error: err.message });
