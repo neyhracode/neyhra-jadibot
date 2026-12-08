@@ -3398,15 +3398,20 @@ function drawPrev(){
   }else if(pv.type==='register'){
     var sep=c[pv.sepField||'separator']||'.';
     var flds=Array.isArray(c[pv.fieldsField||'fields'])?c[pv.fieldsField||'fields']:[];
+    var reqOn=!!c[pv.requireField||'requireRegister'];
+    var ex=flds.map(function(f){return f.required!==false?'<'+(f.key||'field')+'>':'['+(f.key||'field')+']'}).join(sep);
+    var fmtCmd=PFX()+'daftar '+ex;
+    var reqTpl=(c[pv.requireMsgField||'requireMsg']&&String(c[pv.requireMsgField||'requireMsg']).trim())
+      ? c[pv.requireMsgField||'requireMsg']
+      : '⚠️ Kamu belum terdaftar!\nDaftar dulu sebelum memakai command:\n`{format}`';
+    var vReg=Object.assign({},v,{format:fmtCmd,playerId:'USR-0001',summary:flds.map(function(f){return '• '+(f.label||f.key)+' : '+(f.type==='number'?'19'+(f.unit?' '+f.unit:''):(f.label||'Budi'))}).join('\n')});
     if(e.advMode&&advAllowed){
-      var vReg=Object.assign({},v,{playerId:'USR-0001',summary:flds.map(function(f){return '• '+(f.label||f.key)+' : '+(f.type==='number'?'19'+(f.unit?' '+f.unit:''):(f.label||'Budi'))}).join('\n')});
       var okTpl=(c[pv.successField]&&String(c[pv.successField]).trim())?c[pv.successField]:'✅ *Registrasi berhasil!*\n\n• Player ID : {playerId}\n{summary}\n\nKetik `{prefix}profile` untuk melihat profil lengkapmu.';
       var dupTpl=(c[pv.alreadyField]&&String(c[pv.alreadyField]).trim())?c[pv.alreadyField]:'✅ Kamu sudah terdaftar sebelumnya (ID: *{playerId}*).\nKetik `{prefix}profile` untuk melihat profilmu.';
-      h='<div class="mnu">[Berhasil Daftar]\n'+esc(fill(okTpl,vReg))+'\n\n[Sudah Terdaftar]\n'+esc(fill(dupTpl,vReg))+'</div>';
+      h='<div class="mnu">[Berhasil Daftar]\n'+esc(fill(okTpl,vReg))+'\n\n[Sudah Terdaftar]\n'+esc(fill(dupTpl,vReg))+(reqOn?'\n\n[Peringatan Belum Daftar]\n'+esc(fill(reqTpl,vReg)):'')+'</div>';
     }else{
-      var ex=flds.map(function(f){return f.required!==false?'<'+(f.key||'field')+'>':'['+(f.key||'field')+']'}).join(sep);
       var sm=flds.map(function(f){return f.type==='number'?'19':(f.label||'Budi')}).join(sep);
-      h='<div class="mnu">Format command:\n'+esc(PFX()+'daftar '+ex)+'\n\nContoh input:\n'+esc(PFX()+'daftar '+sm)+'\n\nField ('+flds.length+'):\n'+esc(flds.map(function(f,i){return (i+1)+'. '+(f.label||f.key)+' ('+(f.required!==false?'wajib':'opsional')+', '+(f.type==='number'?'angka':'teks')+')'}).join('\n'))+'</div>';
+      h='<div class="mnu">Format command:\n'+esc(fmtCmd)+'\n\nContoh input:\n'+esc(PFX()+'daftar '+sm)+'\n\nField ('+flds.length+'):\n'+esc(flds.map(function(f,i){return (i+1)+'. '+(f.label||f.key)+' ('+(f.required!==false?'wajib':'opsional')+', '+(f.type==='number'?'angka':'teks')+')'}).join('\n'))+(reqOn?'\n\n[Wajib Daftar Aktif — Peringatan]\n'+esc(fill(reqTpl,vReg)):'')+'</div>';
     }
   }else if(pv.type==='summary'){
     h='<div class="mnu">'+esc(renderSummaryLines(pv.items,c).join('\n'))+'</div>';
