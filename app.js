@@ -618,6 +618,10 @@ app.put('/api/bots/:id', async (req, res) => {
         patch.mode = nextMode;
         mongoPatch.mode = nextMode;
     }
+    if (body.allow_self !== undefined) {
+        patch.allow_self = !!body.allow_self;
+        mongoPatch.allowSelf = !!body.allow_self;
+    }
     try {
         const updated = await bot.updateBot(req.params.id, patch);
         await updateBot(req.params.id, mongoPatch);

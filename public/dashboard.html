@@ -976,6 +976,7 @@ var api={
       if(b.mode==='classic'||b.mode==='store')cur.mode=b.mode;
       if(b.prefixes!==undefined)cur.prefixes=b.prefixes.slice();
       if(b.owners!==undefined){cur.owners=b.owners.slice();cur.owner=b.owners[0]||null}
+      if(b.allow_self!==undefined)cur.allow_self=!!b.allow_self;
     }
     return later(cur||{});
   },
@@ -3890,6 +3891,10 @@ function renderSettings(){
         '<div class="owner-add"><div class="phone-split"><div class="phone-cc-wrap"><span class="phone-plus" aria-hidden="true">+</span><input class="phone-cc-in" id="setOwnCc" type="tel" inputmode="numeric" maxlength="4" value="62" aria-label="Kode negara owner"></div><input class="inp" id="setOwnIn" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="81234567890"></div><button type="button" class="btn alt sm" id="setOwnAdd">+ Tambah</button></div>'+
         '<p class="hint">Kode negara bisa diubah (default +62). Langsung ketik nomor tanpa angka 0 di awal.</p>'+
       '</div>'+
+      '<div>'+
+        '<label class="sw"><input type="checkbox" id="setAllowSelf"'+(b.allow_self?' checked':'')+'><span>Izinkan nomor bot memakai command</span></label>'+
+        '<p class="hint" style="margin-top:6px">Jika aktif, command yang dikirim langsung dari WhatsApp nomor bot sendiri tetap diproses (berlaku untuk mode Classic &amp; Store). Balasan otomatis bot tetap diabaikan agar tidak terjadi loop.</p>'+
+      '</div>'+
       '<div class="row-act"><button type="submit" class="btn" id="setSaveBtn">Simpan pengaturan</button></div>'+
     '</form></div>'+
     '<div class="card dz" style="margin-top:16px"><h2>Hapus bot</h2><p>Bot dihapus dari akunmu dan sesi WhatsApp-nya diputus. Paket yang masih aktif tidak dapat di-refund.</p>'+
@@ -3956,10 +3961,11 @@ function renderSettings(){
     if(!curOwners.length){toast('Tambahkan minimal 1 nomor owner');oi.focus();return}
     var mEl=document.querySelector('input[name=setMode]:checked');
     var nextMode=mEl&&mEl.value==='store'?'store':'classic';
+    var nextAllowSelf=!!($('setAllowSelf')&&$('setAllowSelf').checked);
     var modeChanged=nextMode!==curMode;
     var btn=$('setSaveBtn');btn.disabled=true;btn.textContent='Menyimpan…';
-    api.updateBot(CUR.id,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice()}).then(function(updated){
-      CUR=Object.assign({},CUR,updated,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0]});
+    api.updateBot(CUR.id,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),allow_self:nextAllowSelf}).then(function(updated){
+      CUR=Object.assign({},CUR,updated,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0],allow_self:nextAllowSelf});
       BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
       renderSideBot();
       if(modeChanged){
