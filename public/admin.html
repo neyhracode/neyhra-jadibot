@@ -270,9 +270,12 @@ function renderBots(){
   if(!BOTS.length){$('list').innerHTML='<div class="card empty">Tidak ada bot yang cocok.</div>';return}
   $('list').innerHTML=BOTS.map(function(b){
     var opts=Object.keys(PL).map(function(k){return '<option value="'+k+'"'+(k===b.plan?' selected':'')+'>'+PL[k]+'</option>'}).join('');
-    return '<article class="card ord" data-bid="'+esc(b.id)+'"><div><div class="code">'+esc(b.name)+'</div><div class="meta">'+esc(b.number||'—')+(b.reachable?'':' · bot service tidak terjangkau')+'</div></div>'+
+    var miss=b.reachable===false&&b.status===null&&b.id;
+    return '<article class="card ord" data-bid="'+esc(b.id)+'"><div><div class="code">'+esc(b.name)+'</div><div class="meta">'+esc(b.number||'—')+(b.reachable?'':(miss?' · hilang di panel (data terhapus)':' · bot service tidak terjangkau'))+'</div></div>'+
       '<div class="what"><b>Paket: '+esc(PL[b.plan]||b.plan)+'</b><span>'+(b.expires_at?'s/d '+esc(fmt(b.expires_at)):(b.plan==='free'?'—':'tanpa batas'))+'</span></div>'+
-      '<div class="act" style="grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap"><select class="inp bp" style="width:auto;margin:0;min-height:34px" aria-label="Paket">'+opts+'</select>'+
+      '<div class="act" style="grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap">'+
+      (miss?'<button type="button" class="btn sm" data-rec="'+esc(b.id)+'">Pulihkan ke panel</button>':'')+
+      '<select class="inp bp" style="width:auto;margin:0;min-height:34px" aria-label="Paket">'+opts+'</select>'+
       '<select class="inp bd" style="width:auto;margin:0;min-height:34px" aria-label="Durasi"><option value="30">30 hari</option><option value="90">90 hari</option><option value="365">365 hari</option><option value="0">Tanpa batas</option></select>'+
       '<button type="button" class="btn sm" data-set="'+esc(b.id)+'">Terapkan</button></div></article>';
   }).join('');
@@ -440,11 +443,18 @@ $('list').addEventListener('click',function(e){
     .catch(function(err){if(err.status===401)show(false);else toast(err.message,true)}).then(function(){b.removeAttribute('aria-busy')});
 });
 $('list').addEventListener('click',function(e){
-  var b=e.target.closest('button[data-set]');if(!b)return;
+  var b=e.target.closest('button[data-set],button[data-rec]');if(!b)return;
+  if(b.dataset.rec){
+    if(!confirm('Pulihkan bot '+b.dataset.rec+' ke panel? Baris dibuat ulang dari data web (ID sama); sesi WhatsApp tetap perlu pairing ulang.'))return;
+    b.setAttribute('aria-busy','true');
+    call('POST','/api/bots/'+encodeURIComponent(b.dataset.rec)+'/recreate',{}).then(function(){toast('Bot dipulihkan ke panel');return loadBots()})
+      .catch(function(err){if(err.status===401){show(false)}else toast(err.message,true)}).then(function(){b.removeAttribute('aria-busy')});
+    return;
+  }
   var card=b.closest('[data-bid]'),plan=card.querySelector('.bp').value,days=+card.querySelector('.bd').value;
   b.setAttribute('aria-busy','true');
   call('POST','/api/admin/bots/'+encodeURIComponent(b.dataset.set)+'/plan',{plan:plan,days:days}).then(function(){toast('Paket bot diubah ke '+(PL[plan]||plan));return loadBots()})
-    .catch(function(err){if(err.status===401)show(false);else toast(err.message,true)}).then(function(){b.removeAttribute('aria-busy')});
+    .catch(function(err){if(err.status===401){show(false)}else toast(err.message,true)}).then(function(){b.removeAttribute('aria-busy')});
 });
 
 function render(){

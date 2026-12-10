@@ -425,10 +425,27 @@ app.get('/api/bots', async (req, res) => {
     const wantAll = req.user.isAdmin && req.query.scope === 'all';
     try {
         if (!wantAll) {
-            const { bots } = await bot.listBots(req.user.id);
+            // Panel tidak terjangkau bukan berarti daftar kosong: merge tetap jalan
+            // dari Mongo (bot yatim terlihat + bisa dipulihkan saat panel kembali).
+            const { bots } = await bot.listBots(req.user.id).catch(() => ({ bots: [] }));
+            // Merge orphans: bot terdaftar di Mongo (web) tapi hilang di panel
+            // (data panel terhapus). Ditandai panel_missing=true supaya UI
+            // menawarkan tombol "Pulihkan" (POST /api/bots/:id/recreate).
+            const mongoMine = await listBotsAdmin({ limit: 500 });
+            const seen = new Set((bots || []).map(b => b.id));
+            const orphans = (mongoMine || [])
+                .filter(b => b.owner_user_id === req.user.id && !seen.has(b.id))
+                .map(b => ({
+                    id: b.id, owner_user_id: b.owner_user_id, name: b.name,
+                    mode: b.mode, number: b.number ?? null,
+                    prefixes: b.prefixes, owner: b.owner_number ?? null,
+                    plan: b.plan || 'free', status: 'disconnected',
+                    panel_missing: true, is_mine: true,
+                    created_at: b.created_at ?? null
+                }));
             return res.json({
                 scope: 'mine',
-                bots: (bots || []).map(b => ({ ...b, is_mine: true }))
+                bots: [...(bots || []).map(b => ({ ...b, is_mine: true })), ...orphans]
             });
         }
         const [{ bots: liveBots }, mongoBots] = await Promise.all([
@@ -464,7 +481,20 @@ app.get('/api/bots', async (req, res) => {
             ].filter(Boolean).join(' ').toLowerCase();
             return hay.includes(needle);
         });
-        return res.json({ scope: 'all', bots: enriched });
+        // Orphan admin view: bot ada di Mongo tapi 404 di panel (data panel
+        // terhapus) -> ditandai panel_missing supaya UI menawarkan Pulihkan.
+        const liveIds = new Set((liveBots || []).map(b => b.id));
+        const orphanAdmin = (mongoBots || [])
+            .filter(b => !liveIds.has(b.id))
+            .map(b => ({
+                id: b.id, owner_user_id: b.owner_user_id, name: b.name,
+                mode: b.mode, number: b.number ?? null,
+                prefixes: b.prefixes, owner: b.owner_number ?? null,
+                plan: b.plan || 'free', status: 'disconnected',
+                panel_missing: true, is_mine: b.owner_user_id === req.user.id,
+                created_at: b.created_at ?? null
+            }));
+        return res.json({ scope: 'all', bots: [...enriched, ...orphanAdmin] });
     } catch (err) {
         res.status(err.statusCode || 502).json({ error: err.message });
     }
@@ -656,6 +686,42 @@ app.post('/api/bots/:id/repair', rateLimit('create-bot', 15, 3600_000), async (r
             await updateBot(req.params.id, { number }).catch(() => {});
         }
         res.json(out);
+    } catch (err) {
+        res.status(err.statusCode || 502).json({ error: err.message });
+    }
+});
+
+// ── API: pulihkan bot di panel yang terhapus (restore from web) ──
+// Kasus: data panel (SQLite) dihapus, dokumen bots di Mongo masih utuh (source
+// of truth kepemilikan). Kirim dokumen itu ke bot service — bot membuat ulang
+// baris dengan ID LAMA sehingga order/riwayat web tetap nyambung. Hanya pemilik
+// (atau admin) yang boleh. Setelah recreate, lanjut "Pairing Ulang" untuk sesi WA.
+app.post('/api/bots/:id/recreate', rateLimit('create-bot', 15, 3600_000), async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    if (!(await requireOwnBot(req, res))) return;
+    const local = req.botLocal || {};
+    const doc = {
+        id: req.params.id,
+        owner_user_id: local.owner_user_id || req.user.id,
+        name: local.name || 'Bot',
+        mode: local.mode === 'store' ? 'store' : 'classic',
+        number: local.number ?? null,
+        prefixes: local.prefixes || '["."]',
+        owner_number: local.owner_number ?? null,
+        plan: local.plan || 'free',
+        created_at: local.created_at || new Date().toISOString()
+    };
+    try {
+        const out = await bot.recreateBot(req.params.id, doc);
+        // tombol kembali ke web: pastikan dokumen Mongo ada (self-heal kalau
+        // pemiliknya yang hilang justru di Mongo, bukan di panel).
+        await insertBot({
+            id: doc.id, ownerUserId: doc.owner_user_id, name: doc.name, mode: doc.mode,
+            number: doc.number, prefixes: doc.prefixes, ownerNumber: doc.owner_number,
+            plan: doc.plan
+        }).catch(() => {});
+        console.log('[bots] recreate', req.params.id, 'oleh', req.user.id, JSON.stringify(out));
+        res.json({ ok: true, ...out });
     } catch (err) {
         res.status(err.statusCode || 502).json({ error: err.message });
     }
