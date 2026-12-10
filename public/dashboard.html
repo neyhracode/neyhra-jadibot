@@ -1367,7 +1367,7 @@ function botCard(b){
     '<div class="bot-foot">'+
       (miss?'<button type="button" class="btn sm" data-act="recreate">Pulihkan</button>':'<button type="button" class="btn sm" data-act="open">'+(other?'Maintenance bot':'Kelola bot')+'</button>')+
       (pend?'<button type="button" class="btn alt sm" data-act="link">Lihat kode / QR</button>':'')+
-      (off&&!miss?'<button type="button" class="btn alt sm" data-act="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="ghost" data-act="repair_qr">Via QR</button>':''):'')+
+      ((off||pend)&&!miss?'<button type="button" class="btn alt sm" data-act="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="ghost" data-act="repair_qr">Via QR</button>':''):'')+
       '<span class="ask"><button type="button" class="ghost danger" data-act="ask">Hapus bot</button></span>'+
       '<span class="confirm">'+(other?'Hapus bot user ini?':'Hapus bot ini?')+'<button type="button" class="btn sm" data-act="del">Ya, hapus</button><button type="button" class="ghost" data-act="cancel">Batal</button></span>'+
     '</div></article>';
@@ -2987,7 +2987,7 @@ function renderProfil(){
     '<dl class="kv" style="margin-top:16px">'+botRows(b)+'</dl>'+
     logoutNoticeHtml(b)+
     (b.status==='pending'?'<p style="margin-top:16px"><button type="button" class="btn alt sm" data-ap="link">Lihat kode / QR</button></p>':'')+
-    (b.status==='disconnected'?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn sm" data-ap="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="btn alt sm" data-ap="repair_qr">Pairing via QR</button>':'')+'</div>':'')+'</div>'+
+    ((b.status==='disconnected'||b.status==='pending')?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn sm" data-ap="repair">Pairing Ulang</button>'+(b.number?'<button type="button" class="btn alt sm" data-ap="repair_qr">Pairing via QR</button>':'')+'</div>':'')+'</div>'+
     '<div class="card" style="margin-top:16px"><div class="sec-h"><div><h2>Grup yang diikuti</h2><p class="sync" id="sync"></p></div><button type="button" class="btn alt sm" data-ap="refresh">'+ic('refresh')+' Perbarui</button></div><div id="groupList"></div></div>';
   renderGroupList();
 }
