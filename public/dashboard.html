@@ -406,6 +406,7 @@ textarea.inp{min-height:120px;resize:vertical;line-height:1.5}
 .mcard-btn{display:flex;border-top:1px solid var(--line)}.mcard-btn span{flex:1;text-align:center;padding:10px;font-weight:600}.mcard-btn span+span{border-left:1px solid var(--line)}
 .mnu{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 var(--mono);color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:var(--r-l);padding:16px}
 .cat-h small{font:400 13px var(--body);color:var(--muted);margin-left:10px}
+.cat-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 0}.cat-h small{margin-right:auto}.cat-act{display:flex;gap:8px;flex-wrap:wrap}.cat-act .btn.sm{min-height:34px;padding:5px 12px;font-size:13px}
 
 /* ===== Custom Command Builder ===== */
 .cc-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}
@@ -3072,7 +3073,7 @@ function renderItems(kind){
     '<p class="hint">'+(isGl
       ?'Pengaturan <b>Global</b> berlaku otomatis ke semua grup yang belum diatur khusus. Ubah sekali di sini tanpa edit grup 1 per 1.'
       :'Bot nonaktif di semua grup secara default. Plugin/command tanpa pengaturan khusus grup otomatis mengikuti <b>Global</b>.')+'</p>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn danger sm" data-ap="pall">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+(isGl?' (Global)':'')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn sm" data-ap="pall" data-on="1">'+(kind==='commands'?'Hidupkan semua command':'Hidupkan semua plugin')+(isGl?' (Global)':'')+'</button><button type="button" class="btn danger sm" data-ap="pall" data-on="0">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+(isGl?' (Global)':'')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih Global atau grup',value:g.id,options:opts,
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
   renderPlugArea();
@@ -3134,7 +3135,9 @@ function renderPlugArea(){
       return true;
     }),l=all.filter(qm);
     var activeCount=all.filter(function(x){var src=x.parent?st[x.parent]:st[x.key];return src&&src.enabled&&!src.maintenance}).length;
-    return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small></h2>'+plugGrid(l,st,locked,isGl):'';
+    var togglable=all.filter(function(x){return !x.parent&&!(st[x.key]&&st[x.key].maintenance)}).length;
+    var catBtns=(!locked&&togglable)?'<span class="cat-act"><button type="button" class="btn sm" data-ap="pcat" data-on="1" data-cat="'+esc(c.k)+'">Hidupkan kategori</button><button type="button" class="btn alt sm" data-ap="pcat" data-on="0" data-cat="'+esc(c.k)+'">Matikan kategori</button></span>':'';
+    return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small>'+catBtns+'</h2>'+plugGrid(l,st,locked,isGl):'';
   }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked,isGl));
 }
 function cloneCfg(o){return JSON.parse(JSON.stringify(o==null?{}:o))}
@@ -4070,17 +4073,25 @@ $('app').addEventListener('click',function(e){
       btn.removeAttribute('aria-busy');
       toast(CATALOG_ERR?'Gagal menyegarkan katalog: '+CATALOG_ERR:'Katalog plugin diperbarui');
     });
-  }else if(a==='pall'){
-    var isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',keys=(isCmd?COMMANDS.filter(function(x){return !x.parent}):PLUGINS).map(function(x){return x.key});
+  }else if(a==='pall'||a==='pcat'){
+    var on=btn.getAttribute('data-on')==='1',isCmd=APP.page==='commands',lbl=isCmd?'command':'plugin',catKey=a==='pcat'?btn.getAttribute('data-cat'):null;
+    var pool=isCmd?COMMANDS.filter(function(x){return !x.parent}):PLUGINS;
+    if(catKey)pool=pool.filter(function(x){return x.cat===catKey});
+    var gk=CUR.id+'|'+g.id,cur=A.plug[gk]||{};
+    var keys=pool.filter(function(x){return !(on&&cur[x.key]&&cur[x.key].maintenance)}).map(function(x){return x.key});
+    if(!keys.length){toast('Tidak ada '+lbl+' yang bisa diubah');return}
+    var catObj=catKey?CATS.filter(function(c){return c.k===catKey})[0]:null,catName=catObj?catObj.t:'';
     var targetLabel=g.global?'Global (semua grup)':'grup \u201C'+g.name+'\u201D';
-    if(!confirm('Matikan semua '+lbl+' di '+targetLabel+'? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
+    var scope=catKey?('kategori '+catName+' ('+keys.length+' '+lbl+')'):('semua '+lbl);
+    if(!confirm((on?'Hidupkan ':'Matikan ')+scope+' di '+targetLabel+'? Pengaturan tiap '+lbl+' tidak dihapus.'))return;
     btn.setAttribute('aria-busy','true');
-    api.setPluginsBulk(CUR.id,g.id,false,keys,isCmd?'commands':'plugins').then(function(){
-      var gk=CUR.id+'|'+g.id,m=A.plug[gk]=A.plug[gk]||{};
-      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:false,hasOverride:true,inherited:false})});
+    /* kind hanya dikirim untuk aksi "semua"; per kategori cukup daftar key-nya supaya kategori lain tidak ikut berubah */
+    api.setPluginsBulk(CUR.id,g.id,on,keys,catKey?undefined:(isCmd?'commands':'plugins')).then(function(){
+      var m=A.plug[gk]=A.plug[gk]||{};
+      keys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:on,hasOverride:true,inherited:false})});
       if(g.global){var keep=A.plug[gk];A.plug={};A.plug[gk]=keep}
       A.edit=null;
-      toast('Semua '+lbl+' dimatikan di '+(g.global?'Global':'grup ini'));if(A===APP&&isPl())renderPage(APP.page);
+      toast((on?'Dihidupkan: ':'Dimatikan: ')+scope+' di '+(g.global?'Global':'grup ini'));if(A===APP&&isPl())renderPage(APP.page);
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
   }else if(a==='link'){
     var bb=CUR;closeBot();openLink(bb.id);
