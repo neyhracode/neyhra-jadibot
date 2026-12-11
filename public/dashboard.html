@@ -938,7 +938,7 @@ function http(method,url,body,retried){
   return fetch(url,o).catch(function(err){if(err instanceof TypeError)err.message='Tidak bisa terhubung ke server. Cek koneksimu.';throw err}).then(function(res){
     if(res.status===401){location.href=LOGIN_URL;throw new Error('Sesi berakhir')}
     if(res.status===403&&method!=='GET'&&!retried){
-      return fetch('/api/auth/me',{credentials:'same-origin'}).then(function(){return http(method,url,body,true)});
+      return fetch('/api/me?refresh_csrf=1',{credentials:'same-origin'}).then(function(){return http(method,url,body,true)});
     }
     if(res.status===404)return res.json().catch(function(){return null}).then(function(j){var e=new Error(j&&j.error||'Endpoint tidak ditemukan');e.noBackend=!(j&&j.error);throw e});
     if(!res.ok)return res.json().catch(function(){return{}}).then(function(j){throw new Error(j.error||'Terjadi kesalahan, coba lagi')});

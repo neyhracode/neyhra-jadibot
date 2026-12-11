@@ -296,6 +296,11 @@ app.get('/auth/google/callback', async (req, res) => {
 // ── API: me / tautan WhatsApp / logout ──────────────────
 app.get('/api/me', (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
+    const cookies = parseCookies(req);
+    if (!cookies[CSRF_COOKIE] || req.query.refresh_csrf === '1') {
+        const csrf = crypto.randomBytes(24).toString('hex');
+        res.setHeader('Set-Cookie', cookie(CSRF_COOKIE, csrf, SESSION_TTL_MS));
+    }
     res.json({
         account_id: req.user.accountId,
         name: req.user.name,
