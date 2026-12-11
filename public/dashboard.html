@@ -931,12 +931,15 @@ var STATUS={connected:{c:'ok',t:'Terhubung'},pending:{c:'wait',t:'Menunggu tauta
 
 /* ---------- Lapisan API (+ demo) ---------- */
 var DEMO=false;
-function http(method,url,body){
+function http(method,url,body,retried){
   var o={method:method,credentials:'same-origin',headers:{}};
   if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
   if(method!=='GET'){var m=document.cookie.match(/(?:^|;\s*)neyhra_csrf=([^;]+)/);if(m)o.headers['x-csrf-token']=decodeURIComponent(m[1])}
   return fetch(url,o).catch(function(err){if(err instanceof TypeError)err.message='Tidak bisa terhubung ke server. Cek koneksimu.';throw err}).then(function(res){
     if(res.status===401){location.href=LOGIN_URL;throw new Error('Sesi berakhir')}
+    if(res.status===403&&method!=='GET'&&!retried){
+      return fetch('/api/auth/me',{credentials:'same-origin'}).then(function(){return http(method,url,body,true)});
+    }
     if(res.status===404)return res.json().catch(function(){return null}).then(function(j){var e=new Error(j&&j.error||'Endpoint tidak ditemukan');e.noBackend=!(j&&j.error);throw e});
     if(!res.ok)return res.json().catch(function(){return{}}).then(function(j){throw new Error(j.error||'Terjadi kesalahan, coba lagi')});
     return res.status===204?null:res.json();
