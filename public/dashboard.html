@@ -1271,6 +1271,20 @@ var api={
     if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/store/qris',{data:data});
     return later({ok:true,qrisUpdatedAt:new Date().toISOString()});
   },
+  setMenuImage:function(id,data){
+    if(!DEMO)return http('PUT','/api/bots/'+encodeURIComponent(id)+'/menu-image',{data:data});
+    demo.menuImg=demo.menuImg||{};demo.menuImg[id]=data;
+    return later({ok:true,updatedAt:new Date().toISOString()});
+  },
+  delMenuImage:function(id){
+    if(!DEMO)return http('DELETE','/api/bots/'+encodeURIComponent(id)+'/menu-image');
+    if(demo.menuImg)delete demo.menuImg[id];
+    return later({ok:true});
+  },
+  menuImageUrl:function(id){
+    if(DEMO)return (demo.menuImg&&demo.menuImg[id])||'';
+    return '/api/bots/'+encodeURIComponent(id)+'/menu-image?t='+Date.now();
+  },
   logs:function(id,after){
     if(!DEMO)return http('GET','/api/bots/'+encodeURIComponent(id)+'/logs?after='+encodeURIComponent(after||0)+'&limit=150');
     demo.logs=demo.logs||{};
@@ -3212,7 +3226,8 @@ function renderFieldHtml(f,c,idx,scope){
     }).join('')+'</div>'+hint+'</div>'+wrapClose;
   }
   if(f.type==='text'){
-    return wrapOpen+'<div><label class="lab" for="'+esc(id)+'">'+esc(f.label)+'</label><input class="inp'+(f.mono?' mono':'')+'" id="'+esc(id)+'" data-sf="'+esc(k)+'" data-sft="text" type="text"'+((f.validate==='https_url'||f.format==='https_url')?' inputmode="url"':'')+(f.maxLength?' maxlength="'+f.maxLength+'"':'')+(f.placeholder?' placeholder="'+esc(f.placeholder)+'"':'')+' value="'+esc(v==null?'':v)+'">'+hint+vbar(f.vars)+'</div>'+wrapClose;
+    var extraUp=(k==='imageUrl')?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><input type="file" id="menuImgFile" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn alt sm" id="menuImgUpBtn">Upload gambar</button><button type="button" class="btn alt sm" id="menuImgDelBtn"'+(v==='bot://menu-image'?'':' hidden')+'>Hapus gambar</button></div>':'';
+    return wrapOpen+'<div><label class="lab" for="'+esc(id)+'">'+esc(f.label)+'</label><input class="inp'+(f.mono?' mono':'')+'" id="'+esc(id)+'" data-sf="'+esc(k)+'" data-sft="text" type="text"'+((f.validate==='https_url'||f.format==='https_url')?' inputmode="url"':'')+(f.maxLength?' maxlength="'+f.maxLength+'"':'')+(f.placeholder?' placeholder="'+esc(f.placeholder)+'"':'')+' value="'+esc(v==null?'':v)+'">'+extraUp+hint+vbar(f.vars)+'</div>'+wrapClose;
   }
   if(f.type==='textarea'){
     var str=v==null?'':String(v);
@@ -3582,7 +3597,7 @@ function validateEditor(){
     if(f.type==='text'||f.type==='textarea'){
       var s=String(v==null?'':v).trim();
       if(f.required&&!s)return f.label+' tidak boleh kosong';
-      if((f.validate==='https_url'||f.format==='https_url')&&s&&!okImgUrl(s))return f.label+' harus diawali https:// dan valid';
+      if((f.validate==='https_url'||f.format==='https_url')&&s&&s!=='bot://menu-image'&&!okImgUrl(s))return f.label+' harus diawali https:// dan valid';
     }else if(f.type==='repeater'){
       var arr=Array.isArray(v)?v:[];
       if(f.minItems&&arr.length<f.minItems)return f.label+' minimal '+f.minItems+' item';
@@ -4169,7 +4184,33 @@ $('app').addEventListener('change',function(e){
       gg.enabled=onG;toast(onG?'Bot dinyalakan di '+gg.name:'Bot dimatikan di '+gg.name);
       if(A2===APP)renderGroupList();
     }).catch(function(err){t.checked=!onG;t.disabled=false;toast(err.message)});
+  }else if(t.id==='menuImgFile'){
+    var f=t.files&&t.files[0];t.value='';if(!f)return;
+    if(f.size>2.5*1024*1024){toast('Ukuran gambar maksimal 2 MB');return}
+    var ub=$('menuImgUpBtn');if(ub){ub.disabled=true;ub.textContent='Mengunggah…'}
+    var fr=new FileReader();
+    fr.onload=function(){
+      api.setMenuImage(CUR.id,fr.result).then(function(){
+        var inp=document.querySelector('#plugEdit [data-sf="imageUrl"]');
+        if(inp){inp.value='bot://menu-image';inp.dispatchEvent(new Event('input',{bubbles:true}))}
+        if($('menuImgDelBtn'))$('menuImgDelBtn').hidden=false;
+        toast('Gambar menu tersimpan di bot. Klik Simpan untuk menerapkan.');
+      }).catch(function(err){toast(err.message)}).then(function(){if(ub){ub.disabled=false;ub.textContent='Upload gambar'}});
+    };
+    fr.readAsDataURL(f);
   }else if(APP.edit&&t.closest('#plugEdit'))readEditor();
+});
+$('app').addEventListener('click',function(e){
+  var t=e.target;
+  if(t.id==='menuImgUpBtn'){var fi=$('menuImgFile');if(fi)fi.click()}
+  else if(t.id==='menuImgDelBtn'){
+    t.disabled=true;
+    api.delMenuImage(CUR.id).then(function(){
+      var inp=document.querySelector('#plugEdit [data-sf="imageUrl"]');
+      if(inp&&inp.value==='bot://menu-image'){inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}))}
+      t.hidden=true;toast('Gambar menu dihapus dari bot');
+    }).catch(function(err){toast(err.message)}).then(function(){t.disabled=false});
+  }
 });
 
 /* ===== Navbar kaca cair ===== */

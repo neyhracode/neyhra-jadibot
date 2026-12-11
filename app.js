@@ -146,6 +146,7 @@ app.use((req, res, next) => {
 app.set('trust proxy', true); // di belakang Vercel proxy
 
 app.use('/api/bots/:id/store/qris', express.json({ limit: '3mb' }));
+app.use('/api/bots/:id/menu-image', express.json({ limit: '3mb' }));
 app.use('/api/internal/catalog/sync', express.json({
     limit: '2mb',
     verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); }
@@ -855,6 +856,23 @@ app.get('/api/bots/:id/store/qris', async (req, res) => {
         if (!img?.buffer?.length) return res.status(404).end();
         res.setHeader('Content-Type', img.contentType || 'image/jpeg');
         res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.send(img.buffer);
+    } catch (err) {
+        res.status(err.statusCode || 502).end();
+    }
+});
+
+app.put('/api/bots/:id/menu-image', rateLimit('menu-img-upload', 20, 15 * 60_000), forward(req => bot.setMenuImage(req.params.id, { data: String(req.body?.data || '') })));
+app.delete('/api/bots/:id/menu-image', forward(req => bot.deleteMenuImage(req.params.id)));
+app.get('/api/bots/:id/menu-image', async (req, res) => {
+    if (!req.user) return res.status(401).end();
+    if (!(await requireOwnBot(req, res))) return;
+    try {
+        const img = await bot.getMenuImage(req.params.id);
+        if (!img?.buffer?.length) return res.status(404).end();
+        res.setHeader('Content-Type', img.contentType || 'image/png');
+        res.setHeader('Cache-Control', 'no-store');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.send(img.buffer);
     } catch (err) {
