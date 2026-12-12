@@ -658,6 +658,10 @@ app.put('/api/bots/:id', async (req, res) => {
         patch.allow_self = !!body.allow_self;
         mongoPatch.allowSelf = !!body.allow_self;
     }
+    if (body.paused !== undefined) {
+        patch.paused = !!body.paused;
+        mongoPatch.paused = !!body.paused;
+    }
     try {
         const updated = await bot.updateBot(req.params.id, patch);
         await updateBot(req.params.id, mongoPatch);

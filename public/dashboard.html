@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="/robot-mascot.css?v=2">
-<link rel="stylesheet" href="/ui-motion.css?v=2">
+<link rel="stylesheet" href="/robot-mascot.css?v=3">
+<link rel="stylesheet" href="/ui-motion.css?v=3">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -803,8 +803,8 @@ input,textarea,select{scroll-margin-bottom:108px}
   </div>
 </nav>
 
-<script src="/robot-mascot.js?v=2" defer></script>
-<script src="/ui-motion.js?v=2"></script>
+<script src="/robot-mascot.js?v=3" defer></script>
+<script src="/ui-motion.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -1009,6 +1009,7 @@ var api={
       if(b.prefixes!==undefined)cur.prefixes=b.prefixes.slice();
       if(b.owners!==undefined){cur.owners=b.owners.slice();cur.owner=b.owners[0]||null}
       if(b.allow_self!==undefined)cur.allow_self=!!b.allow_self;
+      if(b.paused!==undefined)cur.paused=!!b.paused;
     }
     return later(cur||{});
   },
@@ -1402,6 +1403,7 @@ function triggerRepair(b,method,btn){
 function botCard(b){
   var st=STATUS[b.status]||STATUS.disconnected,pend=b.status==='pending',off=b.status==='disconnected',other=b.is_mine===false,miss=b.panel_missing;
   if(miss)st={c:'warn',t:'Hilang di panel'};
+  else if(b.status==='connected'&&b.paused)st={c:'pause',t:'Dijeda (Tertaut)'};
   var oi=b.owner_info||{};
   var owTag=other?'<div class="owner-tag" title="'+esc(oi.name||'User')+'"><span class="ot-l">Milik</span><b class="ot-n">'+esc(oi.name||'User')+'</b>'+(oi.account_id?'<code>'+esc(oi.account_id)+'</code>':'')+'</div>':'';
   var missTag=miss?'<div class="owner-tag note">Data bot ini hilang di panel, tapi kepemilikan masih tersimpan di web. Klik Pulihkan untuk membuatnya lagi.</div>':'';
@@ -2105,7 +2107,7 @@ var GLOBAL_GID='__global__';
 var MODE='home',CUR=null,APP=newApp(),gsN=0;
 var homeEls=[document.querySelector('header.top'),document.querySelector('main'),$('bar')];
 var APP_CACHE={};
-function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:GLOBAL_GID,selStoreGroup:GLOBAL_GID,selLb:'global',edit:null,page:null,delAsk:false,store:null,storeScope:null,storeByScope:{},lb:{},custom:null}}
+function newApp(){return{groups:null,synced:null,gerr:null,plug:{},selPlug:GLOBAL_GID,selCat:null,selStoreGroup:GLOBAL_GID,selLb:'global',edit:null,page:null,delAsk:false,store:null,storeScope:null,storeByScope:{},lb:{},custom:null}}
 function mobile(){return matchMedia('(max-width:860px)').matches}
 function fmtNum(n){return Number(n||0).toLocaleString('id-ID')}
 function fmtTime(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
@@ -2201,7 +2203,8 @@ function closeBot(){
 }
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
-  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+modeBadge(CUR)+'</h2><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
+  if(CUR.status==='connected'&&CUR.paused)st={c:'pause',t:'Dijeda'};
+  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+modeBadge(CUR)+'</h2><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
 }
 function refreshCur(){
   if(MODE!=='bot'||!CUR)return;
@@ -2220,7 +2223,7 @@ function setPage(k){
   if(window.UIMotion){UIMotion.animateIn($('crumb'),'nh-crumb-in');if(prevPg&&prevPg!==k)UIMotion.pulseRoute()}
   $('crumb').setAttribute('aria-label','Halaman: '+p.t+'. Buka menu bot '+CUR.name);
   document.title=p.t+' · '+CUR.name+' — NeyhraBot';
-  window.scrollTo(0,0);APP.edit=null;APP.q='';
+  window.scrollTo(0,0);APP.edit=null;APP.q='';APP.selCat=null;
   if(mobile())setSide(false);
   renderPage(k);
 }
@@ -3089,7 +3092,12 @@ function noGroups(){return '<div class="card empty"><h3>Belum ada grup</h3><p>Bo
 /* 1. Profil bot */
 function renderProfil(){
   var b=CUR,st=STATUS[b.status]||STATUS.disconnected;
-  $('ab-profil').innerHTML='<div class="card"><div class="bot-top"><div><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div><span class="pill"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
+  if(b.status==='connected'&&b.paused)st={c:'pause',t:'Tertaut · Dijeda'};
+  var pauseBox=(b.status==='connected')
+    ?'<div class="pause-bar'+(b.paused?' is-paused':'')+'"><div class="pause-bar-copy"><b>'+(b.paused?'Bot sedang dimatikan sementara (Mode Senyap)':'Respon bot aktif')+'</b><small>'+(b.paused?'Sesi WhatsApp tetap tertaut dan tidak logout, tapi bot tidak akan memicu command atau balasan otomatis apa pun.':'Matikan sementara jika ingin bot berhenti membalas tanpa memutuskan tautan WhatsApp.')+'</small></div><label class="sw" style="flex-shrink:0"><input type="checkbox" role="switch" id="quickPause"'+(b.paused?' checked':'')+'><span class="sw-t"></span><span>'+(b.paused?'Mati (Senyap)':'Aktif')+'</span></label></div>'
+    :'';
+  $('ab-profil').innerHTML='<div class="card"><div class="bot-top"><div><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
+    pauseBox+
     '<dl class="kv" style="margin-top:16px">'+botRows(b)+'</dl>'+
     logoutNoticeHtml(b)+
     (b.status==='pending'?'<p style="margin-top:16px"><button type="button" class="btn alt sm" data-ap="link">Lihat kode / QR</button></p>':'')+
@@ -3188,19 +3196,65 @@ function renderPlugArea(){
     return;
   }
   var isGl=!!g.global,locked=!g.enabled;
-  area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+(APP.page==='commands'?CATS.map(function(c){
-    if(c.req&&!(st[c.req]&&st[c.req].enabled&&!st[c.req].maintenance))return '';
-    var all=COMMANDS.filter(function(x){
-      if(x.cat!==c.k)return false;
-      if(x.parent&&!(st[x.parent]&&st[x.parent].enabled&&!st[x.parent].maintenance))return false;
-      return true;
-    }),l=all.filter(qm);
-    var activeCount=all.filter(function(x){var src=x.parent?st[x.parent]:st[x.key];return src&&src.enabled&&!src.maintenance}).length;
-    var togglable=all.filter(function(x){return !x.parent&&!(st[x.key]&&st[x.key].maintenance)}).length;
-    var tOn=all.filter(function(x){return !x.parent&&st[x.key]&&st[x.key].enabled&&!st[x.key].maintenance}).length;
-    var catBtns=(!locked&&togglable)?'<span class="cat-act"><button type="button" class="btn sm" data-ap="pcat" data-on="1" data-cat="'+esc(c.k)+'" aria-label="Hidupkan semua command kategori '+esc(c.t)+'"'+(tOn===togglable?' disabled':'')+'>Hidupkan kategori</button><button type="button" class="btn alt sm" data-ap="pcat" data-on="0" data-cat="'+esc(c.k)+'" aria-label="Matikan semua command kategori '+esc(c.t)+'"'+(tOn===0?' disabled':'')+'>Matikan kategori</button></span>':'';
-    return l.length?'<h2 class="cat-h">'+esc(c.t)+'<small>'+activeCount+'/'+all.length+' aktif</small>'+catBtns+'</h2>'+plugGrid(l,st,locked,isGl):'';
-  }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>':plugGrid(PLUGINS,st,locked,isGl));
+  var bodyHtml='';
+  if(APP.page==='commands'){
+    var qStr=(APP.q||'').trim();
+    var visCats=[];
+    CATS.forEach(function(c){
+      if(c.req&&!(st[c.req]&&st[c.req].enabled&&!st[c.req].maintenance))return;
+      var all=COMMANDS.filter(function(x){
+        if(x.cat!==c.k)return false;
+        if(x.parent&&!(st[x.parent]&&st[x.parent].enabled&&!st[x.parent].maintenance))return false;
+        return true;
+      });
+      if(!all.length)return;
+      var activeCount=all.filter(function(x){var src=x.parent?st[x.parent]:st[x.key];return src&&src.enabled&&!src.maintenance}).length;
+      var togglable=all.filter(function(x){return !x.parent&&!(st[x.key]&&st[x.key].maintenance)}).length;
+      var tOn=all.filter(function(x){return !x.parent&&st[x.key]&&st[x.key].enabled&&!st[x.key].maintenance}).length;
+      visCats.push({c:c,all:all,activeCount:activeCount,togglable:togglable,tOn:tOn});
+    });
+    if(qStr){
+      bodyHtml=visCats.map(function(vc){
+        var l=vc.all.filter(qm);
+        if(!l.length)return '';
+        return '<h2 class="cat-h">'+esc(vc.c.t)+'<small>'+l.length+' cocok</small></h2>'+plugGrid(l,st,locked,isGl);
+      }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>';
+    }else if(APP.selCat){
+      var curVc=visCats.filter(function(vc){return vc.c.k===APP.selCat})[0];
+      if(!curVc){
+        APP.selCat=null;
+      }else{
+        var parItem=curVc.c.req?itemOf(curVc.c.req):null;
+        var parCfgBtn=(!locked&&parItem&&parItem.hasConfig&&parItem.configSchema)
+          ?'<button type="button" class="btn alt sm" data-ap="pcfg_key" data-k="'+esc(parItem.key)+'">Ubah kata-kata default</button>'
+          :'';
+        var catBtns=(!locked&&curVc.togglable)
+          ?'<button type="button" class="btn sm" data-ap="pcat" data-on="1" data-cat="'+esc(curVc.c.k)+'"'+(curVc.tOn===curVc.togglable?' disabled':'')+'>Hidupkan semua</button><button type="button" class="btn alt sm" data-ap="pcat" data-on="0" data-cat="'+esc(curVc.c.k)+'"'+(curVc.tOn===0?' disabled':'')+'>Matikan semua</button>'
+          :'';
+        bodyHtml='<div class="cat-crumb"><div class="cat-crumb-l"><button type="button" class="btn alt sm" data-ap="catback">← Semua Folder</button><div class="cat-crumb-title"><h2>'+esc(curVc.c.t)+'</h2><small>'+curVc.activeCount+'/'+curVc.all.length+' aktif</small></div></div><div class="cat-crumb-r">'+parCfgBtn+catBtns+'</div></div>'+plugGrid(curVc.all,st,locked,isGl);
+      }
+    }
+    if(!qStr&&!APP.selCat){
+      bodyHtml=visCats.length?'<div class="cat-folders">'+visCats.map(function(vc){
+        var fIc=(vc.all[0]&&vc.all[0].icon)||'grid';
+        var sampleCmds=[];
+        for(var i=0;i<vc.all.length&&sampleCmds.length<4;i++){
+          var u0=vc.all[i].usage&&vc.all[i].usage[0];
+          var cn=u0?u0.n:(vc.all[i].commands&&vc.all[i].commands[0])||vc.all[i].name;
+          if(cn)sampleCmds.push(String(cn).split(/\s+/)[0]);
+        }
+        var rest=Math.max(0,vc.all.length-sampleCmds.length);
+        return '<button type="button" class="cat-folder" data-ap="catopen" data-cat="'+esc(vc.c.k)+'">'+
+          '<div class="cat-folder-top"><span class="cat-folder-ic">'+ic(fIc)+'</span><div class="cat-folder-title"><h3>'+esc(vc.c.t)+'</h3><small>'+vc.all.length+' command</small></div><span class="pill"><i class="dot'+(vc.activeCount>0?' ok':'')+'"></i>'+vc.activeCount+'/'+vc.all.length+'</span></div>'+
+          '<div class="cat-folder-cmds">'+sampleCmds.map(function(cn){return '<span class="cmd">'+esc(PFX()+cn)+'</span>'}).join('')+(rest?'<span class="cat-folder-more">+'+rest+' lainnya</span>':'')+'</div>'+
+          '<div class="cat-folder-foot"><span>'+(vc.c.req?'Suite tergabung':'Folder kategori')+'</span><b>Buka →</b></div>'+
+        '</button>';
+      }).join('')+'</div>':'<p class="skel">Belum ada folder command yang aktif.</p>';
+    }
+  }else{
+    bodyHtml=plugGrid(PLUGINS,st,locked,isGl);
+  }
+  area.innerHTML=(locked?'<div class="note-bar">Nyalakan bot di grup ini dulu untuk mengatur plugin.</div>':'')+bodyHtml;
   syncBulk(st);
 }
 function syncBulk(st){
@@ -4045,6 +4099,10 @@ function renderSettings(){
         '<p class="hint">Kode negara bisa diubah (default +62). Langsung ketik nomor tanpa angka 0 di awal.</p>'+
       '</div>'+
       '<div>'+
+        '<label class="sw"><input type="checkbox" id="setPaused"'+(b.paused?' checked':'')+'><span class="sw-t"></span><span>Matikan respon bot sementara (Mode Senyap)</span></label>'+
+        '<p class="hint" style="margin-top:6px">Bot tetap tertaut ke WhatsApp (tidak logout), tetapi tidak akan memicu command atau balasan otomatis apa pun sampai diaktifkan kembali.</p>'+
+      '</div>'+
+      '<div>'+
         '<label class="sw"><input type="checkbox" id="setAllowSelf"'+(b.allow_self?' checked':'')+'><span class="sw-t"></span><span>Izinkan nomor bot memakai command</span></label>'+
         '<p class="hint" style="margin-top:6px">Jika aktif, command yang dikirim langsung dari WhatsApp nomor bot sendiri tetap diproses (berlaku untuk mode Classic &amp; Store). Balasan otomatis bot tetap diabaikan agar tidak terjadi loop.</p>'+
       '</div>'+
@@ -4115,11 +4173,14 @@ function renderSettings(){
     var mEl=document.querySelector('input[name=setMode]:checked');
     var nextMode=mEl&&mEl.value==='store'?'store':'classic';
     var nextAllowSelf=!!($('setAllowSelf')&&$('setAllowSelf').checked);
+    var nextPaused=!!($('setPaused')&&$('setPaused').checked);
     var modeChanged=nextMode!==curMode;
     var btn=$('setSaveBtn');btn.disabled=true;btn.textContent='Menyimpan…';
-    api.updateBot(CUR.id,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),allow_self:nextAllowSelf}).then(function(updated){
-      CUR=Object.assign({},CUR,updated,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0],allow_self:nextAllowSelf});
+    api.updateBot(CUR.id,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),allow_self:nextAllowSelf,paused:nextPaused}).then(function(updated){
+      CUR=Object.assign({},CUR,updated,{name:nm,mode:nextMode,prefixes:curPrefixes.slice(),owners:curOwners.slice(),owner:curOwners[0],allow_self:nextAllowSelf,paused:nextPaused});
       BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
+      if(BOT_CACHE.mine)BOT_CACHE.mine=BOT_CACHE.mine.map(function(x){return x.id===CUR.id?CUR:x});
+      if(BOT_CACHE.all)BOT_CACHE.all=BOT_CACHE.all.map(function(x){return x.id===CUR.id?CUR:x});
       renderSideBot();
       if(modeChanged){
         var pages=botPages(CUR);
@@ -4199,20 +4260,33 @@ $('app').addEventListener('click',function(e){
       if(A===APP&&isPl())renderPlugArea();
       var itm=itemOf(k);toast((itm?itm.name:k)+' dikembalikan ke pengaturan Global');
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
-  }else if(a==='pcfg'){
-    var st=A.plug[CUR.id+'|'+g.id][k]||{};
-    var merged=Object.assign(cloneCfg(DEFAULTS[k]||{}),st.config||{});
-    var itCfg=itemOf(k);
+  }else if(a==='catopen'){
+    A.selCat=btn.getAttribute('data-cat');A.edit=null;
+    renderPlugArea();
+    if(window.UIMotion)UIMotion.animateIn($('plugArea'),'nh-sub-in');
+  }else if(a==='catback'){
+    A.selCat=null;A.edit=null;
+    renderPlugArea();
+    if(window.UIMotion)UIMotion.animateIn($('plugArea'),'nh-sub-in');
+  }else if(a==='pcfg'||a==='pcfg_key'){
+    var ck=a==='pcfg_key'?btn.getAttribute('data-k'):k;
+    var st=(A.plug[CUR.id+'|'+g.id]&&A.plug[CUR.id+'|'+g.id][ck])||{};
+    var merged=Object.assign(cloneCfg(DEFAULTS[ck]||{}),st.config||{});
+    var itCfg=itemOf(ck);
     if(itCfg&&itCfg.configSchema){
       allSchemaFields(itCfg.configSchema).forEach(function(f){
         if(f.type==='checkboxGroup'&&f.key){
-          var base=(DEFAULTS[k]&&DEFAULTS[k][f.key])||{};
+          var base=(DEFAULTS[ck]&&DEFAULTS[ck][f.key])||{};
           merged[f.key]=Object.assign({},base,(st.config&&st.config[f.key])||{});
         }
       });
     }
-    A.edit={key:k,cfg:merged};renderPlugArea();
-  }else if(a==='pback'){A.edit=null;renderPlugArea()}
+    A.edit={key:ck,cfg:merged};renderPlugArea();
+    if(window.UIMotion)UIMotion.animateIn($('plugArea'),'nh-sub-in');
+  }else if(a==='pback'){
+    A.edit=null;renderPlugArea();
+    if(window.UIMotion)UIMotion.animateIn($('plugArea'),'nh-sub-in');
+  }
   else if(a==='rep_add'||a==='rep_del'||a==='rep_up'||a==='rep_dn'){
     readEditor();
     var pRep=itemOf(A.edit.key),fk=btn.getAttribute('data-fk');
@@ -4272,7 +4346,22 @@ $('app').addEventListener('input',function(e){
 });
 $('app').addEventListener('change',function(e){
   var t=e.target;
-  if(t.id==='gSwitch'){
+  if(t.id==='quickPause'){
+    if(!CUR)return;
+    var nextPaused=!!t.checked;
+    t.disabled=true;
+    api.updateBot(CUR.id,{paused:nextPaused}).then(function(updated){
+      CUR=Object.assign({},CUR,updated,{paused:nextPaused});
+      BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
+      if(BOT_CACHE.mine)BOT_CACHE.mine=BOT_CACHE.mine.map(function(x){return x.id===CUR.id?CUR:x});
+      if(BOT_CACHE.all)BOT_CACHE.all=BOT_CACHE.all.map(function(x){return x.id===CUR.id?CUR:x});
+      renderSideBot();
+      renderProfil();
+      toast(nextPaused?'Bot dimatikan sementara (tetap tertaut)':'Bot diaktifkan kembali');
+    }).catch(function(err){
+      t.checked=!nextPaused;t.disabled=false;toast(err.message);
+    });
+  }else if(t.id==='gSwitch'){
     var g=groupById(APP.selPlug),on=t.checked,A=APP;t.disabled=true;
     api.setGroup(CUR.id,g.id,on).then(function(){
       g.enabled=on;if(!on)A.edit=null;toast(on?'Bot dinyalakan di grup ini':'Bot dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
