@@ -1,0 +1,587 @@
+/* ===== NeyhraBot Shared UI Motion & Lightweight Surface System ===== */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: uiVtOut .2s cubic-bezier(.4,0,1,1) both; }
+::view-transition-new(root) { animation: uiVtIn .32s cubic-bezier(.22,1,.36,1) both; }
+@keyframes uiVtOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes uiVtIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --card-bg: rgba(255, 255, 255, .78);
+  --card-bg-hi: rgba(255, 255, 255, .92);
+  --card-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -16px rgba(0,0,0,.14);
+  --card-shadow-hi: 0 2px 6px rgba(0,0,0,.06), 0 18px 36px -18px rgba(0,0,0,.22);
+}
+:root[data-theme="dark"] {
+  --card-bg: rgba(24, 24, 28, .82);
+  --card-bg-hi: rgba(32, 32, 38, .92);
+  --card-shadow: 0 1px 2px rgba(0,0,0,.25), 0 10px 26px -16px rgba(0,0,0,.55);
+  --card-shadow-hi: 0 4px 10px rgba(0,0,0,.35), 0 20px 42px -18px rgba(0,0,0,.75);
+}
+
+/* ===== 1. Opening Boot Intro Curtain (First Visit per Session) ===== */
+.nh-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  pointer-events: all;
+  opacity: 1;
+  transition: opacity .36s var(--ease-out), transform .42s var(--ease-out), visibility 0s linear .42s;
+}
+.nh-intro.done {
+  opacity: 0;
+  transform: translateY(-14px) scale(1.015);
+  visibility: hidden;
+  pointer-events: none;
+}
+.nh-intro-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: nhIntroPop .42s var(--ease-out) both;
+}
+@keyframes nhIntroPop {
+  from { opacity: 0; transform: translateY(10px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+.nh-intro-mark {
+  width: 52px;
+  height: 52px;
+  display: block;
+}
+.nh-intro-mark .m-bg { fill: var(--ink); }
+.nh-intro-mark .m-fg { fill: var(--on-ink); }
+.nh-intro-brand {
+  font: 700 18px/1 var(--disp);
+  letter-spacing: -.025em;
+  color: var(--ink);
+}
+.nh-intro-bar {
+  width: 112px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.nh-intro-bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  animation: nhIntroBar .48s var(--ease-out) both;
+}
+@keyframes nhIntroBar {
+  from { transform: scaleX(.06); }
+  to { transform: scaleX(1); }
+}
+
+/* ===== 2. Cross-Page Transition (Enter / Exit + Top Route Line) ===== */
+@keyframes nhPageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.js body.nh-enter main,
+.js body.nh-enter .wrap {
+  animation: nhPageEnter .36s var(--ease-out) both;
+}
+.js body.nh-leave {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity .17s cubic-bezier(.4,0,1,1), transform .17s cubic-bezier(.4,0,1,1);
+  pointer-events: none;
+}
+.nh-route-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9998;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .28s var(--ease-out), opacity .22s ease;
+}
+.nh-route-bar.run {
+  opacity: 1;
+  transform: scaleX(.78);
+}
+.nh-route-bar.fin {
+  opacity: 0;
+  transform: scaleX(1);
+}
+
+/* Lightweight surfaces: replace expensive per-card backdrop-filter with crisp translucent fills */
+.cell, .card, .price:not(.featured), .legal-panel, .box, .callout:not(.dark), .opt, .search, .finder-out, .cstat, .btn.alt, .theme, .footer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.cell, .card, .price:not(.featured), .legal-panel, .box, .callout:not(.dark), .finder-out, .cstat {
+  background: var(--card-bg);
+  box-shadow: inset 0 1px 0 var(--edge), var(--card-shadow);
+}
+.btn.alt, .opt, .search, .theme, .footer {
+  background: var(--card-bg);
+}
+
+/* Containment & below-the-fold rendering optimization */
+.section, .doc-sec, .footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+.bot, .plug, .ord, .cmd, .price, .cell {
+  contain: layout style;
+}
+
+/* Subtle ambient dot-grid breathing on hero */
+@keyframes uiDotBreathe {
+  0%, 100% { opacity: .82; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(3px); }
+}
+.hero::before {
+  animation: uiDotBreathe 8s ease-in-out infinite;
+}
+
+/* Staggered scroll-reveal (GPU-only: transform + opacity) */
+.js .rv {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .46s var(--ease-out) var(--rv-d, 0ms), transform .5s var(--ease-out) var(--rv-d, 0ms);
+}
+.js .rv.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Panel, page & view switch entrance */
+@keyframes uiPanelIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.pricing-panel.active,
+.legal-panel.active,
+.page:not([hidden]),
+.view:not([hidden]),
+.ui-panel-in {
+  animation: uiPanelIn .3s var(--ease-out) both;
+}
+
+/* Finder recommendation smooth pop-in */
+.finder-out:not([hidden]) {
+  animation: uiPanelIn .26s var(--ease-out) both;
+}
+
+/* Dynamic list item stagger (bot cards, plugins, orders, commands) */
+@keyframes uiItemIn {
+  from { opacity: 0; transform: translateY(10px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+.bots > .bot,
+.plugs > .plug,
+.list > .ord,
+.clist > .cmd {
+  animation: uiItemIn .32s var(--ease-out) both;
+}
+.bots > .bot:nth-child(2), .plugs > .plug:nth-child(2), .list > .ord:nth-child(2), .clist > .cmd:nth-child(2) { animation-delay: 35ms; }
+.bots > .bot:nth-child(3), .plugs > .plug:nth-child(3), .list > .ord:nth-child(3), .clist > .cmd:nth-child(3) { animation-delay: 70ms; }
+.bots > .bot:nth-child(4), .plugs > .plug:nth-child(4), .list > .ord:nth-child(4), .clist > .cmd:nth-child(4) { animation-delay: 105ms; }
+.bots > .bot:nth-child(5), .plugs > .plug:nth-child(5), .list > .ord:nth-child(5), .clist > .cmd:nth-child(5) { animation-delay: 140ms; }
+.bots > .bot:nth-child(n+6), .plugs > .plug:nth-child(n+6), .list > .ord:nth-child(n+6), .clist > .cmd:nth-child(n+6) { animation-delay: 170ms; }
+
+/* Dialog / Modal entrance */
+@keyframes uiDlgIn {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+dialog[open] {
+  animation: uiDlgIn .26s var(--ease-out) both;
+}
+@keyframes uiBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+dialog[open]::backdrop {
+  animation: uiBackdropIn .22s ease both;
+}
+
+/* Desktop navbar animated hover underline */
+@media (min-width: 861px) {
+  .nav-menu a {
+    position: relative;
+    transition: color .18s ease, background-color .18s ease, box-shadow .18s ease;
+  }
+  .nav-menu a::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 4px;
+    height: 1.5px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform .22s var(--ease-out);
+  }
+  .nav-menu a:hover::after {
+    transform: scaleX(1);
+  }
+  .nav-menu a.active::after {
+    transform: scaleX(0);
+  }
+}
+
+/* Tactile button & control micro-interactions + sheen on primary CTA */
+.btn, .g-btn, .copy, .opt, .switch-btn, .tab, .theme, .icon-btn, .rb-mbtn {
+  transition: transform .16s var(--ease-out), background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .22s ease, opacity .16s ease;
+}
+.btn:not(.alt):not(.danger), .g-btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn:not(.alt):not(.danger)::after, .g-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.18) 50%, transparent 75%);
+  transform: translateX(-120%);
+  pointer-events: none;
+  transition: transform .55s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(.alt):not(.danger):hover::after, .g-btn:hover::after {
+    transform: translateX(120%);
+  }
+  .btn:not(:disabled):hover, .g-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 8px 20px -10px rgba(0,0,0,.35);
+  }
+  .btn.alt:not(:disabled):hover, .opt:hover, .theme:hover, .icon-btn:hover {
+    transform: translateY(-1px);
+    background: var(--card-bg-hi);
+  }
+  .copy:hover { transform: translateY(-1px); }
+}
+.btn:not(:disabled):active, .g-btn:active, .copy:active, .opt:active, .switch-btn:active, .theme:active, .icon-btn:active, .rb-mbtn:active {
+  transform: scale(.97) !important;
+}
+
+/* Springy toggle switches & crisp input focus halo */
+.sw-t::after, .sw::after {
+  transition: transform .26s var(--ease-spring), background-color .18s ease !important;
+}
+.inp, .search {
+  transition: border-color .18s ease, box-shadow .2s ease, background-color .18s ease;
+}
+.inp:focus, .search:focus {
+  box-shadow: 0 0 0 3px var(--soft);
+}
+
+/* Recommended plan highlight pulse */
+@keyframes uiHlPulse {
+  0% { box-shadow: 0 0 0 0 var(--ink); }
+  50% { box-shadow: 0 0 0 4px var(--ink); }
+  100% { box-shadow: 0 0 0 2.5px var(--ink); }
+}
+.price.hl {
+  animation: uiHlPulse .55s var(--ease-out) both;
+}
+
+/* Copy success pop */
+@keyframes uiPop {
+  0% { transform: scale(.92); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+.copy.copied {
+  animation: uiPop .28s var(--ease-spring);
+}
+
+/* Theme button icon spin feedback */
+@keyframes uiSpinPop {
+  from { transform: rotate(-55deg) scale(.65); opacity: .35; }
+  to { transform: none; opacity: 1; }
+}
+.theme.pop svg {
+  animation: uiSpinPop .34s var(--ease-spring);
+}
+
+/* Card hover elevation (desktop hover only so mobile taps stay crisp) */
+.steps .cell, .price, .bot, .plug, .meta .cell, .legal-link {
+  transition: transform .24s var(--ease-out), border-color .2s ease, background-color .2s ease, box-shadow .26s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .steps .cell:hover, .price:hover, .bot:hover, .plug:hover, .meta .cell:hover, .legal-link:hover {
+    transform: translateY(-3px);
+    border-color: var(--alt-line);
+    box-shadow: inset 0 1px 0 var(--edge), var(--card-shadow-hi);
+  }
+  .price.featured:hover {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 22px 44px -18px rgba(0,0,0,.55);
+  }
+  .features .cell {
+    transition: background-color .2s ease, padding-left .24s var(--ease-out);
+  }
+  .features .cell:hover {
+    background: linear-gradient(90deg, var(--soft), transparent 80%);
+    padding-left: 14px;
+  }
+  .features .cell .cell-foot, .steps .cell .cell-foot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: gap .2s var(--ease-out), opacity .18s ease;
+  }
+  .features .cell:hover .cell-foot, .steps .cell:hover .cell-foot {
+    gap: 9px;
+  }
+}
+
+/* Navbar scroll elevation */
+.navbar {
+  transition: box-shadow .25s ease, background-color .25s ease, border-color .25s ease;
+}
+.navbar.scrolled {
+  box-shadow: 0 10px 30px -18px rgba(0,0,0,.28);
+}
+
+/* Live status radar pulse */
+@keyframes uiPulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(46, 158, 91, .45); }
+  70% { box-shadow: 0 0 0 7px rgba(46, 158, 91, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(46, 158, 91, 0); }
+}
+.status i {
+  background: #2e9e5b !important;
+  animation: uiPulseRing 2.4s ease-out infinite;
+}
+.dot.ok {
+  animation: uiPulseRing 2.6s ease-out infinite;
+}
+
+/* Hero pairing demo progress bar + pop */
+.demo-track {
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.1);
+  overflow: hidden;
+  margin: 0 0 12px;
+}
+.demo-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform .22s var(--ease-out), background-color .25s ease;
+}
+.demo-track.ok i {
+  background: #6fdba0;
+}
+.phone-status {
+  transition: background-color .28s var(--ease-out), color .28s ease, transform .28s var(--ease-spring);
+}
+.phone-status.ok {
+  animation: uiPop .32s var(--ease-spring);
+}
+
+/* FAQ smooth icon & hover polish */
+.faq-q {
+  transition: color .16s ease, padding-left .2s var(--ease-out);
+}
+.faq-q:hover {
+  padding-left: 6px;
+}
+.faq-q::after {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  transition: transform .28s var(--ease-spring);
+}
+.faq-item.active .faq-q::after {
+  content: "+";
+  transform: rotate(45deg);
+}
+
+/* Search box with clear button & counter */
+.ui-search-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+.ui-search-wrap .search {
+  margin-bottom: 0;
+  padding-right: 42px;
+}
+.ui-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%) scale(.85);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-s);
+  border: 0;
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 16px/1 var(--body);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .18s var(--ease-out), background-color .15s ease;
+}
+.ui-search-clear.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+.ui-search-clear:hover {
+  background: var(--line);
+}
+.ui-search-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 2px 10px;
+}
+.ui-kbd {
+  font: 500 11px var(--mono);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+}
+
+/* Shared Toast */
+.ui-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 14px) scale(.96);
+  z-index: 250;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 600 13.5px/1.35 var(--body);
+  box-shadow: 0 14px 32px -12px rgba(0,0,0,.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .28s var(--ease-spring);
+}
+.ui-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Back-to-top button */
+.ui-top {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  z-index: 95;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card-bg-hi);
+  color: var(--ink);
+  box-shadow: var(--card-shadow-hi);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px) scale(.92);
+  transition: opacity .22s ease, transform .26s var(--ease-out), border-color .16s ease, background-color .16s ease;
+}
+.ui-top.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.ui-top:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+.ui-top:active {
+  transform: scale(.94);
+}
+.ui-top svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Lightweight CSS Skeleton Loader */
+@keyframes uiSkel {
+  0%, 100% { opacity: .45; }
+  50% { opacity: .9; }
+}
+.ui-skel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.ui-skel-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l, 12px);
+  background: var(--card-bg);
+  padding: 22px;
+  display: grid;
+  gap: 12px;
+}
+.ui-skel-line {
+  height: 14px;
+  border-radius: 6px;
+  background: var(--soft);
+  animation: uiSkel 1.3s ease-in-out infinite;
+}
+.ui-skel-line.lg { height: 22px; width: 58%; }
+.ui-skel-line.md { width: 82%; }
+.ui-skel-line.sm { width: 42%; }
+
+/* Smooth focus & reduced-motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .nh-intro { display: none !important; }
+  .js .rv { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .js body.nh-enter main, .js body.nh-enter .wrap,
+  .pricing-panel.active, .legal-panel.active, .page:not([hidden]), .view:not([hidden]),
+  .finder-out:not([hidden]), .bots > .bot, .plugs > .plug, .list > .ord, .clist > .cmd,
+  dialog[open], dialog[open]::backdrop, .hero::before, .price.hl, .phone-status.ok,
+  .status i, .dot.ok, .ui-skel-line, .theme.pop svg, .copy.copied {
+    animation: none !important;
+  }
+  .btn, .g-btn, .copy, .opt, .switch-btn, .tab, .theme, .icon-btn, .cell, .price, .bot, .plug, .ui-top, .ui-toast, .js body.nh-leave {
+    transition: none !important;
+    transform: none !important;
+  }
+}

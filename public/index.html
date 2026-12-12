@@ -42,6 +42,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="/robot-mascot.css">
+<link rel="stylesheet" href="/ui-motion.css">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--nav:rgba(232,232,234,.6);--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--spot:rgba(255,255,255,.75);--dot:rgba(0,0,0,.14);color-scheme:light;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--disp:'Bricolage Grotesque','Plus Jakarta Sans',system-ui,sans-serif;--body:'Plus Jakarta Sans',system-ui,sans-serif}
 :root[data-theme="dark"]{--bg:#0C0C0E;--promo:#6fdba0;--promo-bg:rgba(111,219,160,.1);--promo-line:rgba(111,219,160,.35);--glass:rgba(255,255,255,.05);--glass-hi:rgba(255,255,255,.09);--soft:rgba(255,255,255,.07);--ink:#F2F2F4;--text:#B6B6BD;--muted:#8E8E96;--line:rgba(255,255,255,.1);--edge:rgba(255,255,255,.07);--on-ink:#111113;--ink-h:#fff;--nav:rgba(12,12,14,.6);--g1:#2A2A2F;--g2:#1B1B1F;--g3:#242429;--dk:rgba(255,255,255,.07);--dk-line:rgba(255,255,255,.14);--alt-line:rgba(255,255,255,.28);--spot:rgba(255,255,255,.08);--dot:rgba(255,255,255,.12);color-scheme:dark}
@@ -254,7 +255,7 @@ a.cell-foot{text-decoration:underline;text-underline-offset:3px}
 .theme:hover{border-color:var(--ink)}
 .theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 :root[data-theme="dark"] .i-moon,:root:not([data-theme="dark"]) .i-sun{display:none}
-html.theming *{transition:background-color .3s,color .3s,border-color .3s!important}
+/* Theme transitions handled smoothly via View Transitions API in ui-motion.js */
 .progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:200;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
 .hero{position:relative}
 .hero::before{content:"";position:absolute;inset:0 0 auto 0;height:560px;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(to bottom,#000 0,transparent 85%);mask-image:linear-gradient(to bottom,#000 0,transparent 85%)}
@@ -395,6 +396,7 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
       </div>
       <p class="phone-sub">Nomor <span>+62 812 •••• 3490</span> meminta kode</p>
       <div class="code" role="img" aria-label="Contoh kode pairing 8 karakter"><i></i><i></i><i></i><i></i><b></b><i></i><i></i><i></i><i></i></div>
+      <div class="demo-track" id="demoTrack" aria-hidden="true"><i id="demoBar"></i></div>
       <div class="phone-status" id="demoStatus" aria-live="polite">Meminta kode pairing…</div>
       <div class="phone-foot">
         <span>Setelah aktif:</span>
@@ -625,7 +627,11 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
     </div>
 
     <div class="faq-body">
-      <input type="search" id="faqSearch" class="search" placeholder="Ketik kata kunci untuk mencari pertanyaan" aria-label="Cari pertanyaan" autocomplete="off">
+      <div class="ui-search-wrap">
+        <input type="search" id="faqSearch" class="search" placeholder="Ketik kata kunci untuk mencari pertanyaan…" aria-label="Cari pertanyaan" autocomplete="off">
+        <button type="button" id="faqClear" class="ui-search-clear" aria-label="Bersihkan pencarian">&times;</button>
+      </div>
+      <div class="ui-search-meta"><span id="faqCount"></span><span>Tekan <kbd class="ui-kbd">/</kbd> untuk cari cepat</span></div>
 
       <div class="faq-item" id="faq-perbedaan" data-keywords="perbedaan mode classic store paket gratis pro vip vvip premium">
         <button type="button" class="faq-q" aria-expanded="false">Apa itu NeyhraBot dan apa bedanya Mode Classic vs Mode Store?</button>
@@ -1096,7 +1102,8 @@ html.theming *{transition:background-color .3s,color .3s,border-color .3s!import
   </div>
 </footer>
 
-<script src="/robot-mascot.js"></script>
+<script src="/robot-mascot.js" defer></script>
+<script src="/ui-motion.js"></script>
 <script>
 const LOGIN_URL='login.html',DASH_URL='dashboard.html';
 const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
@@ -1174,9 +1181,14 @@ $$('.opt').forEach(o=>o.addEventListener('click',()=>{
 
 // Salin command
 $$('.copy').forEach(btn=>btn.addEventListener('click',async()=>{
-  const text=btn.previousElementSibling.textContent;
-  try{await navigator.clipboard.writeText(text);btn.textContent='Tersalin';setTimeout(()=>btn.textContent='Salin',1500)}
-  catch{prompt('Salin manual:',text)}
+  const text=btn.previousElementSibling.textContent.trim();
+  try{
+    await navigator.clipboard.writeText(text);
+    btn.textContent='✓ Tersalin';
+    btn.classList.add('copied');
+    window.UIMotion&&UIMotion.toast('Perintah '+text+' disalin');
+    setTimeout(()=>{btn.textContent='Salin';btn.classList.remove('copied')},1500);
+  }catch{prompt('Salin manual:',text)}
 }));
 
 // FAQ
@@ -1186,15 +1198,21 @@ faqItems.forEach(item=>$('.faq-q',item).addEventListener('click',()=>{
   const open=!item.classList.contains('active');
   faqItems.forEach(o=>setOpen(o,false));setOpen(item,open);
 }));
-const search=$('#faqSearch'),noResult=$('#faqNoResult');
-search.addEventListener('input',function(){
-  const k=this.value.toLowerCase().trim();let v=0;
+const search=$('#faqSearch'),noResult=$('#faqNoResult'),faqClear=$('#faqClear'),faqCount=$('#faqCount');
+function updateFaq(){
+  const k=search.value.toLowerCase().trim();let v=0;
   faqItems.forEach(item=>{
     const m=(item.textContent+' '+item.dataset.keywords).toLowerCase().includes(k);
     item.style.display=m?'':'none';if(m)v++;else setOpen(item,false);
   });
   noResult.style.display=v?'none':'block';
-});
+  if(faqClear)faqClear.classList.toggle('show',k.length>0);
+  if(faqCount)faqCount.textContent=k?('Menampilkan '+v+' dari '+faqItems.length+' pertanyaan'):(faqItems.length+' pertanyaan umum');
+}
+search.addEventListener('input',updateFaq);
+if(faqClear)faqClear.addEventListener('click',()=>{search.value='';updateFaq();search.focus()});
+updateFaq();
+window.UIMotion&&UIMotion.initSearchShortcut(search);
 
 // Kaitan silang: FAQ -> paket/legal, kartu harga -> FAQ
 const FAQLINKS={
@@ -1257,17 +1275,24 @@ const spy=new IntersectionObserver(es=>es.forEach(e=>{
 const CODE='K7QM3XNP';let timers=[];
 function demo(){
   timers.forEach(clearTimeout);timers=[];
-  const cells=$$('#demo .code i'),st=$('#demoStatus');
+  const cells=$$('#demo .code i'),st=$('#demoStatus'),track=$('#demoTrack'),dbar=$('#demoBar');
   cells.forEach(c=>{c.textContent='';c.classList.remove('pop')});
+  if(track)track.classList.remove('ok');
+  if(dbar)dbar.style.transform='scaleX(0.08)';
   st.className='phone-status';st.textContent='Meminta kode pairing…';
   window.RobotMascot&&RobotMascot.setMode('#heroRobot','playful',true);
   const done=()=>{
     st.textContent='Terhubung di Shard 01 dalam 4,2 detik';st.classList.add('ok');
+    if(track)track.classList.add('ok');
+    if(dbar)dbar.style.transform='scaleX(1)';
     window.RobotMascot&&RobotMascot.setMode('#heroRobot','bounce',true);
     timers.push(setTimeout(()=>window.RobotMascot&&RobotMascot.setMode('#heroRobot','playful',false),2200));
   };
   if(reduce){cells.forEach((c,i)=>c.textContent=CODE[i]);done();return}
-  cells.forEach((c,i)=>timers.push(setTimeout(()=>{c.textContent=CODE[i];c.classList.add('pop')},500+i*160)));
+  cells.forEach((c,i)=>timers.push(setTimeout(()=>{
+    c.textContent=CODE[i];c.classList.add('pop');
+    if(dbar)dbar.style.transform='scaleX('+((i+1)/(cells.length+1)).toFixed(2)+')';
+  },500+i*160)));
   timers.push(setTimeout(done,500+cells.length*160+450));
 }
 $('#replay').addEventListener('click',demo);demo();
@@ -1306,17 +1331,39 @@ const label=()=>themeBtn.setAttribute('aria-label',root.dataset.theme==='dark'?'
 label();
 themeBtn.addEventListener('click',()=>{
   const t=root.dataset.theme==='dark'?'light':'dark';
-  root.classList.add('theming');root.dataset.theme=t;
-  try{localStorage.setItem('theme',t)}catch(e){}
-  label();setTimeout(()=>root.classList.remove('theming'),350);
+  if(window.UIMotion)UIMotion.applyTheme(t,themeBtn);
+  else{root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}}
+  label();
 });
 
-// Cahaya mengikuti kursor di kartu kaca
-addEventListener('pointermove',e=>{
-  const c=e.target.closest&&e.target.closest('.cell,.price,.legal-panel');if(!c)return;
-  const r=c.getBoundingClientRect();
-  c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');
-},{passive:true});
+// Cahaya mengikuti kursor di kartu (desktop fine-pointer, rAF-throttled agar ringan)
+if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduce){
+  let spRaf=0,spEvt=null;
+  addEventListener('pointermove',e=>{
+    spEvt=e;
+    if(!spRaf)spRaf=requestAnimationFrame(()=>{
+      spRaf=0;if(!spEvt)return;
+      const c=spEvt.target.closest&&spEvt.target.closest('.cell,.price,.legal-panel');
+      if(!c)return;
+      const r=c.getBoundingClientRect();
+      c.style.setProperty('--mx',(spEvt.clientX-r.left).toFixed(0)+'px');
+      c.style.setProperty('--my',(spEvt.clientY-r.top).toFixed(0)+'px');
+    });
+  },{passive:true});
+}
+
+// Animasi scroll-reveal bertahap & tombol kembali ke atas
+if(window.UIMotion){
+  UIMotion.stagger('.hero-grid > div, .hero-grid > .phone',70,180);
+  UIMotion.stagger('.stats li',55,220);
+  UIMotion.stagger('.section-header',0,0);
+  UIMotion.stagger('.features .cell',45,220);
+  UIMotion.stagger('.steps .cell',65,200);
+  UIMotion.stagger('.pricing-grid .price',60,180);
+  UIMotion.stagger('.faq-item',30,180);
+  UIMotion.stagger('.cta',0,0);
+  UIMotion.initBackToTop();
+}
 
 // Garis progres scroll
 const bar=$('#progress');let tick=false;
@@ -1331,9 +1378,15 @@ fetch('/api/public/stats',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s
   const groups=Number(s.activeGroups!=null?s.activeGroups:(s.totalGroups||0));
   const rem=Math.max(0,max-bots);
   const elB=$('#statBots'),elG=$('#statGroups'),elS=$('#statSlots');
-  if(elB)elB.textContent=bots+' / '+max;
-  if(elG)elG.textContent=groups.toLocaleString('id-ID');
-  if(elS)elS.textContent=rem===0?'Penuh':String(rem);
+  if(window.UIMotion){
+    if(elB)UIMotion.animateNumber(elB,bots,v=>Math.round(v)+' / '+max);
+    if(elG)UIMotion.animateNumber(elG,groups,v=>Math.round(v).toLocaleString('id-ID'));
+    if(elS){if(rem===0)elS.textContent='Penuh';else UIMotion.animateNumber(elS,rem,v=>String(Math.round(v)))}
+  }else{
+    if(elB)elB.textContent=bots+' / '+max;
+    if(elG)elG.textContent=groups.toLocaleString('id-ID');
+    if(elS)elS.textContent=rem===0?'Penuh':String(rem);
+  }
 }).catch(()=>{});
 </script>
 </body>
