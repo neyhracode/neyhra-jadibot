@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="/robot-mascot.css?v=5">
-<link rel="stylesheet" href="/ui-motion.css?v=5">
+<link rel="stylesheet" href="/robot-mascot.css?v=6">
+<link rel="stylesheet" href="/ui-motion.css?v=6">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -803,8 +803,8 @@ input,textarea,select{scroll-margin-bottom:108px}
   </div>
 </nav>
 
-<script src="/robot-mascot.js?v=5" defer></script>
-<script src="/ui-motion.js?v=5"></script>
+<script src="/robot-mascot.js?v=6" defer></script>
+<script src="/ui-motion.js?v=6"></script>
 <script>
 (function(){
 'use strict';
@@ -2914,9 +2914,9 @@ function renderStoreConfig(){
           '<div class="stack" style="margin-top:12px">'+
             '<label class="sw"><input type="checkbox" role="switch" id="stSwOn"'+(sw.enabled?' checked':'')+'><span class="sw-t"></span><span>Auto React Status (lihat &amp; react status WhatsApp kontak otomatis)</span></label>'+
             '<label class="sw"><input type="checkbox" role="switch" id="stSwReadOnly"'+(sw.readOnly?' checked':'')+'><span class="sw-t"></span><span>Hanya lihat status saja (tanpa kirim emoji)</span></label>'+
-            '<div><label class="lab" for="stSwEmojis">Daftar emoji reaksi status (pisahkan koma/spasi)</label><input class="inp" id="stSwEmojis" maxlength="200" value="'+esc(sw.emojis||'🔥, ❤️, 😍, 👍, ✨, 👏, 😂')+'"></div>'+
+            '<div><span class="lab" id="stSwEmojisL">Daftar emoji reaksi status</span><input type="hidden" id="stSwEmojis" value="'+esc(sw.emojis||'🔥, ❤️, 😍, 👍, ✨, 👏, 😂')+'"><div class="chips" data-chip-box="stSwEmojis" data-chip-mode="text"><input aria-labelledby="stSwEmojisL" placeholder="Ketik / tempel emoji lalu Enter" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>'+
             '<div'+(adv?'':' hidden')+'><label class="lab" for="stSwDelay">Jeda react status (detik, 0–10)</label><input class="inp" id="stSwDelay" type="number" min="0" max="10" value="'+esc(sw.delaySec!=null?sw.delaySec:2)+'"></div>'+
-            '<div'+(adv?'':' hidden')+'><label class="lab" for="stSwExclude">Kecualikan nomor status (opsional, pisahkan koma)</label><input class="inp" id="stSwExclude" maxlength="500" placeholder="6281234567890, 6289876543210" value="'+esc(sw.excludeNumbers||'')+'"></div>'+
+            '<div'+(adv?'':' hidden')+'><span class="lab" id="stSwExcludeL">Kecualikan nomor status (opsional)</span><input type="hidden" id="stSwExclude" value="'+esc(sw.excludeNumbers||'')+'"><div class="chips" data-chip-box="stSwExclude" data-chip-mode="num"><input aria-labelledby="stSwExcludeL" placeholder="Ketik nomor lalu Enter" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>'+
             '<label class="sw"><input type="checkbox" role="switch" id="stArOn"'+(ar.enabled?' checked':'')+'><span class="sw-t"></span><span>Auto Read (otomatis centang biru pesan masuk)</span></label>'+
             '<div><label class="lab" for="stArScope">Target Auto Read</label><select class="inp" id="stArScope">'+
               '<option value="all"'+(arScope==='all'?' selected':'')+'>Semua chat (Grup &amp; Pribadi)</option>'+
@@ -2946,6 +2946,7 @@ function renderStoreConfig(){
       '<div class="pv-side"><span class="lab">Pratinjau langsung</span><div id="stCfgPrev"></div><p class="hint">Pratinjau status pesanan, notifikasi grup, dan peringatan Anti-PM berubah real-time.</p></div>'+
     '</form>';
   bindStModeBar(box,renderStoreConfig);
+  bindChipBoxes(box);
 
   function drawCfgPrev(){
     var nv=stNowVars();
@@ -3392,6 +3393,15 @@ function renderFieldHtml(f,c,idx,scope){
     }).join('')+'</div>'+hint+'</div>'+wrapClose;
   }
   if(f.type==='text'){
+    var isChips=(f.format==='chips'||k==='emojis'||k==='excludeNumbers');
+    if(isChips){
+      var rawChips=v==null?'':String(v);
+      return wrapOpen+'<div><span class="lab" id="'+esc(id)+'L">'+esc(f.label)+'</span>'+
+        '<input type="hidden" id="'+esc(id)+'" data-sf="'+esc(k)+'" data-sft="text" value="'+esc(rawChips)+'">'+
+        '<div class="chips" data-chip-box="'+esc(id)+'" data-chip-mode="'+(k==='excludeNumbers'?'num':'text')+'">'+
+          '<input aria-labelledby="'+esc(id)+'L" placeholder="'+esc(f.placeholder||'Ketik lalu Enter atau koma')+'" autocapitalize="off" autocorrect="off" spellcheck="false">'+
+        '</div>'+hint+'</div>'+wrapClose;
+    }
     var isUpImg=(k==='imageUrl'&&v==='bot://menu-image');
     var extraUp=(k==='imageUrl')?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><input type="file" id="menuImgFile" accept="image/png,image/jpeg,image/webp" hidden><button type="button" class="btn alt sm" id="menuImgUpBtn">Upload gambar</button><button type="button" class="btn alt sm" id="menuImgDelBtn"'+(isUpImg?'':' hidden')+'>Hapus gambar</button><span class="hint" id="menuImgBadge" style="margin:0;color:var(--ink)"'+(isUpImg?'':' hidden')+'>✓ Gambar terupload di bot</span></div>':'';
     return wrapOpen+'<div><label class="lab" for="'+esc(id)+'">'+esc(f.label)+'</label><input class="inp'+(f.mono?' mono':'')+'" id="'+esc(id)+'" data-sf="'+esc(k)+'" data-sft="text"'+(isUpImg?' data-uploaded-img="1"':'')+((f.validate==='https_url'||f.format==='https_url')?' inputmode="url"':'')+(f.maxLength?' maxlength="'+f.maxLength+'"':'')+' placeholder="'+esc(isUpImg?'Menggunakan gambar yang diupload':(f.placeholder||''))+'" value="'+esc(isUpImg?'':(v==null?'':v))+'">'+extraUp+hint+vbar(f.vars)+'</div>'+wrapClose;
@@ -3429,6 +3439,7 @@ function renderEditor(){
   var showAdv=advFields.length>0,isAdv=showAdv&&!!e.advMode;
   var tierLabel=schema.advancedTier?String(schema.advancedTier).toUpperCase()+'+':'Lanjutan';
   var advAllowed=hasTier(g,schema.advancedTier);
+  var hasPv=!!(schema.preview&&schema.preview.type);
   var pv=schema.preview||{};
   var simpleHtml=simpleFields.length
     ? renderSchemaFields(simpleFields,c,'s')
@@ -3444,7 +3455,7 @@ function renderEditor(){
     ? 'Pratinjau memakai data contoh dan berubah saat kamu mengetik. Foto profil asli diambil dari WhatsApp anggota (jadi hitam putih di gaya Swiss).'
     : 'Pratinjau memakai data contoh. Hasil asli menyesuaikan anggota dan grupnya.';
   $('plugArea').innerHTML='<button type="button" class="ghost" data-ap="pback">&larr; Kembali</button>'+
-    '<div class="edit" id="plugEdit"><div class="card"><div><h2>Pengaturan '+esc(p.name)+'</h2><p class="hint">Berlaku untuk grup <strong>'+esc(g.name)+'</strong>.</p></div>'+
+    '<div class="edit'+(hasPv?'':' no-pv')+'" id="plugEdit"><div class="card"><div><h2>Pengaturan '+esc(p.name)+'</h2><p class="hint">Berlaku untuk grup <strong>'+esc(g.name)+'</strong>.</p></div>'+
     (showAdv?'<div class="seg" id="edModeSeg" role="radiogroup" aria-label="Mode pengaturan" style="margin-bottom:4px">'+
       '<label><input type="radio" name="edmode" value="simple"'+(!isAdv?' checked':'')+'><span>Mode Simpel</span></label>'+
       '<label><input type="radio" name="edmode" value="adv"'+(isAdv?' checked':'')+'><span>Mode Lanjutan ('+esc(tierLabel)+')</span></label>'+
@@ -3452,8 +3463,51 @@ function renderEditor(){
     '<div id="edSimple"'+(isAdv?' hidden':'')+' class="stack">'+simpleHtml+'</div>'+
     (showAdv?'<div id="edAdv"'+(isAdv?'':' hidden')+' class="stack">'+advHtml+'</div>':'')+
     '<div class="row-act"><button type="button" class="btn" data-ap="psave">Simpan</button><button type="button" class="btn alt" data-ap="preset">Kembalikan ke default</button></div></div>'+
-    '<div class="pv-side"><span class="lab">Pratinjau langsung</span>'+pvNameInput+'<div id="prev"></div><p class="hint">'+pvHint+'</p></div></div>';
-  drawPrev();
+    (hasPv?'<div class="pv-side"><span class="lab">Pratinjau langsung</span>'+pvNameInput+'<div id="prev"></div><p class="hint">'+pvHint+'</p></div>':'')+'</div>';
+  bindChipBoxes($('plugEdit'),function(){readEditor()});
+  if(hasPv)drawPrev();
+}
+function bindChipBoxes(root,onChange){
+  if(!root)return;
+  $$('[data-chip-box]',root).forEach(function(box){
+    var hid=$(box.getAttribute('data-chip-box')),inp=box.querySelector('input');
+    if(!hid||!inp)return;
+    var isNum=box.getAttribute('data-chip-mode')==='num';
+    var items=String(hid.value||'').split(/[\s,;|]+/).map(function(x){return isNum?x.replace(/\D/g,''):x.trim()}).filter(Boolean);
+    function sync(){
+      hid.value=items.join(', ');
+      $$('.chip',box).forEach(function(c){c.remove()});
+      items.forEach(function(val,idx){
+        var b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('data-ci',String(idx));
+        b.setAttribute('aria-label','Hapus '+val);b.innerHTML=esc(val)+' <span aria-hidden="true">×</span>';
+        box.insertBefore(b,inp);
+      });
+      if(onChange)onChange(hid.value);
+    }
+    function addRaw(raw){
+      var parts=String(raw||'').split(/[\s,;|]+/).map(function(x){return isNum?x.replace(/\D/g,''):x.trim()}).filter(Boolean);
+      if(!parts.length)return;
+      parts.forEach(function(v){
+        if(items.indexOf(v)===-1&&items.length<40)items.push(v);
+      });
+      sync();
+    }
+    box.addEventListener('click',function(e){
+      var c=e.target.closest('.chip');
+      if(c){items.splice(+c.getAttribute('data-ci'),1);sync();inp.focus()}
+      else inp.focus();
+    });
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===','||e.key===' '){
+        if(inp.value.trim()){e.preventDefault();addRaw(inp.value);inp.value=''}
+        else if(e.key==='Enter'||e.key===','){e.preventDefault()}
+      }else if(e.key==='Backspace'&&!inp.value&&items.length){
+        items.pop();sync();
+      }
+    });
+    inp.addEventListener('blur',function(){if(inp.value.trim()){addRaw(inp.value);inp.value=''}});
+    sync();
+  });
 }
 function fill(t,v){return String(t==null?'':t).replace(/\{(\w+)\}/g,function(m,k){var a=ALIAS[k]||k;return v[a]!=null?v[a]:m})}
 function okImgUrl(u){return /^https:\/\/[^\s\/@]+(\/\S*)?$/.test(u||'')&&u.length<=500}

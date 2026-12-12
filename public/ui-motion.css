@@ -1030,3 +1030,6 @@ p {
   line-height: 1.45;
   color: var(--mut, #777);
 }
+
+/* Single-column editor when plugin has no live preview */
+.edit.no-pv { grid-template-columns: minmax(0, 740px) !important; }
