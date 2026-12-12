@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="/robot-mascot.css?v=4">
-<link rel="stylesheet" href="/ui-motion.css?v=4">
+<link rel="stylesheet" href="/robot-mascot.css?v=5">
+<link rel="stylesheet" href="/ui-motion.css?v=5">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -803,8 +803,8 @@ input,textarea,select{scroll-margin-bottom:108px}
   </div>
 </nav>
 
-<script src="/robot-mascot.js?v=4" defer></script>
-<script src="/ui-motion.js?v=4"></script>
+<script src="/robot-mascot.js?v=5" defer></script>
+<script src="/ui-motion.js?v=5"></script>
 <script>
 (function(){
 'use strict';
@@ -1122,7 +1122,7 @@ var api={
       payments:[{name:'dana',value:'081234567890 a.n Toko'}],
       groupPayments:{},
       renderConfig:JSON.parse(JSON.stringify({catalog:STORE_DEF.catalog,payment:STORE_DEF.payment,orderStatus:STORE_DEF.orderStatus,groupNotify:STORE_DEF.groupNotify})),
-      antipm:{enabled:false,warn:true,warnText:''},
+      antipm:{enabled:false,action:'block',warn:true,notifyOwner:true,warnCooldownSec:60,warnText:''},autoreactsw:{enabled:false,emojis:'🔥, ❤️, 😍, 👍, ✨, 👏, 😂',readOnly:false,delaySec:2,excludeNumbers:''},autoread:{enabled:false,scope:'all',delaySec:1},
       trustedPm:[],
       self:{global:false,groups:{}},
       groupNotifyEnabled:false,
@@ -1164,7 +1164,7 @@ var api={
       payments:payRes.list,
       hiddenPayments:payRes.hidden,
       renderConfig:st.renderConfig,
-      antipm:st.antipm,
+      antipm:st.antipm,autoreactsw:st.autoreactsw,autoread:st.autoread,
       trustedPm:st.trustedPm,
       self:st.self,
       groupNotifyEnabled:st.groupNotifyEnabled,
@@ -1251,6 +1251,8 @@ var api={
     return api.store(id,g).then(function(){
       var st=demo.store[id];
       if(b.antipm)st.antipm=Object.assign({},st.antipm,b.antipm);
+      if(b.autoreactsw)st.autoreactsw=Object.assign({},st.autoreactsw,b.autoreactsw);
+      if(b.autoread)st.autoread=Object.assign({},st.autoread,b.autoread);
       if(b.self)st.self=Object.assign({},st.self,b.self);
       if(typeof b.groupNotifyEnabled==='boolean')st.groupNotifyEnabled=b.groupNotifyEnabled;
       if(typeof b.qrisEnabled==='boolean')st.qrisEnabled=b.qrisEnabled;
@@ -2885,19 +2887,43 @@ function renderStoreConfig(){
   var box=$('ab-storecfg');if(!box)return;
   if(!APP.store){box.innerHTML='<p class="skel">Memuat pengaturan Store…</p>';loadStore(true);return}
   var st=APP.store,rc=st.renderConfig||{},ord=rc.orderStatus||STORE_DEF.orderStatus,gn=rc.groupNotify||STORE_DEF.groupNotify;
-  var apm=st.antipm||{},sf=st.self||{};
-  var bar=stModeBar('Sakelar cepat untuk Anti-PM, Self Mode, dan Notifikasi Grup.','Ubah semua template status order, notifikasi grup, dan teks Anti-PM.');
+  var apm=st.antipm||{},sf=st.self||{},sw=st.autoreactsw||{},ar=st.autoread||{};
+  var apmAct=apm.action||'block',arScope=ar.scope||'all';
+  var bar=stModeBar('Sakelar cepat untuk Anti-PM, Auto React Status, Auto Read, Self Mode, dan Notifikasi Grup.','Ubah semua template status order, notifikasi grup, aksi Anti-PM, dan opsi detail otomatisasi.');
   var adv=!!APP.storeAdv;
   box.innerHTML=bar+
     '<form id="stCfgForm" class="edit">'+
       '<div class="stack">'+
         '<div class="card"><h3>Keamanan &amp; Operasional</h3>'+
           '<div class="stack" style="margin-top:12px">'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stApmOn"'+(apm.enabled?' checked':'')+'><span class="sw-t"></span><span>Anti-PM (blokir otomatis chat pribadi non-trusted)</span></label>'+
-            '<label class="sw"><input type="checkbox" role="switch" id="stApmWarn"'+(apm.warn!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim peringatan sebelum blokir PM</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stApmOn"'+(apm.enabled?' checked':'')+'><span class="sw-t"></span><span>Anti-PM (cegat chat pribadi non-trusted)</span></label>'+
+            '<div><label class="lab" for="stApmAct">Aksi Anti-PM</label><select class="inp" id="stApmAct">'+
+              '<option value="block"'+(apmAct==='block'?' selected':'')+'>Peringatkan lalu blokir otomatis</option>'+
+              '<option value="warn_only"'+(apmAct==='warn_only'?' selected':'')+'>Peringatkan saja (tanpa blokir)</option>'+
+              '<option value="silent_block"'+(apmAct==='silent_block'?' selected':'')+'>Blokir langsung (tanpa kirim pesan)</option>'+
+              '<option value="ignore"'+(apmAct==='ignore'?' selected':'')+'>Abaikan diam-diam (tanpa balas/blokir)</option>'+
+            '</select></div>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stApmWarn"'+(apm.warn!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim pesan peringatan sebelum blokir PM</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stApmNotif"'+(apm.notifyOwner!==false?' checked':'')+'><span class="sw-t"></span><span>Kirim notifikasi ke owner saat ada PM dicegat</span></label>'+
             '<label class="sw"><input type="checkbox" role="switch" id="stSelfGlobal"'+(sf.global?' checked':'')+'><span class="sw-t"></span><span>Self Mode Global (hanya owner yang bisa memakai bot)</span></label>'+
             '<label class="sw"><input type="checkbox" role="switch" id="stGrpNotif"'+(st.groupNotifyEnabled?' checked':'')+'><span class="sw-t"></span><span>Aktifkan notifikasi otomatis di grup (masuk/keluar)</span></label>'+
-            '<div'+(adv?'':' hidden')+'><label class="lab" for="stApmTxt">Pesan peringatan Anti-PM</label><textarea class="inp" id="stApmTxt" rows="3" maxlength="1000" placeholder="Kosongkan untuk pakai pesan default">'+esc(apm.warnText||'')+'</textarea></div>'+
+            '<div'+(adv?'':' hidden')+'><label class="lab" for="stApmTxt">Pesan peringatan Anti-PM</label><textarea class="inp" id="stApmTxt" rows="3" maxlength="1000" placeholder="Kosongkan untuk pakai pesan default">'+esc(apm.warnText||'')+'</textarea>'+vbar(['user','botName','owner'])+'</div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="card"><h3>Auto React Status &amp; Auto Read</h3>'+
+          '<div class="stack" style="margin-top:12px">'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stSwOn"'+(sw.enabled?' checked':'')+'><span class="sw-t"></span><span>Auto React Status (lihat &amp; react status WhatsApp kontak otomatis)</span></label>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stSwReadOnly"'+(sw.readOnly?' checked':'')+'><span class="sw-t"></span><span>Hanya lihat status saja (tanpa kirim emoji)</span></label>'+
+            '<div><label class="lab" for="stSwEmojis">Daftar emoji reaksi status (pisahkan koma/spasi)</label><input class="inp" id="stSwEmojis" maxlength="200" value="'+esc(sw.emojis||'🔥, ❤️, 😍, 👍, ✨, 👏, 😂')+'"></div>'+
+            '<div'+(adv?'':' hidden')+'><label class="lab" for="stSwDelay">Jeda react status (detik, 0–10)</label><input class="inp" id="stSwDelay" type="number" min="0" max="10" value="'+esc(sw.delaySec!=null?sw.delaySec:2)+'"></div>'+
+            '<div'+(adv?'':' hidden')+'><label class="lab" for="stSwExclude">Kecualikan nomor status (opsional, pisahkan koma)</label><input class="inp" id="stSwExclude" maxlength="500" placeholder="6281234567890, 6289876543210" value="'+esc(sw.excludeNumbers||'')+'"></div>'+
+            '<label class="sw"><input type="checkbox" role="switch" id="stArOn"'+(ar.enabled?' checked':'')+'><span class="sw-t"></span><span>Auto Read (otomatis centang biru pesan masuk)</span></label>'+
+            '<div><label class="lab" for="stArScope">Target Auto Read</label><select class="inp" id="stArScope">'+
+              '<option value="all"'+(arScope==='all'?' selected':'')+'>Semua chat (Grup &amp; Pribadi)</option>'+
+              '<option value="private"'+(arScope==='private'?' selected':'')+'>Chat pribadi (PM) saja</option>'+
+              '<option value="group"'+(arScope==='group'?' selected':'')+'>Grup saja</option>'+
+            '</select></div>'+
+            '<div'+(adv?'':' hidden')+'><label class="lab" for="stArDelay">Jeda Auto Read (detik, 0–10)</label><input class="inp" id="stArDelay" type="number" min="0" max="10" value="'+esc(ar.delaySec!=null?ar.delaySec:1)+'"></div>'+
           '</div>'+
         '</div>'+
         '<div class="card"'+(adv?'':' hidden')+'><h3>Template Status Pesanan</h3>'+
@@ -2955,7 +2981,9 @@ function renderStoreConfig(){
   $('stCfgForm').addEventListener('submit',function(e){
     e.preventDefault();var btn=$('stCfgSave');btn.disabled=true;
     var payload={
-      antipm:{enabled:$('stApmOn').checked,warn:$('stApmWarn').checked,warnText:$('stApmTxt').value},
+      antipm:{enabled:$('stApmOn').checked,action:$('stApmAct').value,warn:$('stApmWarn').checked,notifyOwner:$('stApmNotif').checked,warnText:$('stApmTxt').value},
+      autoreactsw:{enabled:$('stSwOn').checked,readOnly:$('stSwReadOnly').checked,emojis:$('stSwEmojis').value,delaySec:+($('stSwDelay').value||0),excludeNumbers:$('stSwExclude').value},
+      autoread:{enabled:$('stArOn').checked,scope:$('stArScope').value,delaySec:+($('stArDelay').value||0)},
       self:{global:$('stSelfGlobal').checked},
       groupNotifyEnabled:$('stGrpNotif').checked,
       renderConfig:{
