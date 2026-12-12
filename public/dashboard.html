@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="/robot-mascot.css?v=6">
-<link rel="stylesheet" href="/ui-motion.css?v=6">
+<link rel="stylesheet" href="/robot-mascot.css?v=7">
+<link rel="stylesheet" href="/ui-motion.css?v=7">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -803,8 +803,8 @@ input,textarea,select{scroll-margin-bottom:108px}
   </div>
 </nav>
 
-<script src="/robot-mascot.js?v=6" defer></script>
-<script src="/ui-motion.js?v=6"></script>
+<script src="/robot-mascot.js?v=7" defer></script>
+<script src="/ui-motion.js?v=7"></script>
 <script>
 (function(){
 'use strict';
@@ -3609,6 +3609,7 @@ function isAdvField(schema,fk){
   return (schema.advanced||[]).some(function(f){return f.key===fk});
 }
 function drawPrev(){
+  if(!$('prev'))return;
   var e=APP.edit,p=itemOf(e.key),g=groupById(APP.selPlug),c=e.cfg;
   if(!p||!p.configSchema)return;
   var schema=p.configSchema,pv=schema.preview||{};
@@ -3838,6 +3839,7 @@ function validateEditor(){
   return '';
 }
 function readEditor(){
+  $$('[data-chip-box] input',$('plugEdit')).forEach(function(inp){if(inp.value&&inp.value.trim())inp.dispatchEvent(new Event('blur'))});
   var e=APP.edit,p=itemOf(e.key),g=groupById(APP.selPlug),c=e.cfg;
   if(!p||!p.configSchema)return;
   var schema=p.configSchema;
