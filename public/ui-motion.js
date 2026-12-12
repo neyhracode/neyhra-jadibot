@@ -265,6 +265,36 @@
     }, { once: true });
   }
 
+  var pulseT = 0;
+  function pulseRoute() {
+    if (reduce) return;
+    var bar = ensureRouteBar();
+    clearTimeout(pulseT);
+    bar.style.transition = 'none';
+    bar.classList.remove('run', 'fin');
+    bar.style.transform = 'scaleX(0)';
+    bar.style.opacity = '1';
+    void bar.offsetWidth;
+    bar.style.transition = '';
+    bar.classList.add('run');
+    pulseT = setTimeout(function () {
+      bar.classList.remove('run');
+      bar.classList.add('fin');
+      pulseT = setTimeout(function () {
+        bar.classList.remove('fin');
+        bar.style.opacity = '';
+        bar.style.transform = '';
+      }, 240);
+    }, 170);
+  }
+
+  function animateIn(el, cls) {
+    if (!el || reduce) return;
+    el.classList.remove('nh-slide-r', 'nh-slide-l', 'nh-sub-in', 'nh-app-in', 'nh-crumb-in');
+    void el.offsetWidth;
+    el.classList.add(cls || 'nh-sub-in');
+  }
+
   window.UIMotion = {
     observe: observe,
     stagger: stagger,
@@ -272,6 +302,8 @@
     applyTheme: applyTheme,
     animateNumber: animateNumber,
     initBackToTop: initBackToTop,
-    initSearchShortcut: initSearchShortcut
+    initSearchShortcut: initSearchShortcut,
+    pulseRoute: pulseRoute,
+    animateIn: animateIn
   };
 })();

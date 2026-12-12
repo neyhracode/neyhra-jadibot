@@ -2149,6 +2149,7 @@ function openBot(id,page){
   if(enter){
     MODE='bot';stopPoll();stopConPoll();APP=newApp();
     homeEls.forEach(function(e){e.hidden=true});$('app').hidden=false;$('apDemo').hidden=!DEMO;
+    if(window.UIMotion){UIMotion.animateIn($('app'),'nh-app-in');UIMotion.pulseRoute()}
     renderSideBot();
     renderMaintBar();
     $('sideNav').innerHTML=pages.map(function(p){return(p.sep?'<div class="sep"></div>':'')+'<a href="'+hashFor(p.k)+'" data-pg="'+p.k+'">'+ic(p.ic)+esc(p.t)+'</a>'}).join('');
@@ -2162,6 +2163,7 @@ function openBot(id,page){
 function closeBot(){
   stopConPoll();
   MODE='home';CUR=null;$('app').hidden=true;if($('maintBar'))$('maintBar').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
+  if(window.UIMotion){UIMotion.animateIn(document.querySelector('main.container'),'nh-app-in');UIMotion.pulseRoute()}
 }
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
@@ -2177,9 +2179,11 @@ function refreshCur(){
 function setPage(k){
   if(k!=='console')stopConPoll();
   APP.page=k;var pages=botPages(CUR),p=pages.filter(function(x){return x.k===k})[0]||pages[0];
-  $$('.apage').forEach(function(s){s.hidden=s.id!=='ap-'+k});
+  var prevPg=APP.page;
+  $$('.apage').forEach(function(s){var show=s.id==='ap-'+k;s.hidden=!show;if(show&&window.UIMotion){UIMotion.animateIn(s,'nh-sub-in')}});
   $$('#sideNav a').forEach(function(a){if(a.getAttribute('data-pg')===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('crumb').innerHTML='<small>'+esc(CUR.name)+'</small><b>'+esc(p.t)+'</b>';
+  if(window.UIMotion){UIMotion.animateIn($('crumb'),'nh-crumb-in');if(prevPg&&prevPg!==k)UIMotion.pulseRoute()}
   $('crumb').setAttribute('aria-label','Halaman: '+p.t+'. Buka menu bot '+CUR.name);
   document.title=p.t+' · '+CUR.name+' — NeyhraBot';
   window.scrollTo(0,0);APP.edit=null;APP.q='';
@@ -4334,9 +4338,10 @@ function layout(){
 }
 function mark(i){tabs.forEach(function(t,k){t.classList.toggle('on',k===i)})}
 function select(i,init){
-  var changed=i!==cur;cur=i;cx=center(i);mark(i);layout();
+  var prev=cur,changed=i!==cur;cur=i;cx=center(i);mark(i);layout();
   tabs.forEach(function(t,k){if(k===i)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
-  $$('.view').forEach(function(v,k){v.hidden=k!==i});
+  var dir=(!init&&prev>-1&&changed)?(i<prev?'nh-slide-l':'nh-slide-r'):'nh-sub-in';
+  $$('.view').forEach(function(v,k){var show=k===i;v.hidden=!show;if(show&&changed&&!init&&window.UIMotion){UIMotion.animateIn(v,dir);UIMotion.pulseRoute()}});
   document.title=TITLES[i]+' — NeyhraBot';
   try{history.replaceState(null,'','#'+NAMES[i])}catch(e){}
   if(changed){window.scrollTo(0,0);if(!init&&i===0)loadBots()}

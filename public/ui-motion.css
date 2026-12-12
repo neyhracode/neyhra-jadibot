@@ -569,11 +569,45 @@ dialog[open]::backdrop {
 .ui-skel-line.md { width: 82%; }
 .ui-skel-line.sm { width: 42%; }
 
+
+/* ===== 2b. Dashboard Internal Page & Subpage Transitions ===== */
+@keyframes nhSlideR {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nhSlideL {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nhSubIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nhAppIn {
+  from { opacity: 0; transform: translateY(12px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nhCrumbIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.nh-slide-r { animation: nhSlideR .3s var(--ease-out) both !important; }
+.nh-slide-l { animation: nhSlideL .3s var(--ease-out) both !important; }
+.nh-sub-in  { animation: nhSubIn  .28s var(--ease-out) both !important; }
+.nh-app-in  { animation: nhAppIn  .32s var(--ease-out) both !important; }
+.nh-crumb-in { animation: nhCrumbIn .22s var(--ease-out) both; }
+.side-nav a {
+  transition: background-color .18s ease, color .18s ease, transform .18s var(--ease-out), box-shadow .18s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .side-nav a:hover { transform: translateX(3px); }
+}
+
 /* Smooth focus & reduced-motion safety */
 @media (prefers-reduced-motion: reduce) {
   .nh-intro { display: none !important; }
   .js .rv { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .js body.nh-enter main, .js body.nh-enter .wrap,
+  .js body.nh-enter main, .js body.nh-enter .wrap, .nh-slide-r, .nh-slide-l, .nh-sub-in, .nh-app-in, .nh-crumb-in,
   .pricing-panel.active, .legal-panel.active, .page:not([hidden]), .view:not([hidden]),
   .finder-out:not([hidden]), .bots > .bot, .plugs > .plug, .list > .ord, .clist > .cmd,
   dialog[open], dialog[open]::backdrop, .hero::before, .price.hl, .phone-status.ok,
