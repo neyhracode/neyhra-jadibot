@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@500;700&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="/robot-mascot.css?v=3">
-<link rel="stylesheet" href="/ui-motion.css?v=3">
+<link rel="stylesheet" href="/robot-mascot.css?v=4">
+<link rel="stylesheet" href="/ui-motion.css?v=4">
 <style>
 :root{--bg:#E8E8EA;--promo:#0f6b3f;--promo-bg:rgba(15,107,63,.08);--promo-line:rgba(15,107,63,.3);--glass:rgba(255,255,255,.5);--glass-hi:rgba(255,255,255,.72);--soft:rgba(0,0,0,.055);--ink:#111113;--text:#3b3b40;--muted:#525259;--line:rgba(0,0,0,.1);--edge:rgba(255,255,255,.75);--r:8px;--r-s:6px;--r-l:12px;--blur:blur(14px) saturate(1.1);--on-ink:#fff;--ink-h:#2c2c31;--g1:#fff;--g2:#C9C9CD;--g3:#B9B9BE;--dk:rgba(17,17,19,.88);--dk-line:rgba(255,255,255,.12);--alt-line:rgba(0,0,0,.28);--dot:rgba(0,0,0,.14);--err:#9b1c1c;--err-bg:rgba(180,30,30,.08);--err-line:rgba(180,30,30,.35);
 --navfill:rgba(255,255,255,.2);--indfill:rgba(255,255,255,.45);--indpress:rgba(255,255,255,.1);--shadow:rgba(20,20,20,.3);--ring:rgba(0,0,0,.16);--spring:cubic-bezier(.3,1.5,.5,1);
@@ -803,8 +803,8 @@ input,textarea,select{scroll-margin-bottom:108px}
   </div>
 </nav>
 
-<script src="/robot-mascot.js?v=3" defer></script>
-<script src="/ui-motion.js?v=3"></script>
+<script src="/robot-mascot.js?v=4" defer></script>
+<script src="/ui-motion.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -3228,28 +3228,35 @@ function renderPlugArea(){
         var parCfgBtn=(!locked&&parItem&&parItem.hasConfig&&parItem.configSchema)
           ?'<button type="button" class="btn alt sm" data-ap="pcfg_key" data-k="'+esc(parItem.key)+'">Ubah kata-kata default</button>'
           :'';
-        var catBtns=(!locked&&curVc.togglable)
-          ?'<button type="button" class="btn sm" data-ap="pcat" data-on="1" data-cat="'+esc(curVc.c.k)+'"'+(curVc.tOn===curVc.togglable?' disabled':'')+'>Hidupkan semua</button><button type="button" class="btn alt sm" data-ap="pcat" data-on="0" data-cat="'+esc(curVc.c.k)+'"'+(curVc.tOn===0?' disabled':'')+'>Matikan semua</button>'
-          :'';
-        bodyHtml='<div class="cat-crumb"><div class="cat-crumb-l"><button type="button" class="btn alt sm" data-ap="catback">← Semua Folder</button><div class="cat-crumb-title"><h2>'+esc(curVc.c.t)+'</h2><small>'+curVc.activeCount+'/'+curVc.all.length+' aktif</small></div></div><div class="cat-crumb-r">'+parCfgBtn+catBtns+'</div></div>'+plugGrid(curVc.all,st,locked,isGl);
+        bodyHtml='<div class="cat-crumb"><div class="cat-crumb-l"><button type="button" class="btn alt sm" data-ap="catback">← Kembali ke Commands</button><div class="cat-crumb-title"><h2>'+esc(curVc.c.t)+'</h2><small>'+curVc.activeCount+'/'+curVc.all.length+' aktif</small></div></div><div class="cat-crumb-r">'+parCfgBtn+'</div></div>'+plugGrid(curVc.all,st,locked,isGl);
       }
     }
     if(!qStr&&!APP.selCat){
-      bodyHtml=visCats.length?'<div class="cat-folders">'+visCats.map(function(vc){
-        var fIc=(vc.all[0]&&vc.all[0].icon)||'grid';
-        var sampleCmds=[];
-        for(var i=0;i<vc.all.length&&sampleCmds.length<4;i++){
-          var u0=vc.all[i].usage&&vc.all[i].usage[0];
-          var cn=u0?u0.n:(vc.all[i].commands&&vc.all[i].commands[0])||vc.all[i].name;
-          if(cn)sampleCmds.push(String(cn).split(/\s+/)[0]);
+      bodyHtml=visCats.map(function(vc){
+        var isImgFolder=(vc.c.req==='imgfilter'||vc.c.k==='image_filter');
+        if(isImgFolder){
+          var parIt=vc.c.req?itemOf(vc.c.req):null;
+          var parCfg=(!locked&&parIt&&parIt.hasConfig&&parIt.configSchema)
+            ?'<button type="button" class="btn alt sm" data-ap="pcfg_key" data-k="'+esc(parIt.key)+'">Pengaturan Default</button>'
+            :'';
+          var samples=vc.all.slice(0,4).map(function(x){
+            var u0=x.usage&&x.usage[0];
+            return u0?{n:u0.n,u:x.name}:{n:(x.commands&&x.commands[0])||x.name,u:x.name};
+          });
+          var restN=Math.max(0,vc.all.length-samples.length);
+          return '<h2 class="cat-h">'+esc(vc.c.t)+'<small>'+vc.activeCount+'/'+vc.all.length+' aktif</small></h2>'+
+            '<div class="plugs"><article class="card plug'+(locked?' locked':'')+'">'+
+              '<div class="plug-top"><span class="plug-ic">'+ic('image')+'</span>'+
+                '<div style="min-width:0;flex:1"><h3>Folder '+esc(vc.c.t)+'</h3><div class="tags"><span class="tg">Folder</span><span class="tg">'+vc.all.length+' Command</span></div></div>'+
+                '<span class="pill"><i class="dot'+(vc.activeCount>0?' ok':'')+'"></i>'+(vc.activeCount>0?'Aktif':'Nonaktif')+'</span></div>'+
+              '<p class="pd">Semua '+vc.all.length+' command filter gambar digabung dalam 1 folder agar daftar command tetap rapi. Buka folder untuk melihat kartu tiap filter dan ubah kata-katanya.</p>'+
+              '<div class="cmds">'+samples.map(function(s){return '<div><span class="cmd" data-copy="'+esc(PFX()+s.n)+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+s.n)+'</span> <small>'+esc(s.u)+'</small></div>'}).join('')+(restN?'<div><small>dan +'+restN+' filter gambar lainnya…</small></div>':'')+'</div>'+
+              '<div class="plug-foot"><button type="button" class="btn sm" data-ap="catopen" data-cat="'+esc(vc.c.k)+'">Buka Folder ('+vc.all.length+')</button>'+parCfg+'</div>'+
+            '</article></div>';
         }
-        var rest=Math.max(0,vc.all.length-sampleCmds.length);
-        return '<button type="button" class="cat-folder" data-ap="catopen" data-cat="'+esc(vc.c.k)+'">'+
-          '<div class="cat-folder-top"><span class="cat-folder-ic">'+ic(fIc)+'</span><div class="cat-folder-title"><h3>'+esc(vc.c.t)+'</h3><small>'+vc.all.length+' command</small></div><span class="pill"><i class="dot'+(vc.activeCount>0?' ok':'')+'"></i>'+vc.activeCount+'/'+vc.all.length+'</span></div>'+
-          '<div class="cat-folder-cmds">'+sampleCmds.map(function(cn){return '<span class="cmd">'+esc(PFX()+cn)+'</span>'}).join('')+(rest?'<span class="cat-folder-more">+'+rest+' lainnya</span>':'')+'</div>'+
-          '<div class="cat-folder-foot"><span>'+(vc.c.req?'Suite tergabung':'Folder kategori')+'</span><b>Buka →</b></div>'+
-        '</button>';
-      }).join('')+'</div>':'<p class="skel">Belum ada folder command yang aktif.</p>';
+        var catBtns=(!locked&&vc.togglable)?'<span class="cat-act"><button type="button" class="btn sm" data-ap="pcat" data-on="1" data-cat="'+esc(vc.c.k)+'" aria-label="Hidupkan semua command kategori '+esc(vc.c.t)+'"'+(vc.tOn===vc.togglable?' disabled':'')+'>Hidupkan kategori</button><button type="button" class="btn alt sm" data-ap="pcat" data-on="0" data-cat="'+esc(vc.c.k)+'" aria-label="Matikan semua command kategori '+esc(vc.c.t)+'"'+(vc.tOn===0?' disabled':'')+'>Matikan kategori</button></span>':'';
+        return '<h2 class="cat-h">'+esc(vc.c.t)+'<small>'+vc.activeCount+'/'+vc.all.length+' aktif</small>'+catBtns+'</h2>'+plugGrid(vc.all,st,locked,isGl);
+      }).join('')||'<p class="skel">Tidak ada command yang cocok.</p>';
     }
   }else{
     bodyHtml=plugGrid(PLUGINS,st,locked,isGl);
