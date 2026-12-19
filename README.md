@@ -72,8 +72,7 @@ Satu akun admin, kredensial dari **environment variable** (tidak ada tabel admin
 | Env | Isi |
 |---|---|
 | `ADMIN_USERNAME` | nama pengguna admin |
-| `ADMIN_PASSWORD_HASH` | hash scrypt, **disarankan** |
-| `ADMIN_PASSWORD` | alternatif password polos, hanya dipakai kalau hash kosong |
+| `ADMIN_PASSWORD_HASH` | hash scrypt — **wajib**. `ADMIN_PASSWORD` polos sudah TIDAK didukung lagi (S-09); tanpa hash, login admin 503. |
 
 Buat hash lalu tempel ke Vercel:
 
@@ -92,7 +91,7 @@ Keamanan:
 
 ## Environment variables
 
-Lihat `.env.example`. Wajib: `INTERNAL_KEY` (sama dengan bot), `SESSION_SECRET`, `MONGODB_URI`, `BOT_INTERNAL_URL`, `WEB_BASE_URL`, `GOOGLE_CLIENT_ID/SECRET`, `ADMIN_WA_NUMBER`, `ADMIN_USERNAME` + `ADMIN_PASSWORD_HASH`. Opsional: `PAYMENT_INFO` (rekening/e-wallet yang tampil di dialog beli), `MONGODB_DB`, `CRON_SECRET`.
+Lihat `.env.example`. Wajib: `INTERNAL_KEY` (sama dengan bot), `SESSION_SECRET`, `MONGODB_URI`, `BOT_INTERNAL_URL`, `WEB_BASE_URL`, `GOOGLE_CLIENT_ID/SECRET`, `ADMIN_WA_NUMBER`, `ADMIN_USERNAME` + `ADMIN_PASSWORD_HASH` (hash wajib — password polos tidak didukung, S-09). Opsional: `PAYMENT_INFO` (rekening/e-wallet yang tampil di dialog beli), `MONGODB_DB`, `CRON_SECRET`.
 
 ## API (ringkas)
 

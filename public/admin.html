@@ -203,6 +203,7 @@ dialog .sum b{color:var(--ink)}
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="/dashboard-utils.js?v=7"></script>
 <script src="/robot-mascot.js?v=7" defer></script>
 <script src="/ui-motion.js?v=7"></script>
 <script>
@@ -278,7 +279,7 @@ function loadBots(){
 }
 function renderBots(){
   if(!BOTS.length){$('list').innerHTML='<div class="card empty">Tidak ada bot yang cocok.</div>';return}
-  $('list').innerHTML=BOTS.map(function(b){
+  $('list').innerHTML=DashUtils.safeMap(BOTS,function(b){
     var opts=Object.keys(PL).map(function(k){return '<option value="'+k+'"'+(k===b.plan?' selected':'')+'>'+PL[k]+'</option>'}).join('');
     var miss=b.reachable===false&&b.status===null&&b.id;
     return '<article class="card ord" data-bid="'+esc(b.id)+'"><div><div class="code">'+esc(b.name)+'</div><div class="meta">'+esc(b.number||'—')+(b.reachable?'':(miss?' · hilang di panel (data terhapus)':' · bot service tidak terjangkau'))+'</div></div>'+
@@ -288,6 +289,8 @@ function renderBots(){
       '<select class="inp bp" style="width:auto;margin:0;min-height:34px" aria-label="Paket">'+opts+'</select>'+
       '<select class="inp bd" style="width:auto;margin:0;min-height:34px" aria-label="Durasi"><option value="30">30 hari</option><option value="90">90 hari</option><option value="365">365 hari</option><option value="0">Tanpa batas</option></select>'+
       '<button type="button" class="btn sm" data-set="'+esc(b.id)+'">Terapkan</button></div></article>';
+  },function(b){
+    return '<article class="card ord"><div><div class="code">Gagal dirender</div><div class="meta">Data bot ini rusak.</div></div></article>';
   }).join('');
 }
 /* Grup VIP: pesanan !buyvip/!buyvvip (bayar manual via WA) + daftar grup VIP aktif */
@@ -426,7 +429,8 @@ function renderPlugins(){
   var rows=PLUGS.filter(function(p){
     if(PLUG_F==='ok'&&p.maintenance)return false;
     if(PLUG_F==='mt'&&!p.maintenance)return false;
-    return!q||(p.key+' '+p.name+' '+p.commands.join(' ')).toLowerCase().indexOf(q)>-1;
+    var cmds=DashUtils.normArray(p.commands);
+    return!q||(p.key+' '+p.name+' '+cmds.join(' ')).toLowerCase().indexOf(q)>-1;
   });
   var head='<div class="csum"><div class="cstat"><b>'+PLUGS.length+'</b><span>Total</span></div>'+
     '<div class="cstat"><b>'+(PLUGS.length-mtN)+'</b><span>Normal</span></div>'+
@@ -437,7 +441,7 @@ function renderPlugins(){
   $('list').innerHTML=head+'<div class="card clist">'+rows.map(function(p){
     var mt=!!p.maintenance;
     return '<div class="cmd'+(mt?' mt':'')+'"><div><div class="code">'+esc(p.name)+'<span class="key">'+esc(p.key)+'</span></div>'+
-      '<div class="chips">'+p.commands.map(function(c){return '<span class="chip">'+esc(c)+'</span>'}).join('')+'</div></div>'+
+      '<div class="chips">'+DashUtils.normArray(p.commands).map(function(c){return '<span class="chip">'+esc(c)+'</span>'}).join('')+'</div></div>'+
       '<div class="cctl"><span class="st">'+(mt?'Maintenance':'Normal')+'</span>'+
       '<button type="button" class="sw" role="switch" aria-checked="'+(!mt)+'" aria-label="Command '+esc(p.name)+' aktif" title="'+(mt?'Aktifkan lagi':'Set maintenance')+'" data-mt="'+esc(p.key)+'" data-on="'+(mt?'0':'1')+'"></button></div></div>';
   }).join('')+'</div>';

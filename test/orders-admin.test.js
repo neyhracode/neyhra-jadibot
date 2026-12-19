@@ -17,6 +17,16 @@ const botServer = http.createServer(async (req, res) => {
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;
     const m = req.url.match(/^\/internal\/bots\/([^/]+)(\/plan|\/restart)?$/);
     const send = (code, o) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); };
+    // T-01: agregat ringan untuk /api/admin/bots (satu panggilan, bukan N+1)
+    if (req.url === '/internal/bots/summary' && req.method === 'GET') {
+        calls.push({ method: req.method, path: req.url, body });
+        return send(200, {
+            bots: [...bots.entries()].map(([id, b]) => ({
+                id, name: b.name || id, number: b.number || null,
+                plan: b.plan, expires_at: b.expires_at, status: 'connected'
+            }))
+        });
+    }
     if (!m || !bots.has(m[1])) return send(404, { error: 'bot tidak ada' });
     calls.push({ method: req.method, path: req.url, body });
     if (req.method === 'GET' && !m[2]) return send(200, { id: m[1], ...bots.get(m[1]) });
@@ -128,12 +138,12 @@ test('admin: ganti password di env menggugurkan sesi lama', async () => {
     assert.equal((await req('GET', '/api/admin/me', { cookie: adminCookie })).status, 200);
 });
 
-test('admin: ADMIN_PASSWORD polos dipakai kalau hash kosong', async () => {
+test('admin: S-09 — password polos DITOLAK, hash wajib', async () => {
     const h = process.env.ADMIN_PASSWORD_HASH;
     delete process.env.ADMIN_PASSWORD_HASH;
     process.env.ADMIN_PASSWORD = 'polos-polos-1234';
-    assert.equal((await adminLogin('boss', 'polos-polos-1234')).status, 200);
-    assert.equal((await adminLogin('boss', 'polos-polos-9999')).status, 401);
+    // tanpa hash: login admin tidak tersedia (503), bukan menerima plaintext
+    assert.equal((await adminLogin('boss', 'polos-polos-1234')).status, 503);
     delete process.env.ADMIN_PASSWORD;
     process.env.ADMIN_PASSWORD_HASH = h;
     assert.equal((await adminLogin('boss', ADMIN_PW)).status, 200);

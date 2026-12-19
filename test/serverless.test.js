@@ -91,7 +91,8 @@ test('users/bots: upsert kepemilikan tanpa status koneksi', async () => {
 });
 
 test('order aktivasi: activated_at kosong sampai ditandai (ACC bisa diulang)', async () => {
-    await store.insertOrder({ id: 'ord_act', code: 'NB-EEEEEE', userId: 'u1', userEmail: 'a@b.c', botId: 'b1', botName: 'Bot', plan: 'pro', amount: 10000 });
+    // S-02: satu order pending per user+bot+paket — pakai bot berbeda dari ord_dup
+    await store.insertOrder({ id: 'ord_act', code: 'NB-EEEEEE', userId: 'u1', userEmail: 'a@b.c', botId: 'b_act', botName: 'Bot', plan: 'pro', amount: 10000 });
     await store.approveOrder('ord_act', { by: 'admin', expiresAt: 'x' });
     // sudah di-ACC tapi bot service belum berhasil dipasang -> belum "aktif"
     assert.equal((await store.getOrder('ord_act')).activated_at, null);

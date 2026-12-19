@@ -53,10 +53,11 @@ test('hash password: benar/salah, salt acak, format rusak ditolak', () => {
     assert.equal(verifyPassword('x', ''), false);
 });
 
-test('adminConfig: butuh username + (hash atau password); hash menang', () => {
+test('adminConfig: S-09 — hash WAJIB, password polos diabaikan', () => {
     assert.equal(adminConfig({}), null);
     assert.equal(adminConfig({ ADMIN_USERNAME: 'a' }), null);
-    assert.equal(adminConfig({ ADMIN_PASSWORD: 'p' }), null);
+    assert.equal(adminConfig({ ADMIN_PASSWORD: 'p' }), null, 'tanpa hash -> null (503)');
+    assert.equal(adminConfig({ ADMIN_USERNAME: 'a', ADMIN_PASSWORD: 'p' }), null, 'plaintext saja tetap null');
     const both = adminConfig({ ADMIN_USERNAME: 'a', ADMIN_PASSWORD_HASH: 'h', ADMIN_PASSWORD: 'p' });
     assert.equal(both.hash, 'h');
     assert.equal(both.plain, null);
@@ -71,7 +72,7 @@ test('checkAdminLogin: username & password harus benar keduanya', () => {
 });
 
 test('fingerprint kredensial berubah kalau password berubah', () => {
-    const a = adminConfig({ ADMIN_USERNAME: 'x', ADMIN_PASSWORD: 'satu' });
-    const b = adminConfig({ ADMIN_USERNAME: 'x', ADMIN_PASSWORD: 'dua' });
+    const a = adminConfig({ ADMIN_USERNAME: 'x', ADMIN_PASSWORD_HASH: hashPassword('satu-panjang') });
+    const b = adminConfig({ ADMIN_USERNAME: 'x', ADMIN_PASSWORD_HASH: hashPassword('dua-panjang') });
     assert.notEqual(credentialFingerprint(a), credentialFingerprint(b));
 });

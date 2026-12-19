@@ -3,7 +3,13 @@
 // Data disimpan di Map GLOBAL yang diberikan pemanggil supaya dua "instance"
 // (objek client berbeda) melihat bucket yang sama — persis efek Atlas lintas
 // instance Vercel.
+// createIndex dengan {unique, partialFilterExpression} DITEGAKKAN pada insertOne
+// (S-02: satu order pending per user+bot+paket) sehingga race checkout bisa dites.
 export function createFakeMongo(globalStore) {
+    const idxMap = () => {
+        if (!globalStore.has('__idx')) globalStore.set('__idx', new Map());
+        return globalStore.get('__idx');
+    };
     const makeColl = name => {
         // Map collection per nama, dibuat kalau belum ada. get() dipanggil ulang
         // tiap operasi supaya konsisten walau dipakai lintas "instance".
@@ -13,15 +19,32 @@ export function createFakeMongo(globalStore) {
         };
 
         const matches = (doc, q) => Object.entries(q).every(([k, v]) => {
+            if (k === '$or') return Array.isArray(v) && v.some(sub => matches(doc, sub));
+            if (k === '$and') return Array.isArray(v) && v.every(sub => matches(doc, sub));
+            if (v && typeof v === 'object' && '$in' in v) return v.$in.includes(doc[k]);
             if (v && typeof v === 'object' && '$gt' in v) return doc[k] > v.$gt;
             if (v && typeof v === 'object' && '$ne' in v) return doc[k] !== v.$ne;
+            if (v && typeof v === 'object' && '$regex' in v) {
+                return new RegExp(v.$regex, v.$options || '').test(String(doc[k] ?? ''));
+            }
             return doc[k] === v;
         });
 
         const keyOf = doc => doc.id ?? doc.state ?? doc.key;
 
         return {
-            async createIndex() { /* no-op */ },
+            async createIndex(keys, opts = {}) {
+                // index partial-unik dicatat dan DITEGAKKAN di insertOne (S-02).
+                // Index unik biasa (id/code/email) tidak ditegakkan di sini — perilaku
+                // lama dipertahankan supaya test lama tidak berubah makna.
+                if (opts.unique && opts.partialFilterExpression) {
+                    idxMap().set(`${name}|${JSON.stringify(keys)}`, {
+                        coll: name,
+                        keys: Object.keys(keys),
+                        partial: opts.partialFilterExpression
+                    });
+                }
+            },
             find(q = {}) {
                 let rows = [...get().values()].filter(d => matches(d, q)).map(d => ({ ...d }));
                 const cur = {
@@ -42,6 +65,18 @@ export function createFakeMongo(globalStore) {
                 const map = get();
                 const k = keyOf(doc);
                 if (map.has(k)) throw Object.assign(new Error('E11000 duplicate'), { code: 11000 });
+                // S-02: tegakkan index partial-unik (mis. order pending user+bot+paket)
+                const inPartial = (d, partial) => Object.entries(partial).every(([pk, pv]) => d[pk] === pv);
+                for (const idx of idxMap().values()) {
+                    if (idx.coll !== name) continue;
+                    if (!inPartial(doc, idx.partial)) continue;
+                    for (const d of map.values()) {
+                        if (!inPartial(d, idx.partial)) continue;
+                        if (idx.keys.every(kk => d[kk] === doc[kk])) {
+                            throw Object.assign(new Error('E11000 duplicate (partial unique index)'), { code: 11000 });
+                        }
+                    }
+                }
                 map.set(k, { ...doc });
                 return { acknowledged: true };
             },

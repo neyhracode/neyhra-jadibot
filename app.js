@@ -26,28 +26,19 @@ import {
     getDb, ensureIndexes, getUserById, getUsersByIds, ensureUserAccountId, upsertUser,
     setUserWaNumber, clearUserWaNumber,
     putWaVerification, getWaVerification, incWaVerificationAttempts, deleteWaVerification,
-    getBot, insertBot, updateBot, deleteBot, listBotsAdmin, setBotPlan,
+    getBot, insertBot, updateBot, deleteBot, listBotsAdmin, setBotPlan, setBotPlanExpiry,
     insertOrder, getOrder, findPendingOrder, countPendingOrders, listOrders, orderCounts,
-    approveOrder, rejectOrder, markOrderActivated,
-    putOauthState, takeOauthState, rateLimitHit,
+    approveOrder, rejectOrder, markOrderActivated, claimOrderActivation, releaseOrderActivation,
+    putOauthState, takeOauthState, rateLimitHit, bumpUserSessionVersion,
     getPricingDoc, savePricingDoc,
     getCatalogDoc, saveCatalogDoc, isValidCatalogPayload,
     newId
 } from './lib/store.js';
 import { DEFAULT_PRICING, PLAN_KEYS, PLAN_NAME, effectivePrice } from './lib/pricing.js';
+import { serializeBot, toPrefixArray } from './lib/serializers.js';
 import { createBotClient } from './lib/bot-client.js';
 import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink, rupiah } from './lib/payment.js';
 import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin-auth.js';
-
-// prefixes di Mongo disimpan sebagai string JSON; API harus selalu mengirim array.
-function parsePrefixes(v) {
-    if (Array.isArray(v)) return v.map(String).filter(Boolean);
-    if (typeof v === 'string') {
-        try { const a = JSON.parse(v); if (Array.isArray(a)) return a.map(String).filter(Boolean); } catch { /* abaikan */ }
-    }
-    return ['.'];
-}
-
 
 const env = k => process.env[k]?.trim();
 const digits = v => String(v || '').replace(/\D/g, '');
@@ -93,10 +84,15 @@ const readyIndexes = () => (indexesReady ??= getDb().then(ensureIndexes).catch(e
 }));
 
 // ── Sesi cookie (HMAC-signed, tanpa state di server) ─────
-const COOKIE_NAME = 'neyhra_session';
+// Cookie Secure: di Vercel selalu HTTPS. Untuk dev lokal (http) biarkan Secure
+// kecuali env WEB_DEV_INSECURE_COOKIE=1. Prefix __Host- hanya dipakai saat Secure
+// (browser menolak __Host- tanpa Secure) — nama dev tetap neyhra_session.
+const cookieSecure = env('WEB_DEV_INSECURE_COOKIE') ? '' : ' Secure;';
+const COOKIE_NAME = cookieSecure ? '__Host-neyhra_session' : 'neyhra_session';
 const CSRF_COOKIE = 'neyhra_csrf';
 const OAUTH_STATE_COOKIE = 'neyhra_oauth_state';
-const SESSION_TTL_MS = 7 * 864e5;
+// S-08: 7 hari -> 2 hari + perpanjangan diam-diam (lihat middleware sesi).
+const SESSION_TTL_MS = 2 * 864e5;
 const OAUTH_STATE_TTL_MS = 10 * 60_000;
 
 const sign = payload => crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
@@ -114,7 +110,9 @@ const unpackSigned = cookie => {
     catch { return null; }
 };
 
-const createSession = userId => packSigned({ uid: userId, exp: Date.now() + SESSION_TTL_MS });
+// S-08: sv = versi sesi. Menaikkan users.session_version (logout-all / pencabutan)
+// langsung menggugurkan SEMUA cookie lama user itu di semua perangkat.
+const createSession = (userId, sv = 0) => packSigned({ uid: userId, sv: Number(sv) || 0, exp: Date.now() + SESSION_TTL_MS });
 const verifySession = cookie => {
     const d = unpackSigned(cookie);
     return d?.uid && d.exp > Date.now() ? d : null;
@@ -132,9 +130,6 @@ const parseCookies = req => {
     return out;
 };
 
-// Cookie Secure: di Vercel selalu HTTPS. Untuk dev lokal (http) biarkan Secure
-// kecuali env WEB_DEV_INSECURE_COOKIE=1.
-const cookieSecure = env('WEB_DEV_INSECURE_COOKIE') ? '' : ' Secure;';
 const cookie = (name, value, maxAgeMs, extra = '') =>
     `${name}=${encodeURIComponent(value)}; Path=/;${cookieSecure} SameSite=Lax; Max-Age=${Math.floor(maxAgeMs / 1000)}${extra}`;
 
@@ -153,12 +148,16 @@ app.use((req, res, next) => {
     if (!MISSING_ENV.length) return next();
     res.status(500).type('text/plain').send(`Konfigurasi server belum lengkap. Isi environment variable di Vercel lalu redeploy: ${MISSING_ENV.join(', ')}`);
 });
-app.set('trust proxy', true); // di belakang Vercel proxy
+app.set('trust proxy', 1); // S-12: tepat satu hop (Vercel). true memercayai X-Forwarded-For dari siapa pun.
 
 app.use('/api/bots/:id/store/qris', express.json({ limit: '3mb' }));
 app.use('/api/bots/:id/menu-image', express.json({ limit: '3mb' }));
 app.use('/api/internal/catalog/sync', express.json({
     limit: '2mb',
+    verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); }
+}));
+app.use('/api/internal/bots/plan-sync', express.json({
+    limit: '64kb',
     verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); }
 }));
 app.use(express.json({ limit: '64kb' }));
@@ -186,8 +185,14 @@ app.use(async (req, res, next) => {
         const sess = verifySession(parseCookies(req)[COOKIE_NAME]);
         if (sess) {
             const u = await getUserById(sess.uid);
-            if (u) {
+            // S-08: versi sesi berbeda (dicabut lewat logout-all) -> cookie dianggap mati
+            if (u && Number(u.session_version ?? 0) === Number(sess.sv ?? 0)) {
                 const accountId = u.account_id || await ensureUserAccountId(u);
+                // S-08: perpanjangan diam-diam — sesi aktif tersisa < setengah TTL
+                // diperbarui saat dipakai, jadi user aktif tidak pernah di-logout paksa.
+                if (sess.exp - Date.now() < SESSION_TTL_MS / 2) {
+                    res.setHeader('Set-Cookie', cookie(COOKIE_NAME, createSession(u.id, u.session_version ?? 0), SESSION_TTL_MS, ' HttpOnly;'));
+                }
                 const isAdmin = !!(accountId && ADMIN_ACCOUNT_IDS.has(String(accountId).toUpperCase()));
                 req.user = {
                     id: u.id,
@@ -210,16 +215,33 @@ app.use(async (req, res, next) => {
     }
 });
 
-// rate limit lintas instance lewat Mongo (ganti Map memori)
-const rateLimit = (name, limit, windowMs) => async (req, res, next) => {
+// rate limit lintas instance lewat Mongo (ganti Map memori).
+// S-03: opsi failClosed untuk endpoint sensitif — kalau Mongo mati, proteksi
+// TIDAK ikut mati: dicoba dulu limiter in-memory per instance; kalau itu pun
+// penuh, request ditolak. Endpoint biasa tetap fail-open (perilaku lama).
+const memBuckets = new Map(); // S-03: fallback per-instance saat Atlas bermasalah
+const memoryLimitHit = (key, limit, windowMs) => {
+    const now = Date.now();
+    for (const [k, e] of memBuckets) if (now - e.start > windowMs) memBuckets.delete(k);
+    let e = memBuckets.get(key);
+    if (!e || now - e.start > windowMs) { e = { start: now, count: 0 }; }
+    e.count += 1;
+    memBuckets.set(key, e);
+    return e.count <= limit;
+};
+
+const rateLimit = (name, limit, windowMs, { failClosed = false } = {}) => async (req, res, next) => {
+    const key = `${name}:${req.ip}`;
     try {
         await readyIndexes();
-        const ok = await rateLimitHit(`${name}:${req.ip}`, { limit, windowMs });
+        const ok = await rateLimitHit(key, { limit, windowMs });
         if (!ok) return res.status(429).json({ error: 'terlalu banyak permintaan, coba lagi nanti' });
         next();
     } catch (err) {
         console.error('[ratelimit] mongo error:', err?.message || err);
-        next(); // kalau Mongo bermasalah jangan blokir pengguna
+        if (!failClosed) return next(); // fail-open: jangan blokir pengguna biasa
+        if (memoryLimitHit(key, limit, windowMs)) return next(); // cadangan in-memory
+        return res.status(429).json({ error: 'terlalu banyak permintaan, coba lagi nanti' });
     }
 };
 
@@ -289,10 +311,11 @@ app.get('/auth/google/callback', async (req, res) => {
         }
 
         await upsertUser({ id: claims.sub, email: claims.email, name: claims.name || claims.email, picture: claims.picture || null });
+        const me = await getUserById(claims.sub);
 
         const csrf = crypto.randomBytes(24).toString('hex');
         res.setHeader('Set-Cookie', [
-            cookie(COOKIE_NAME, createSession(claims.sub), SESSION_TTL_MS, ' HttpOnly;'),
+            cookie(COOKIE_NAME, createSession(claims.sub, me?.session_version ?? 0), SESSION_TTL_MS, ' HttpOnly;'),
             cookie(CSRF_COOKIE, csrf, SESSION_TTL_MS),
             `${OAUTH_STATE_COOKIE}=; Path=/;${cookieSecure} SameSite=Lax; Max-Age=0` // state sekali pakai
         ]);
@@ -330,7 +353,7 @@ const WA_OTP_MAX_ATTEMPTS = 5;
 const hashWaOtp = (userId, phone, code) =>
     crypto.createHmac('sha256', SESSION_SECRET).update(`wa-otp:${userId}:${phone}:${code}`).digest('hex');
 
-app.post('/api/me/wa/request', rateLimit('wa-otp', 6, 3600_000), async (req, res) => {
+app.post('/api/me/wa/request', rateLimit('wa-otp', 6, 3600_000, { failClosed: true }), async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
     const phone = normPhone(req.body?.phone);
     if (phone.length < 8 || phone.length > 15 || phone.startsWith('0')) {
@@ -368,7 +391,7 @@ app.post('/api/me/wa/request', rateLimit('wa-otp', 6, 3600_000), async (req, res
     }
 });
 
-app.post('/api/me/wa/verify', rateLimit('wa-otp-verify', 20, 3600_000), async (req, res) => {
+app.post('/api/me/wa/verify', rateLimit('wa-otp-verify', 20, 3600_000, { failClosed: true }), async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'belum login' });
     const code = digits(req.body?.code);
     if (code.length !== 6) return res.status(400).json({ error: 'Masukkan 6 digit kode OTP.' });
@@ -427,6 +450,23 @@ app.get('/api/pricing', async (req, res) => {
     }
 });
 
+// S-08: cabut SEMUA sesi user (semua perangkat) — menaikkan session_version;
+// cookie lama di perangkat mana pun langsung gugur.
+app.post('/api/me/logout-all', async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'belum login' });
+    try {
+        await bumpUserSessionVersion(req.user.id);
+        res.setHeader('Set-Cookie', [
+            `${COOKIE_NAME}=; Path=/;${cookieSecure} SameSite=Lax; Max-Age=0`,
+            `${CSRF_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0`
+        ]);
+        res.json({ ok: true });
+    } catch (err) {
+        console.error('[logout-all] gagal:', err?.message || err);
+        res.status(500).json({ error: 'gagal mencabut sesi, coba lagi' });
+    }
+});
+
 app.post('/api/logout', (req, res) => {
     res.setHeader('Set-Cookie', [
         `${COOKIE_NAME}=; Path=/;${cookieSecure} SameSite=Lax; Max-Age=0`,
@@ -434,6 +474,16 @@ app.post('/api/logout', (req, res) => {
     ]);
     res.status(204).end();
 });
+
+// ── R-07: pesan bot service yang ramah pengguna ──
+// Detail teknis hanya ke log; pengguna hanya melihat pesan generik. 4xx tetap
+// meneruskan pesannya (pesan validasi input, berguna untuk pengguna).
+const botErrMsg = err => {
+    const s = Number(err?.statusCode) || 0;
+    if (s >= 500 || s === 0) return 'Lagi maintenance, coba lagi sebentar lagi ya.';
+    return String(err?.message || 'Lagi maintenance, coba lagi sebentar lagi ya.');
+};
+const logBotErr = (tag, err) => console.error(`[${tag}]`, err?.statusCode || '', err?.message || err);
 
 // ── API: bots ───────────────────────────────────────────
 app.get('/api/bots', async (req, res) => {
@@ -447,72 +497,105 @@ app.get('/api/bots', async (req, res) => {
             // Merge orphans: bot terdaftar di Mongo (web) tapi hilang di panel
             // (data panel terhapus). Ditandai panel_missing=true supaya UI
             // menawarkan tombol "Pulihkan" (POST /api/bots/:id/recreate).
-            const mongoMine = await listBotsAdmin({ limit: 500 });
+            // T-03: query by owner di Mongo (index owner_user_id), bukan scan 500 dokumen.
+            const mongoMine = await listBotsAdmin({ ownerUserId: req.user.id, limit: 500 });
             const seen = new Set((bots || []).map(b => b.id));
             const orphans = (mongoMine || [])
                 .filter(b => b.owner_user_id === req.user.id && !seen.has(b.id))
-                .map(b => ({
+                .map(b => serializeBot({
                     id: b.id, owner_user_id: b.owner_user_id, name: b.name,
                     mode: b.mode, number: b.number ?? null,
-                    prefixes: parsePrefixes(b.prefixes), owner: b.owner_number ?? null,
+                    prefixes: b.prefixes, owner: b.owner_number ?? null,
                     plan: b.plan || 'free', status: 'disconnected',
                     panel_missing: true, is_mine: true,
+                    allow_self: b.allow_self, paused: b.paused,
                     created_at: b.created_at ?? null
                 }));
             return res.json({
                 scope: 'mine',
-                bots: [...(bots || []).map(b => ({ ...b, is_mine: true })), ...orphans]
+                bots: [...(bots || []).map(b => serializeBot({ ...b, is_mine: true })), ...orphans]
             });
         }
         const [{ bots: liveBots }, mongoBots] = await Promise.all([
             bot.listBots(),
             listBotsAdmin({ limit: 500 })
         ]);
+        // R-04: pagination hasil akhir (limit/offset); enrichment owner_info hanya
+        // untuk baris halaman ini, bukan seluruh koleksi.
+        const offset = Math.max(0, Math.floor(Number(req.query.offset) || 0));
+        const pageLimit = Math.max(1, Math.min(200, Math.floor(Number(req.query.limit) || 200)));
         const localById = new Map((mongoBots || []).map(x => [x.id, x]));
-        const ownerIds = (liveBots || [])
-            .map(b => b.owner_user_id || localById.get(b.id)?.owner_user_id)
-            .filter(Boolean);
-        const owners = await getUsersByIds(ownerIds);
-        const ownerById = new Map(owners.map(u => [u.id, u]));
+        const liveIds = new Set((liveBots || []).map(b => b.id));
 
-        const needle = String(req.query.q || '').trim().toLowerCase();
-        const enriched = (liveBots || []).map(b => {
-            const uid = b.owner_user_id || localById.get(b.id)?.owner_user_id || null;
-            const ow = uid ? ownerById.get(uid) : null;
-            return {
-                ...b,
-                is_mine: uid === req.user.id,
-                owner_info: ow ? {
-                    account_id: ow.account_id || null,
-                    name: ow.name || null,
-                    email: ow.email || null,
-                    wa_number: ow.wa_number || null
-                } : null
-            };
-        }).filter(b => {
-            if (!needle) return true;
-            const hay = [
-                b.name, b.number, b.id, b.owner,
-                b.owner_info?.account_id, b.owner_info?.name, b.owner_info?.email, b.owner_info?.wa_number
-            ].filter(Boolean).join(' ').toLowerCase();
-            return hay.includes(needle);
-        });
         // Orphan admin view: bot ada di Mongo tapi 404 di panel (data panel
         // terhapus) -> ditandai panel_missing supaya UI menawarkan Pulihkan.
-        const liveIds = new Set((liveBots || []).map(b => b.id));
         const orphanAdmin = (mongoBots || [])
             .filter(b => !liveIds.has(b.id))
-            .map(b => ({
+            .map(b => serializeBot({
                 id: b.id, owner_user_id: b.owner_user_id, name: b.name,
                 mode: b.mode, number: b.number ?? null,
-                prefixes: parsePrefixes(b.prefixes), owner: b.owner_number ?? null,
+                prefixes: b.prefixes, owner: b.owner_number ?? null,
                 plan: b.plan || 'free', status: 'disconnected',
                 panel_missing: true, is_mine: b.owner_user_id === req.user.id,
+                allow_self: b.allow_self, paused: b.paused,
                 created_at: b.created_at ?? null
             }));
-        return res.json({ scope: 'all', bots: [...enriched, ...orphanAdmin] });
+
+        // gabungan live + yatim; _uid sementara untuk kepemilikan & pencarian
+        const merged = [
+            ...(liveBots || []).map(b => serializeBot({
+                ...b,
+                _uid: b.owner_user_id || localById.get(b.id)?.owner_user_id || null
+            })),
+            ...orphanAdmin.map(b => ({ ...b, _uid: b.owner_user_id || null }))
+        ];
+
+        const needle = String(req.query.q || '').trim().toLowerCase();
+        const botMatch = b => [b.name, b.number, b.id, b.owner, b.owner_number]
+            .filter(Boolean).join(' ').toLowerCase().includes(needle);
+        let pool = merged;
+        let ownerById = new Map();
+        if (needle) {
+            // pencarian juga menyasar data pemilik (akun/nama/email/nomor WA) —
+            // semantik OR seperti semula: cocok di field bot ATAU field pemilik
+            const uids = [...new Set(merged.map(b => b._uid).filter(Boolean))];
+            ownerById = new Map((await getUsersByIds(uids)).map(u => [u.id, u]));
+            const ownerMatch = b => {
+                const ow = b._uid ? ownerById.get(b._uid) : null;
+                if (!ow) return false;
+                return [ow.account_id, ow.name, ow.email, ow.wa_number]
+                    .filter(Boolean).join(' ').toLowerCase().includes(needle);
+            };
+            pool = merged.filter(b => botMatch(b) || ownerMatch(b));
+        }
+
+        // R-04: potong halaman dulu; tanpa pencarian, owner_info cukup diambil
+        // untuk baris halaman ini saja.
+        const page = pool.slice(offset, offset + pageLimit);
+        if (!needle) {
+            const uids = [...new Set(page.map(b => b._uid).filter(Boolean))];
+            ownerById = new Map((await getUsersByIds(uids)).map(u => [u.id, u]));
+        }
+        const enriched = page.map(b => {
+            const ow = b._uid ? ownerById.get(b._uid) : null;
+            const { _uid, ...rest } = b;
+            return serializeBot({
+                ...rest,
+                is_mine: b._uid === req.user.id,
+                ...(ow ? {
+                    owner_info: {
+                        account_id: ow.account_id || null,
+                        name: ow.name || null,
+                        email: ow.email || null,
+                        wa_number: ow.wa_number || null
+                    }
+                } : {})
+            });
+        });
+        return res.json({ scope: 'all', bots: enriched, total: pool.length, limit: pageLimit, offset });
     } catch (err) {
-        res.status(err.statusCode || 502).json({ error: err.message });
+        logBotErr('bots', err);
+        res.status(err.statusCode || 502).json({ error: botErrMsg(err) });
     }
 });
 
@@ -568,7 +651,7 @@ app.post('/api/bots', rateLimit('create-bot', 10, 3600_000), async (req, res) =>
             await insertBot({
                 id: b.id, ownerUserId: req.user.id, name, mode,
                 number: b.number || number || null,
-                prefixes: JSON.stringify(prefixes),
+                prefixes,
                 ownerNumber: owners.length ? owners.join(',') : null, plan: 'free'
             });
         } catch (dbErr) {
@@ -619,14 +702,15 @@ app.get('/api/bots/:id', async (req, res) => {
                 };
             }
         }
-        res.json({
+        res.json(serializeBot({
             ...data,
             is_mine: ownerUid === req.user.id,
             ...(ownerInfo ? { owner_info: ownerInfo } : {})
-        });
+        }));
     } catch (err) {
         if (err.statusCode === 404) return res.status(404).json({ error: 'bot tidak ditemukan' });
-        res.status(err.statusCode || 502).json({ error: err.message });
+        logBotErr('bot-get', err);
+        res.status(err.statusCode || 502).json({ error: botErrMsg(err) });
     }
 });
 
@@ -648,7 +732,7 @@ app.put('/api/bots/:id', async (req, res) => {
             return res.status(400).json({ error: 'prefix maksimal 5 (tiap prefix 1-5 karakter)' });
         }
         patch.prefixes = prefixes;
-        mongoPatch.prefixes = JSON.stringify(prefixes);
+        mongoPatch.prefixes = prefixes; // Fase 2: simpan array, bukan string JSON
     }
     if (body.owners !== undefined || body.owner !== undefined) {
         const owners = parseOwners(body.owners !== undefined ? body.owners : body.owner);
@@ -666,18 +750,39 @@ app.put('/api/bots/:id', async (req, res) => {
     }
     if (body.allow_self !== undefined) {
         patch.allow_self = !!body.allow_self;
-        mongoPatch.allowSelf = !!body.allow_self;
+        mongoPatch.allow_self = !!body.allow_self;
     }
     if (body.paused !== undefined) {
         patch.paused = !!body.paused;
         mongoPatch.paused = !!body.paused;
     }
+    // S-01: dulu panel lebih dulu lalu mirror tanpa kompensasi — Mongo sesaat
+    // gagal bikin panel dan web beda diam-diam. Kini: Mongo (source of truth)
+    // dulu; bila panel gagal, Mongo dikembalikan ke nilai lama (kompensasi).
+    const before = await getBot(req.params.id);
+    try {
+        await updateBot(req.params.id, mongoPatch);
+    } catch (err) {
+        console.error('[bots] simpan mirror gagal:', err?.message || err);
+        return res.status(503).json({ error: 'gagal menyimpan, coba lagi' });
+    }
     try {
         const updated = await bot.updateBot(req.params.id, patch);
-        await updateBot(req.params.id, mongoPatch);
         res.json(updated);
     } catch (err) {
-        res.status(err.statusCode || 502).json({ error: err.message });
+        logBotErr('bot-put', err);
+        if (before) {
+            const revert = {};
+            if (mongoPatch.name !== undefined) revert.name = before.name;
+            if (mongoPatch.mode !== undefined) revert.mode = before.mode;
+            if (mongoPatch.prefixes !== undefined) revert.prefixes = before.prefixes;
+            if (mongoPatch.ownerNumber !== undefined) revert.ownerNumber = before.owner_number;
+            if (mongoPatch.number !== undefined) revert.number = before.number;
+            if (mongoPatch.allow_self !== undefined) revert.allow_self = before.allow_self === true;
+            if (mongoPatch.paused !== undefined) revert.paused = before.paused === true;
+            await updateBot(req.params.id, revert).catch(e => console.error('[bots] kompensasi gagal:', e?.message || e));
+        }
+        res.status(err.statusCode || 502).json({ error: botErrMsg(err) });
     }
 });
 
@@ -726,9 +831,11 @@ app.post('/api/bots/:id/recreate', rateLimit('create-bot', 15, 3600_000), async 
         name: local.name || 'Bot',
         mode: local.mode === 'store' ? 'store' : 'classic',
         number: local.number ?? null,
-        prefixes: local.prefixes || '["."]',
+        prefixes: local.prefixes || ['.'],
         owner_number: local.owner_number ?? null,
         plan: local.plan || 'free',
+        allow_self: local.allow_self ?? null,
+        paused: local.paused ?? null,
         created_at: local.created_at || new Date().toISOString()
     };
     try {
@@ -738,7 +845,8 @@ app.post('/api/bots/:id/recreate', rateLimit('create-bot', 15, 3600_000), async 
         await insertBot({
             id: doc.id, ownerUserId: doc.owner_user_id, name: doc.name, mode: doc.mode,
             number: doc.number, prefixes: doc.prefixes, ownerNumber: doc.owner_number,
-            plan: doc.plan
+            plan: doc.plan,
+            allowSelf: doc.allow_self ?? undefined, paused: doc.paused ?? undefined
         }).catch(() => {});
         console.log('[bots] recreate', req.params.id, 'oleh', req.user.id, JSON.stringify(out));
         res.json({ ok: true, ...out });
@@ -766,7 +874,8 @@ const forward = fn => async (req, res) => {
     try {
         res.json(await fn(req));
     } catch (err) {
-        res.status(err.statusCode || 502).json({ error: err.message });
+        logBotErr('forward', err);
+        res.status(err.statusCode || 502).json({ error: botErrMsg(err) });
     }
 };
 
@@ -955,7 +1064,11 @@ const loadBundledCatalog = async () => {
     return null;
 };
 
-const verifyBotHmac = req => {
+// S-07: bentuk path/body yang benar dicatat sekali lalu DIKUNCI. Dulu daftar
+// kandidat (termasuk re-serialisasi JSON) selalu dicoba semua — permukaan
+// kecocokan tanda tangan lebih longgar dari sisi bot.
+const hmacOkShapes = new Map(); // route -> { path, body }
+const verifyBotHmac = (req, expectedPath = '/api/internal/catalog/sync') => {
     if (!INTERNAL_KEY) return false;
     const ts = String(req.headers['x-timestamp'] || '');
     const sig = String(req.headers['x-signature'] || '');
@@ -970,22 +1083,42 @@ const verifyBotHmac = req => {
     if (typeof req.rawBody === 'string' && req.rawBody.length) bodyCandidates.push(req.rawBody);
     const serialized = JSON.stringify(req.body ?? {});
     if (!bodyCandidates.includes(serialized)) bodyCandidates.push(serialized);
+    // GET tanpa body (mis. /api/internal/bots/export): klien menandatangani
+    // body kosong — express.json tidak mengisi req.body untuk GET.
+    if (method === 'GET') bodyCandidates.push('');
 
-    // Di Vercel, rewrite /api/:path* -> /api/index dapat mengubah req.originalUrl (mis. menambah ?path=...)
+    // Di Vercel, rewrite /api/:path* -> /api/index dapat mengubah req.originalUrl
+    // (mis. menambah ?path=...). Kandidat jalur diambil dari path yang diharapkan.
     const pathCandidates = [...new Set([
-        '/api/internal/catalog/sync',
+        expectedPath,
         req.path,
         req.originalUrl,
         req.url
     ].filter(Boolean))];
 
+    // coba kombinasi terkunci dulu (verifikasi sukses sebelumnya)
+    const locked = hmacOkShapes.get(expectedPath);
+    if (locked) {
+        const bodyHash = crypto.createHash('sha256').update(locked.body).digest('hex');
+        const expected = crypto.createHmac('sha256', INTERNAL_KEY)
+            .update(`${ts}${method}${locked.path}${bodyHash}`)
+            .digest('hex');
+        if (safeEqual(expected, sig)) return true;
+        hmacOkShapes.delete(expectedPath); // bentuk berubah (deploy baru): cari ulang
+    }
     for (const raw of bodyCandidates) {
         const bodyHash = crypto.createHash('sha256').update(raw).digest('hex');
         for (const p of pathCandidates) {
             const expected = crypto.createHmac('sha256', INTERNAL_KEY)
                 .update(`${ts}${method}${p}${bodyHash}`)
                 .digest('hex');
-            if (safeEqual(expected, sig)) return true;
+            if (safeEqual(expected, sig)) {
+                if (!hmacOkShapes.has(expectedPath)) {
+                    console.log(`[hmac] kandidat ${expectedPath} terkunci: path=${p} bodyLen=${raw.length}`);
+                }
+                hmacOkShapes.set(expectedPath, { path: p, body: raw });
+                return true;
+            }
         }
     }
     console.warn(`[catalog] hmac tidak cocok: path=${req.path} originalUrl=${req.originalUrl} hasRaw=${typeof req.rawBody === 'string'} bodyLen=${serialized.length} skewMs=${skewMs}`);
@@ -1012,6 +1145,44 @@ app.post('/api/internal/catalog/sync', async (req, res) => {
     } catch (err) {
         console.error('[catalog] sync push gagal:', err?.message || err);
         return res.status(err.statusCode || 500).json({ error: err.message || 'gagal menyimpan katalog' });
+    }
+});
+
+// ── S-06: sinkronisasi penurunan paket dari panel (applyExpiry tiap jam) ──
+// Dulu mirror Mongo menyimpan plan basi: bot yang paketnya habis lalu
+// di-recreate kembali ber-paket sesuai mirror -> melewati pembayaran.
+// Bot mendorong hasil applyExpiry ke sini (signed seperti catalog sync).
+app.post('/api/internal/bots/plan-sync', async (req, res) => {
+    if (!verifyBotHmac(req, '/api/internal/bots/plan-sync')) {
+        return res.status(401).json({ error: 'signature tidak valid' });
+    }
+    const list = Array.isArray(req.body?.bots) ? req.body.bots : [];
+    let updated = 0;
+    for (const b of list) {
+        if (!b?.id || typeof b.id !== 'string') continue;
+        const plan = ['free', 'pro', 'vip', 'vvip', 'premium'].includes(b.plan) ? b.plan : 'free';
+        const expiresAt = (typeof b.expires_at === 'string' && Date.parse(b.expires_at)) || null;
+        await setBotPlanExpiry(b.id, plan, expiresAt ? new Date(expiresAt).toISOString() : null);
+        updated++;
+    }
+    console.log(`[plan-sync] ${updated} bot dipbarui dari panel`);
+    return res.json({ ok: true, updated });
+});
+
+// ── S-04: ekspor dokumen bots untuk skrip restore massal (scripts/restore-from-web.mjs) ──
+// Terlindungi HMAC INTERNAL_KEY (pola sama dengan catalog sync). Dulu skrip
+// memanggil /api/admin/bots & /api/bots?scope=all tanpa sesi -> selalu 401.
+app.get('/api/internal/bots/export', async (req, res) => {
+    if (!verifyBotHmac(req, '/api/internal/bots/export')) {
+        return res.status(401).json({ error: 'signature tidak valid' });
+    }
+    try {
+        await readyIndexes();
+        const bots = await listBotsAdmin({ limit: 500 });
+        return res.json({ ok: true, count: bots.length, bots });
+    } catch (err) {
+        console.error('[export] gagal:', err?.message || err);
+        return res.status(500).json({ error: 'gagal mengekspor bot' });
     }
 });
 
@@ -1141,7 +1312,16 @@ app.post('/api/pro/checkout', rateLimit('checkout', 10, 3600_000), async (req, r
                         baseAmount: price.base, days: price.days
                     });
                 } catch (err) {
-                    if (err?.code !== 11000 || attempt === 2) throw err; // kode bentrok: coba kode baru
+                    if (err?.code === 11000) {
+                        // S-02: dua checkout bersamaan ditolak unique index partial
+                        // (user+bot+paket pending) — bukan bentrok kode. Pakai order
+                        // yang sudah dibuat request pertama, jangan retry dengan kode baru.
+                        const pending = await findPendingOrder({ userId: req.user.id, botId, plan: ORDER_PLAN });
+                        if (pending) { order = pending; existing = true; break; }
+                        if (attempt === 2) throw err; // kode beneran bentrok: coba kode baru
+                    } else {
+                        throw err;
+                    }
                 }
             }
         }
@@ -1191,7 +1371,7 @@ const requireAdmin = (req, res, next) => {
     next();
 };
 
-app.post('/api/admin/login', rateLimit('admin-login', 8, 15 * 60_000), (req, res) => {
+app.post('/api/admin/login', rateLimit('admin-login', 8, 15 * 60_000, { failClosed: true }), (req, res) => {
     const cfg = adminConfig();
     if (!cfg) return res.status(503).json({ error: 'admin belum dikonfigurasi (ADMIN_USERNAME / ADMIN_PASSWORD_HASH)' });
     const { username, password } = req.body || {};
@@ -1273,11 +1453,20 @@ app.post('/api/admin/orders/:id/approve', requireAdmin, async (req, res) => {
         }
         const cur = await getOrder(order.id);
         if (cur.status !== 'approved') return res.status(409).json({ error: `order berstatus ${cur.status}` });
-        if (cur.activated_at) return res.json({ ok: true, idempotent: true, order: cur });
+
+        // T-04: gerbang klaim atomik. Dulu nilai balik approveOrder diabaikan dan
+        // activated_at dicek sebelum aktivasi -> dua admin bersamaan sama-sama lolos
+        // dan mengaktivasi ganda (setPlan + restart 2x). Kini klaim CAS: hanya satu
+        // yang menjalankan activateOrder; yang kalah mendapat jawaban idempotent.
+        if (!(await claimOrderActivation(cur.id))) {
+            return res.json({ ok: true, idempotent: true, order: await getOrder(order.id) });
+        }
 
         try {
             await activateOrder(cur);
         } catch (err) {
+            // lepas gerbang supaya ACC bisa dicoba ulang (pembayaran tidak boleh hilang)
+            await releaseOrderActivation(cur.id).catch(() => {});
             console.error('[admin] aktivasi tertunda:', err?.message || err);
             return res.status(502).json({ error: 'order sudah di-ACC tetapi bot tidak terjangkau. Klik ACC lagi untuk mencoba ulang.' });
         }
@@ -1394,14 +1583,19 @@ const ADMIN_PLANS = ['free', 'pro', 'vip', 'vvip', 'premium'];
 app.get('/api/admin/bots', requireAdmin, async (req, res) => {
     try {
         const rows = await listBotsAdmin({ q: String(req.query.q || '').slice(0, 100), limit: 30 });
-        const live = await Promise.allSettled(rows.map(b => bot.getBot(b.id)));
+        // T-01: dulu tiap baris memanggil getBot sendiri (hingga 30 panggilan x
+        // timeout 8 detik + retry). Kini SATU panggilan agregat /internal/bots/summary;
+        // panel tidak terjangkau -> semua baris unreachable, bukan kegagalan total.
+        let summary = null;
+        try { summary = await bot.listBotsSummary(); } catch { summary = null; }
+        const liveById = new Map((summary?.bots || []).map(b => [b.id, b]));
         res.json({
-            bots: rows.map((b, i) => {
-                const l = live[i].status === 'fulfilled' ? live[i].value?.bot || live[i].value : null;
+            bots: rows.map(b => {
+                const l = liveById.get(b.id) || null;
                 return {
                     id: b.id, name: b.name, number: b.number ?? null, owner_number: b.owner_number ?? null,
                     plan: l?.plan || b.plan || 'free', expires_at: l?.expires_at ?? null,
-                    status: l?.status || null, reachable: live[i].status === 'fulfilled'
+                    status: l?.status || null, reachable: !!l
                 };
             })
         });
