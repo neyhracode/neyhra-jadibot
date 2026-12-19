@@ -39,6 +39,16 @@ import { createBotClient } from './lib/bot-client.js';
 import { safeEqual, makeOrderCode, buildOrderMessage, buildWaLink, rupiah } from './lib/payment.js';
 import { adminConfig, checkAdminLogin, credentialFingerprint } from './lib/admin-auth.js';
 
+// prefixes di Mongo disimpan sebagai string JSON; API harus selalu mengirim array.
+function parsePrefixes(v) {
+    if (Array.isArray(v)) return v.map(String).filter(Boolean);
+    if (typeof v === 'string') {
+        try { const a = JSON.parse(v); if (Array.isArray(a)) return a.map(String).filter(Boolean); } catch { /* abaikan */ }
+    }
+    return ['.'];
+}
+
+
 const env = k => process.env[k]?.trim();
 const digits = v => String(v || '').replace(/\D/g, '');
 const normPhone = v => {
@@ -444,7 +454,7 @@ app.get('/api/bots', async (req, res) => {
                 .map(b => ({
                     id: b.id, owner_user_id: b.owner_user_id, name: b.name,
                     mode: b.mode, number: b.number ?? null,
-                    prefixes: b.prefixes, owner: b.owner_number ?? null,
+                    prefixes: parsePrefixes(b.prefixes), owner: b.owner_number ?? null,
                     plan: b.plan || 'free', status: 'disconnected',
                     panel_missing: true, is_mine: true,
                     created_at: b.created_at ?? null
@@ -495,7 +505,7 @@ app.get('/api/bots', async (req, res) => {
             .map(b => ({
                 id: b.id, owner_user_id: b.owner_user_id, name: b.name,
                 mode: b.mode, number: b.number ?? null,
-                prefixes: b.prefixes, owner: b.owner_number ?? null,
+                prefixes: parsePrefixes(b.prefixes), owner: b.owner_number ?? null,
                 plan: b.plan || 'free', status: 'disconnected',
                 panel_missing: true, is_mine: b.owner_user_id === req.user.id,
                 created_at: b.created_at ?? null

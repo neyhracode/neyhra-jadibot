@@ -1447,6 +1447,12 @@ function renderBots(){
   }
   if(ME)renderProfile();
 }
+function normBot(b){
+  var p=b&&b.prefixes;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}
+  if(b)b.prefixes=Array.isArray(p)?p:['.'];
+  return b;
+}
 var loadSeq=0,BOT_CACHE={mine:null,all:null};
 function filterBotsLocal(list,sc){
   if(sc!=='all')return list.slice();
@@ -1470,7 +1476,7 @@ function loadBots(force){
   if(rbtn)rbtn.setAttribute('aria-busy','true');
   return api.bots(sc,'').then(function(r){
     if(seq!==loadSeq)return;
-    var raw=(r&&r.bots)||(Array.isArray(r)?r:[]);
+    var raw=((r&&r.bots)||(Array.isArray(r)?r:[])).map(normBot);
     BOT_CACHE[sc]=raw;
     BOTS=filterBotsLocal(raw,sc);
     BOTS_LOADED=true;
