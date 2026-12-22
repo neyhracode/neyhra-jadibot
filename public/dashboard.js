@@ -3542,8 +3542,8 @@ function applyBotTemplate(tplId,btn){
   else runClassic();
 }
 
-/* ===== Panduan Interaktif Neyra (Maskot Animasi + Spotlight Highlight) ===== */
-var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,raf:0};
+/* ===== Panduan Interaktif Neyra (Maskot Animasi + Smooth Spotlight Ring) ===== */
+var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0};
 try{
   CG.choice=localStorage.getItem('nh_cg_choice')||'';
   CG.min=localStorage.getItem('nh_cg_min')==='1';
@@ -3556,59 +3556,52 @@ function cgSave(){
   }catch(e){}
 }
 function cgClearSpot(){
-  $$('.cg-spot').forEach(function(el){el.classList.remove('cg-spot')});
+  CG.curTargetEl=null;
+  var ring=$('cgRing');if(ring)ring.hidden=true;
 }
 function cgMascotHtml(mode){
   var m=mode==='cheer'?'bounce':'playful';
-  return '<div class="cg-bot" data-robot data-mode="'+m+'" data-size="44" data-active="true" data-float="false" data-label="Maskot Panduan Neyra"></div>';
+  return '<div class="cg-bot" data-robot data-mode="'+m+'" data-size="40" data-active="true" data-float="false" data-label="Maskot Panduan Neyra"></div>';
 }
 function cgMountRobot(el){
   if(!el||!window.RobotMascot||!window.RobotMascot.mount)return;
   $$('[data-robot]',el).forEach(function(r){window.RobotMascot.mount(r)});
 }
-function cgPosition(targetEl){
-  var box=$('cuteGuide');if(!box||box.hidden)return;
-  if(CG.min||window.innerWidth<=640||!targetEl){
-    box.classList.remove('is-anchored');
-    box.style.top='';box.style.left='';box.style.right='';box.style.bottom='';
-    return;
-  }
+function cgUpdateRing(targetEl){
+  var ring=$('cgRing');if(!ring)return;
+  if(!targetEl||CG.min||CG.choice!=='yes'){ring.hidden=true;return}
   var r=targetEl.getBoundingClientRect();
-  if(!r.width&&!r.height){
-    box.classList.remove('is-anchored');
-    box.style.top='';box.style.left='';box.style.right='';box.style.bottom='';
-    return;
+  if(!r.width&&!r.height){ring.hidden=true;return}
+  // Generous breathing padding around target element so highlight never feels cramped
+  var padX=10,padY=8;
+  var left=Math.max(4,r.left-padX);
+  var top=Math.max(4,r.top-padY);
+  var width=Math.min(window.innerWidth-left-4,r.width+padX*2);
+  var height=r.height+padY*2;
+  ring.hidden=false;
+  ring.style.left=Math.round(left)+'px';
+  ring.style.top=Math.round(top)+'px';
+  ring.style.width=Math.round(Math.max(24,width))+'px';
+  ring.style.height=Math.round(Math.max(24,height))+'px';
+}
+function cgScrollIfNeeded(targetEl){
+  if(!targetEl)return;
+  var r=targetEl.getBoundingClientRect();
+  var topSafe=window.innerWidth<=640?175:84;
+  var botSafe=window.innerHeight-(window.innerWidth<=640?100:120);
+  if(r.top<topSafe||r.bottom>botSafe){
+    try{targetEl.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(e){}
   }
-  box.classList.add('is-anchored');
-  box.style.right='auto';box.style.bottom='auto';
-  var bw=box.offsetWidth||330,bh=box.offsetHeight||140;
-  var vw=window.innerWidth,vh=window.innerHeight,pad=14;
-  var top,left;
-  if(r.right+pad+bw<=vw-pad){
-    left=r.right+pad;
-    top=Math.max(76,Math.min(vh-bh-pad,r.top));
-  }else if(r.bottom+pad+bh<=vh-pad){
-    top=r.bottom+pad;
-    left=Math.max(pad,Math.min(vw-bw-pad,r.left+(r.width-bw)/2));
-  }else if(r.top-pad-bh>=76){
-    top=r.top-pad-bh;
-    left=Math.max(pad,Math.min(vw-bw-pad,r.left+(r.width-bw)/2));
-  }else{
-    left=Math.max(pad,vw-bw-pad);
-    top=Math.max(76,vh-bh-pad);
-  }
-  box.style.left=Math.round(left)+'px';
-  box.style.top=Math.round(top)+'px';
 }
 function guidePraise(msg,mood){
   if(CG.choice!=='yes')return;
   CG.praise=msg;CG.mood=mood||'cheer';CG.min=false;cgSave();
   clearTimeout(CG.praiseT);
   renderGuide();
-  CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='playful';renderGuide()},5200);
+  CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='playful';renderGuide()},6500);
 }
 function replayGuide(){
-  CG.choice='yes';CG.min=false;CG.lastTarget=null;cgSave();
+  CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();
   if(CUR){setOnbFlag('hide',CUR.id,false);if(APP.page==='profil')renderProfil()}
   guidePraise('Haii~ Neyra balik lagi! Yuk kita ulang panduannya pelan-pelan bareng ya~','cheer');
 }
@@ -3647,7 +3640,7 @@ function guideContext(){
     if(hasG&&!anyOn){
       return {show:true,mood:'cheer',title:'Langkah 3 · Aktifkan Grup',
         target:'#groupList',
-        msg:'Yeay udah masuk ke '+groups.length+' grup! Nyalain sakelar grup di kotak ini biar bot mulai balas~ Atau mau aku bantu nyalain semua?',
+        msg:'Yeay udah masuk ke '+groups.length+' grup! Nyalain sakelar grup di kotak yang disorot biar bot mulai balas~',
         acts:[{lbl:'Nyalain semua grup',cls:'btn sm',act:'cg_gall_on'}]};
     }
     if(anyOn&&!hasTpl){
@@ -3659,7 +3652,7 @@ function guideContext(){
       }
       return {show:true,mood:'cheer',title:'Langkah 4 · Pasang Template',
         target:'#quickPauseBtn',
-        msg:'Keren banget!! Oh iya, tombol di kanan atas ini buat jeda/aktifkan respon bot kapan aja~ Yuk pasang Template Siap Pakai di Pengaturan!',
+        msg:'Keren banget!! Tombol di kanan atas ini buat jeda/aktifkan respon bot kapan aja~ Yuk pasang Template Siap Pakai di Pengaturan!',
         acts:[{lbl:'Buka Template',cls:'btn sm',act:'cg_tpl'},{lbl:'Nanti aja',cls:'btn alt sm',act:'cg_min'}]};
     }
     if(anyOn&&!tested){
@@ -3671,6 +3664,7 @@ function guideContext(){
     }
     return {show:false};
   }
+  // Home mode
   if(cur===1){
     if(!$('link').hidden){
       if(linkBot&&linkBot.status==='connected'){
@@ -3681,27 +3675,27 @@ function guideContext(){
       }
       return {show:true,mood:'playful',title:'Tautkan WhatsApp',
         target:$('pairCodeBox')?'#pairCodeBox':'#qrBox',
-        msg:'Yeay bot-nya udah jadi! Sekarang masukin kode atau scan QR yang aku sorot ini di WhatsApp ya, aku tungguin di sini~',
+        msg:'Yeay bot-nya udah jadi! Sekarang masukin kode atau scan QR yang aku sorot ini di WhatsApp ya, aku tungguin~',
         acts:[]};
     }
-    var nm=($('fName')?$('fName').value.trim():'');
-    var numOk=method()==='qr'||okPhone(readPhoneSplit($('fNumber')));
-    if(nm.length>=3&&numOk){
-      return {show:true,mood:'cheer',title:'Siap dibuat!',
-        target:'#submitBtn',
-        msg:'Ih nama "'+esc(nm)+'" bagus banget!! Semuanya udah rapi, tinggal klik Buat bot yang aku sorot ini ya~',
-        acts:[]};
+    // Step-based form guidance: NEVER jumps away while user is still typing!
+    if(CG.formStep<=0){
+      return {show:true,mood:'playful',title:'Langkah 1 · Nama Bot',
+        target:'#f-name',
+        msg:'Pilih mode Classic atau Store di atas, lalu ketik nama bot yang kamu suka di kotak ini ya~ Kalau udah selesai, klik Lanjut!',
+        acts:[{lbl:'Lanjut →',cls:'btn sm',act:'cg_fnext'}]};
     }
-    if(nm.length>=3){
-      return {show:true,mood:'playful',title:'Isi Nomor WA Bot',
-        target:method()==='pairing'?'#f-number':'#f-owner',
-        msg:'Wah nama "'+esc(nm)+'" lucu banget! Lanjut isi nomor WhatsApp yang aku sorot ini ya~',
-        acts:[]};
+    if(CG.formStep===1){
+      var isQr=method()==='qr';
+      return {show:true,mood:'cheer',title:'Langkah 2 · Nomor WhatsApp',
+        target:isQr?'#f-owner':'#f-number',
+        msg:isQr?'Bagus banget namanya! Sekarang isi nomor pemilik (Owner) di kotak ini ya~':'Bagus banget namanya! Sekarang isi nomor WhatsApp bot di kotak ini (tanpa angka 0 di awal) ya~',
+        acts:[{lbl:'Kembali',cls:'btn alt sm',act:'cg_fprev'},{lbl:'Lanjut →',cls:'btn sm',act:'cg_fnext'}]};
     }
-    return {show:true,mood:'playful',title:'Mulai Buat Bot',
-      target:'#f-name',
-      msg:'Pilih mode Classic atau Store di atas, lalu kasih nama bot kamu di kolom yang aku sorot ini ya~',
-      acts:[]};
+    return {show:true,mood:'cheer',title:'Langkah 3 · Buat Bot!',
+      target:'#submitBtn',
+      msg:'Yeay semuanya udah siap!! Tinggal klik tombol **Buat bot** yang aku sorot di bawah ya~',
+      acts:[{lbl:'Kembali',cls:'btn alt sm',act:'cg_fprev'}]};
   }
   if(cur===0&&BOTS_LOADED){
     if(!BOTS.length){
@@ -3713,15 +3707,14 @@ function guideContext(){
     return {show:true,mood:'playful',title:'Kelola Bot Kamu',
       target:'#bots .bot [data-act="open"]',
       msg:'Ini daftar bot kamu! Klik **Kelola bot** yang aku sorot buat atur grup, fitur, dan template-nya ya~',
-      acts:[{lbl:'Sembunyikan dulu',cls:'btn alt sm',act:'cg_min'}]};
+      acts:[{lbl:'Kecilkan',cls:'btn alt sm',act:'cg_min'}]};
   }
   return {show:false};
 }
 function renderGuide(){
   var el=$('cuteGuide');if(!el)return;
-  cgClearSpot();
   var ctx=guideContext();
-  if(!ctx||!ctx.show){el.hidden=true;CG.lastTarget=null;return}
+  if(!ctx||!ctx.show){el.hidden=true;cgClearSpot();CG.lastTarget=null;return}
   el.hidden=false;
   el.classList.toggle('in-home',MODE!=='bot');
   el.classList.toggle('is-min',CG.min&&!ctx.ask);
@@ -3729,17 +3722,18 @@ function renderGuide(){
   if(ctx.target&&!CG.min&&!ctx.ask){
     try{targetEl=document.querySelector(ctx.target)}catch(e){}
     if(targetEl&&targetEl.offsetParent!==null){
-      targetEl.classList.add('cg-spot');
+      CG.curTargetEl=targetEl;
       if(CG.lastTarget!==ctx.target){
         CG.lastTarget=ctx.target;
-        try{targetEl.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(e){}
+        cgScrollIfNeeded(targetEl);
       }
-    }else{targetEl=null}
+    }else{targetEl=null;CG.curTargetEl=null}
+  }else{
+    CG.curTargetEl=null;
   }
+  cgUpdateRing(targetEl);
   if(CG.min&&!ctx.ask){
-    el.classList.remove('is-anchored');
-    el.style.top='';el.style.left='';el.style.right='';el.style.bottom='';
-    el.innerHTML='<button type="button" class="cg-pill" data-cg="open" aria-label="Buka panduan Neyra">'+cgMascotHtml(ctx.mood)+'<span>Panduan Neyra</span></button>';
+    el.innerHTML='<button type="button" class="cg-pill" data-cg="open" aria-label="Buka panduan Neyra">'+cgMascotHtml(ctx.mood)+'<span>Panduan</span></button>';
     cgMountRobot(el);
     return;
   }
@@ -3756,14 +3750,13 @@ function renderGuide(){
     '<p class="cg-msg">'+ctx.msg.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</p>'+actsHtml+
   '</div>';
   cgMountRobot(el);
-  requestAnimationFrame(function(){cgPosition(targetEl)});
+  requestAnimationFrame(function(){cgUpdateRing(CG.curTargetEl)});
 }
 function cgReposition(){
   if(CG.raf)return;
   CG.raf=requestAnimationFrame(function(){
     CG.raf=0;
-    var sp=document.querySelector('.cg-spot');
-    if(sp)cgPosition(sp);
+    if(CG.curTargetEl)cgUpdateRing(CG.curTargetEl);
   });
 }
 window.addEventListener('scroll',cgReposition,{passive:true});
@@ -3771,12 +3764,25 @@ window.addEventListener('resize',cgReposition,{passive:true});
 if($('cuteGuide'))$('cuteGuide').addEventListener('click',function(e){
   var b=e.target.closest('[data-cg]');if(!b)return;
   var a=b.getAttribute('data-cg');
-  if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;cgSave();guidePraise('Yeay makasih!! Aku pandu pelan-pelan ya, tinggal ikutin bagian yang aku sorot~','cheer')}
+  if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();guidePraise('Yeay makasih!! Aku pandu pelan-pelan ya, tinggal ikutin kotak yang aku sorot~','cheer')}
   else if(a==='cg_decline'||a==='decline'){CG.choice='no';CG.min=false;CG.praise=null;cgClearSpot();cgSave();renderGuide();toast('Tutorial dilewati — bisa diulang kapan aja dari Profil atau Pengaturan bot')}
   else if(a==='open'){CG.min=false;cgSave();renderGuide()}
   else if(a==='min'||a==='cg_min'){CG.min=true;cgClearSpot();cgSave();renderGuide()}
-  else if(a==='cg_goto_create'){select(1)}
-  else if(a==='cg_link'&&CUR){var bb=CUR;closeBot();openLink(bb.id)}
+  else if(a==='cg_goto_create'){CG.formStep=0;select(1)}
+  else if(a==='cg_fnext'){
+    if(CG.formStep<=0){
+      var nm=$('fName')?$('fName').value.trim():'';
+      if(nm.length<3){toast('Isi nama bot minimal 3 karakter dulu ya~');if($('fName'))$('fName').focus();return}
+      CG.formStep=1;CG.lastTarget=null;renderGuide();
+    }else if(CG.formStep===1){
+      var isQr=method()==='qr';
+      var ph=readPhoneSplit($(isQr?'fOwner':'fNumber'));
+      if(!okPhone(ph)){toast('Pastikan nomor WhatsApp sudah lengkap dulu ya~');if($(isQr?'fOwner':'fNumber'))$(isQr?'fOwner':'fNumber').focus();return}
+      CG.formStep=2;CG.lastTarget=null;renderGuide();
+    }
+  }else if(a==='cg_fprev'){
+    CG.formStep=Math.max(0,CG.formStep-1);CG.lastTarget=null;renderGuide();
+  }else if(a==='cg_link'&&CUR){var bb=CUR;closeBot();openLink(bb.id)}
   else if(a==='cg_repair'&&CUR){triggerRepair(CUR,'pairing',b)}
   else if(a==='cg_refresh'&&CUR){
     b.disabled=true;
@@ -3800,8 +3806,22 @@ if($('cuteGuide'))$('cuteGuide').addEventListener('click',function(e){
     guidePraise('HOREE!! Kamu cepet banget pahamnya, bangga deh~ Selamat pakai bot barumu ya!');
   }
 });
-if($('fName'))$('fName').addEventListener('input',function(){if(cur===1&&CG.choice==='yes')renderGuide()});
-if($('fNumber'))$('fNumber').addEventListener('input',function(){if(cur===1&&CG.choice==='yes')renderGuide()});
+// Advance form guide ONLY when user finishes editing (blur) with a valid value — NEVER mid-typing!
+if($('fName'))$('fName').addEventListener('blur',function(){
+  if(cur===1&&CG.choice==='yes'&&CG.formStep===0&&$('fName').value.trim().length>=3){
+    CG.formStep=1;CG.lastTarget=null;renderGuide();
+  }
+});
+if($('fNumber'))$('fNumber').addEventListener('blur',function(){
+  if(cur===1&&CG.choice==='yes'&&CG.formStep===1&&method()==='pairing'&&okPhone(readPhoneSplit($('fNumber')))){
+    CG.formStep=2;CG.lastTarget=null;renderGuide();
+  }
+});
+if($('fOwner'))$('fOwner').addEventListener('blur',function(){
+  if(cur===1&&CG.choice==='yes'&&CG.formStep===1&&method()==='qr'&&okPhone(readPhoneSplit($('fOwner')))){
+    CG.formStep=2;CG.lastTarget=null;renderGuide();
+  }
+});
 
 function renderSettings(){
   var b=CUR;
