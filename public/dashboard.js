@@ -3542,17 +3542,20 @@ function applyBotTemplate(tplId,btn){
   else runClassic();
 }
 
-/* ===== Panduan Interaktif Neyra (Maskot Animasi + Smooth Spotlight Ring) ===== */
-var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0};
+/* ===== Panduan Interaktif Neyra (Draggable Robot Mascot + Compact Speech Bubble) ===== */
+var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0,pos:null,dragReopenT:null};
 try{
   CG.choice=localStorage.getItem('nh_cg_choice')||'';
   CG.min=localStorage.getItem('nh_cg_min')==='1';
+  var sp=localStorage.getItem('nh_cg_pos');
+  if(sp){var parsed=JSON.parse(sp);if(parsed&&typeof parsed.x==='number'&&typeof parsed.y==='number')CG.pos=parsed}
 }catch(e){}
 function cgSave(){
   try{
     if(CG.choice)localStorage.setItem('nh_cg_choice',CG.choice);
     else localStorage.removeItem('nh_cg_choice');
     localStorage.setItem('nh_cg_min',CG.min?'1':'0');
+    if(CG.pos)localStorage.setItem('nh_cg_pos',JSON.stringify(CG.pos));
   }catch(e){}
 }
 function cgClearSpot(){
@@ -3561,18 +3564,34 @@ function cgClearSpot(){
 }
 function cgMascotHtml(mode){
   var m=mode==='cheer'?'bounce':'playful';
-  return '<div class="cg-bot" data-robot data-mode="'+m+'" data-size="40" data-active="true" data-float="false" data-label="Maskot Panduan Neyra"></div>';
+  return '<div class="cg-bot" data-robot data-mode="'+m+'" data-size="42" data-active="true" data-float="false" data-label="Maskot Neyra"></div>';
 }
 function cgMountRobot(el){
   if(!el||!window.RobotMascot||!window.RobotMascot.mount)return;
   $$('[data-robot]',el).forEach(function(r){window.RobotMascot.mount(r)});
+}
+function cgDefaultPos(){
+  var vw=window.innerWidth,vh=window.innerHeight;
+  if(vw<=640)return {x:vw-62,y:74};
+  return {x:vw-70,y:vh-(MODE==='bot'?86:168)};
+}
+function cgApplyPos(){
+  var el=$('cuteGuide');if(!el||el.hidden)return;
+  var vw=window.innerWidth,vh=window.innerHeight;
+  var p=CG.pos||cgDefaultPos();
+  var x=Math.max(8,Math.min(vw-58,p.x));
+  var y=Math.max(64,Math.min(vh-64,p.y));
+  el.style.left=Math.round(x)+'px';
+  el.style.top=Math.round(y)+'px';
+  // Auto-flip bubble so it always opens toward the center of the screen
+  el.classList.toggle('flip-l',x>vw*0.46);
+  el.classList.toggle('flip-u',y>vh*0.62);
 }
 function cgUpdateRing(targetEl){
   var ring=$('cgRing');if(!ring)return;
   if(!targetEl||CG.min||CG.choice!=='yes'){ring.hidden=true;return}
   var r=targetEl.getBoundingClientRect();
   if(!r.width&&!r.height){ring.hidden=true;return}
-  // Generous breathing padding around target element so highlight never feels cramped
   var padX=10,padY=8;
   var left=Math.max(4,r.left-padX);
   var top=Math.max(4,r.top-padY);
@@ -3587,8 +3606,7 @@ function cgUpdateRing(targetEl){
 function cgScrollIfNeeded(targetEl){
   if(!targetEl)return;
   var r=targetEl.getBoundingClientRect();
-  var topSafe=window.innerWidth<=640?175:84;
-  var botSafe=window.innerHeight-(window.innerWidth<=640?100:120);
+  var topSafe=82,botSafe=window.innerHeight-110;
   if(r.top<topSafe||r.bottom>botSafe){
     try{targetEl.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(e){}
   }
@@ -3598,25 +3616,25 @@ function guidePraise(msg,mood){
   CG.praise=msg;CG.mood=mood||'cheer';CG.min=false;cgSave();
   clearTimeout(CG.praiseT);
   renderGuide();
-  CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='playful';renderGuide()},6500);
+  CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='playful';renderGuide()},5200);
 }
 function replayGuide(){
   CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();
   if(CUR){setOnbFlag('hide',CUR.id,false);if(APP.page==='profil')renderProfil()}
-  guidePraise('Haii~ Neyra balik lagi! Yuk kita ulang panduannya pelan-pelan bareng ya~','cheer');
+  guidePraise('Haii~ Neyra balik lagi! Yuk kita mulai pelan-pelan ya~','cheer');
 }
 function guideContext(){
   if(!CG.choice){
-    return {show:true,ask:true,mood:'cheer',title:'Haii~ Aku Neyra!',
-      msg:'Mau aku kasih tutorial interaktif biar gampang banget pakai bot-nya dari awal? Bisa diulang kapan aja dari Profil atau Pengaturan kok~',
+    return {show:true,ask:true,mood:'cheer',
+      msg:'Haii~ Aku Neyra! Mau aku pandu cara pakai bot-nya?',
       acts:[
-        {lbl:'Mau, pandu aku!',cls:'btn sm',act:'cg_accept'},
-        {lbl:'Lewati dulu',cls:'btn alt sm',act:'cg_decline'}
+        {lbl:'Mau!',cls:'btn sm',act:'cg_accept'},
+        {lbl:'Lewati',cls:'btn alt sm',act:'cg_decline'}
       ]};
   }
   if(CG.choice!=='yes')return {show:false};
   if(CG.praise){
-    return {show:true,mood:CG.mood,title:'Neyra · Yeay!',msg:CG.praise,acts:[]};
+    return {show:true,mood:CG.mood,msg:CG.praise,acts:[]};
   }
   if(MODE==='bot'&&CUR){
     var b=CUR,conn=b.status==='connected';
@@ -3626,88 +3644,86 @@ function guideContext(){
     var hasTpl=!!getAppliedTpl(b.id);
     var tested=getOnbFlag('test',b.id);
     if(!conn){
-      return {show:true,mood:'playful',title:'Langkah 1 · Tautkan WA',
+      return {show:true,mood:'playful',
         target:b.status==='pending'?'[data-ap="link"]':'[data-ap="repair"]',
-        msg:'Bot-nya belum nyambung ke WhatsApp nih~ Klik tombol yang aku sorot ini biar kita tautkan dulu ya!',
-        acts:[{lbl:b.status==='pending'?'Lihat kode / QR':'Pairing ulang',cls:'btn sm',act:b.status==='pending'?'cg_link':'cg_repair'}]};
+        msg:'Tautkan WhatsApp dulu ya biar bot-nya aktif~',
+        acts:[{lbl:b.status==='pending'?'Lihat kode/QR':'Pairing ulang',cls:'btn sm',act:b.status==='pending'?'cg_link':'cg_repair'}]};
     }
     if(groups!==null&&!hasG){
-      return {show:true,mood:'playful',title:'Langkah 2 · Masuk Grup',
+      return {show:true,mood:'playful',
         target:'[data-ap="refresh"]',
-        msg:'Hebat, WhatsApp udah nyambung! Sekarang masukin nomor bot ke grup WA kamu, lalu klik Perbarui yang aku sorot ini ya~',
-        acts:[{lbl:'Perbarui grup',cls:'btn sm',act:'cg_refresh'}]};
+        msg:'Masukin bot ke grup WA, lalu klik Perbarui ya~',
+        acts:[{lbl:'Perbarui',cls:'btn sm',act:'cg_refresh'}]};
     }
     if(hasG&&!anyOn){
-      return {show:true,mood:'cheer',title:'Langkah 3 · Aktifkan Grup',
+      return {show:true,mood:'cheer',
         target:'#groupList',
-        msg:'Yeay udah masuk ke '+groups.length+' grup! Nyalain sakelar grup di kotak yang disorot biar bot mulai balas~',
-        acts:[{lbl:'Nyalain semua grup',cls:'btn sm',act:'cg_gall_on'}]};
+        msg:'Yeay udah masuk grup! Nyalain sakelarnya biar bot balas~',
+        acts:[{lbl:'Nyalain semua',cls:'btn sm',act:'cg_gall_on'}]};
     }
     if(anyOn&&!hasTpl){
       if(APP.page==='pengaturan'){
-        return {show:true,mood:'cheer',title:'Langkah 4 · Pilih Template',
+        return {show:true,mood:'cheer',
           target:'#tplCard',
-          msg:'Nah di kotak ini kamu bisa pilih Template Siap Pakai! Sekali klik, fitur-fiturnya langsung diatur rapi buat kamu~',
-          acts:[{lbl:'Nanti aja',cls:'btn alt sm',act:'cg_min'}]};
+          msg:'Pilih 1 template di sini, langsung beres sekali klik~',
+          acts:[{lbl:'Nanti',cls:'btn alt sm',act:'cg_min'}]};
       }
-      return {show:true,mood:'cheer',title:'Langkah 4 · Pasang Template',
+      return {show:true,mood:'cheer',
         target:'#quickPauseBtn',
-        msg:'Keren banget!! Tombol di kanan atas ini buat jeda/aktifkan respon bot kapan aja~ Yuk pasang Template Siap Pakai di Pengaturan!',
-        acts:[{lbl:'Buka Template',cls:'btn sm',act:'cg_tpl'},{lbl:'Nanti aja',cls:'btn alt sm',act:'cg_min'}]};
+        msg:'Keren!! Ini tombol jeda respon. Lanjut pilih Template yuk~',
+        acts:[{lbl:'Template',cls:'btn sm',act:'cg_tpl'},{lbl:'Nanti',cls:'btn alt sm',act:'cg_min'}]};
     }
     if(anyOn&&!tested){
       var ex=PFX()+'menu';
-      return {show:true,mood:'playful',title:'Langkah Terakhir · Tes Bot',
+      return {show:true,mood:'playful',
         target:'#onbCard',
-        msg:'Asikk udah siap tempur! Coba kirim <code>'+esc(ex)+'</code> di grup WA kamu ya, terus klik kalau udah berhasil~',
-        acts:[{lbl:'Salin '+ex,cls:'btn alt sm',copy:ex},{lbl:'Udah jalan!',cls:'btn sm',act:'cg_tested'}]};
+        msg:'Coba ketik <code>'+esc(ex)+'</code> di grup WA kamu ya~',
+        acts:[{lbl:'Salin',cls:'btn alt sm',copy:ex},{lbl:'Udah!',cls:'btn sm',act:'cg_tested'}]};
     }
     return {show:false};
   }
-  // Home mode
   if(cur===1){
     if(!$('link').hidden){
       if(linkBot&&linkBot.status==='connected'){
-        return {show:true,mood:'cheer',title:'Neyra · Berhasil!!',
+        return {show:true,mood:'cheer',
           target:'#linkOpenBot',
-          msg:'HOREE! WhatsApp berhasil nyambung!! Keren banget sih kamu~ Klik tombol ini buat masuk ke dashboard bot-nya!',
+          msg:'HOREE nyambung!! Keren banget~ Yuk buka dashboard!',
           acts:[]};
       }
-      return {show:true,mood:'playful',title:'Tautkan WhatsApp',
+      return {show:true,mood:'playful',
         target:$('pairCodeBox')?'#pairCodeBox':'#qrBox',
-        msg:'Yeay bot-nya udah jadi! Sekarang masukin kode atau scan QR yang aku sorot ini di WhatsApp ya, aku tungguin~',
+        msg:'Yeay bot jadi! Masukin kode / scan QR di WhatsApp ya~',
         acts:[]};
     }
-    // Step-based form guidance: NEVER jumps away while user is still typing!
     if(CG.formStep<=0){
-      return {show:true,mood:'playful',title:'Langkah 1 · Nama Bot',
+      return {show:true,mood:'playful',
         target:'#f-name',
-        msg:'Pilih mode Classic atau Store di atas, lalu ketik nama bot yang kamu suka di kotak ini ya~ Kalau udah selesai, klik Lanjut!',
+        msg:'Pilih mode di atas, lalu isi nama bot yang lucu ya~',
         acts:[{lbl:'Lanjut →',cls:'btn sm',act:'cg_fnext'}]};
     }
     if(CG.formStep===1){
       var isQr=method()==='qr';
-      return {show:true,mood:'cheer',title:'Langkah 2 · Nomor WhatsApp',
+      return {show:true,mood:'cheer',
         target:isQr?'#f-owner':'#f-number',
-        msg:isQr?'Bagus banget namanya! Sekarang isi nomor pemilik (Owner) di kotak ini ya~':'Bagus banget namanya! Sekarang isi nomor WhatsApp bot di kotak ini (tanpa angka 0 di awal) ya~',
-        acts:[{lbl:'Kembali',cls:'btn alt sm',act:'cg_fprev'},{lbl:'Lanjut →',cls:'btn sm',act:'cg_fnext'}]};
+        msg:isQr?'Namanya keren! Isi nomor owner di sini ya~':'Namanya keren! Isi nomor WA bot di sini (tanpa 0)~',
+        acts:[{lbl:'←',cls:'btn alt sm',act:'cg_fprev'},{lbl:'Lanjut →',cls:'btn sm',act:'cg_fnext'}]};
     }
-    return {show:true,mood:'cheer',title:'Langkah 3 · Buat Bot!',
+    return {show:true,mood:'cheer',
       target:'#submitBtn',
-      msg:'Yeay semuanya udah siap!! Tinggal klik tombol **Buat bot** yang aku sorot di bawah ya~',
-      acts:[{lbl:'Kembali',cls:'btn alt sm',act:'cg_fprev'}]};
+      msg:'Sip udah rapi semua! Klik Buat bot sekarang ya~',
+      acts:[{lbl:'←',cls:'btn alt sm',act:'cg_fprev'}]};
   }
   if(cur===0&&BOTS_LOADED){
     if(!BOTS.length){
-      return {show:true,mood:'playful',title:'Yuk Buat Bot Pertama!',
+      return {show:true,mood:'playful',
         target:'[data-goto="1"]',
-        msg:'Belum ada bot nih~ Klik tombol yang aku sorot ini buat bikin bot pertamamu, nanti aku pandu terus!',
-        acts:[{lbl:'Buat bot sekarang',cls:'btn sm',act:'cg_goto_create'}]};
+        msg:'Yuk bikin bot pertamamu, gampang banget kok~',
+        acts:[{lbl:'Buat bot',cls:'btn sm',act:'cg_goto_create'}]};
     }
-    return {show:true,mood:'playful',title:'Kelola Bot Kamu',
+    return {show:true,mood:'playful',
       target:'#bots .bot [data-act="open"]',
-      msg:'Ini daftar bot kamu! Klik **Kelola bot** yang aku sorot buat atur grup, fitur, dan template-nya ya~',
-      acts:[{lbl:'Kecilkan',cls:'btn alt sm',act:'cg_min'}]};
+      msg:'Klik Kelola bot ini buat atur grup & template-nya~',
+      acts:[{lbl:'Tutup',cls:'btn alt sm',act:'cg_min'}]};
   }
   return {show:false};
 }
@@ -3716,7 +3732,6 @@ function renderGuide(){
   var ctx=guideContext();
   if(!ctx||!ctx.show){el.hidden=true;cgClearSpot();CG.lastTarget=null;return}
   el.hidden=false;
-  el.classList.toggle('in-home',MODE!=='bot');
   el.classList.toggle('is-min',CG.min&&!ctx.ask);
   var targetEl=null;
   if(ctx.target&&!CG.min&&!ctx.ask){
@@ -3732,24 +3747,16 @@ function renderGuide(){
     CG.curTargetEl=null;
   }
   cgUpdateRing(targetEl);
-  if(CG.min&&!ctx.ask){
-    el.innerHTML='<button type="button" class="cg-pill" data-cg="open" aria-label="Buka panduan Neyra">'+cgMascotHtml(ctx.mood)+'<span>Panduan</span></button>';
-    cgMountRobot(el);
-    return;
-  }
   var actsHtml=(ctx.acts&&ctx.acts.length)?'<div class="cg-acts">'+ctx.acts.map(function(a){
     if(a.copy)return '<button type="button" class="'+a.cls+'" data-copy="'+esc(a.copy)+'">'+esc(a.lbl)+'</button>';
     return '<button type="button" class="'+a.cls+'" data-cg="'+esc(a.act)+'">'+esc(a.lbl)+'</button>';
   }).join('')+'</div>':'';
-  var ctrlHtml=ctx.ask?'':'<div class="cg-ctrl"><button type="button" class="cg-ic" data-cg="min" title="Kecilkan" aria-label="Kecilkan panduan">&minus;</button><button type="button" class="cg-ic" data-cg="decline" title="Tutup panduan" aria-label="Tutup panduan">&times;</button></div>';
-  el.innerHTML='<div class="cg-card">'+
-    '<div class="cg-top">'+cgMascotHtml(ctx.mood)+
-      '<div class="cg-head"><b>'+esc(ctx.title)+'</b><span class="cg-sub">Panduan interaktif</span></div>'+
-      ctrlHtml+
-    '</div>'+
-    '<p class="cg-msg">'+ctx.msg.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</p>'+actsHtml+
-  '</div>';
+  var closeBtn=ctx.ask?'':'<button type="button" class="cg-x" data-cg="decline" title="Tutup panduan" aria-label="Tutup panduan">&times;</button>';
+  el.innerHTML=
+    '<div class="cg-handle" id="cgHandle" role="button" tabindex="0" title="Geser untuk memindahkan · Klik untuk buka/tutup chat" aria-label="Maskot panduan Neyra">'+cgMascotHtml(ctx.mood)+'</div>'+
+    '<div class="cg-bubble">'+closeBtn+'<p class="cg-msg">'+ctx.msg+'</p>'+actsHtml+'</div>';
   cgMountRobot(el);
+  cgApplyPos();
   requestAnimationFrame(function(){cgUpdateRing(CG.curTargetEl)});
 }
 function cgReposition(){
@@ -3757,56 +3764,98 @@ function cgReposition(){
   CG.raf=requestAnimationFrame(function(){
     CG.raf=0;
     if(CG.curTargetEl)cgUpdateRing(CG.curTargetEl);
+    cgApplyPos();
   });
 }
 window.addEventListener('scroll',cgReposition,{passive:true});
 window.addEventListener('resize',cgReposition,{passive:true});
-if($('cuteGuide'))$('cuteGuide').addEventListener('click',function(e){
-  var b=e.target.closest('[data-cg]');if(!b)return;
-  var a=b.getAttribute('data-cg');
-  if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();guidePraise('Yeay makasih!! Aku pandu pelan-pelan ya, tinggal ikutin kotak yang aku sorot~','cheer')}
-  else if(a==='cg_decline'||a==='decline'){CG.choice='no';CG.min=false;CG.praise=null;cgClearSpot();cgSave();renderGuide();toast('Tutorial dilewati — bisa diulang kapan aja dari Profil atau Pengaturan bot')}
-  else if(a==='open'){CG.min=false;cgSave();renderGuide()}
-  else if(a==='min'||a==='cg_min'){CG.min=true;cgClearSpot();cgSave();renderGuide()}
-  else if(a==='cg_goto_create'){CG.formStep=0;select(1)}
-  else if(a==='cg_fnext'){
-    if(CG.formStep<=0){
-      var nm=$('fName')?$('fName').value.trim():'';
-      if(nm.length<3){toast('Isi nama bot minimal 3 karakter dulu ya~');if($('fName'))$('fName').focus();return}
-      CG.formStep=1;CG.lastTarget=null;renderGuide();
-    }else if(CG.formStep===1){
-      var isQr=method()==='qr';
-      var ph=readPhoneSplit($(isQr?'fOwner':'fNumber'));
-      if(!okPhone(ph)){toast('Pastikan nomor WhatsApp sudah lengkap dulu ya~');if($(isQr?'fOwner':'fNumber'))$(isQr?'fOwner':'fNumber').focus();return}
-      CG.formStep=2;CG.lastTarget=null;renderGuide();
+
+// Pointer drag & tap handler for #cuteGuide mascot
+(function(){
+  var el=$('cuteGuide');if(!el)return;
+  var dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0,pid=null;
+  el.addEventListener('pointerdown',function(e){
+    var h=e.target.closest('#cgHandle');if(!h)return;
+    dragging=true;moved=false;pid=e.pointerId;
+    sx=e.clientX;sy=e.clientY;
+    var r=el.getBoundingClientRect();ox=r.left;oy=r.top;
+    try{h.setPointerCapture(pid)}catch(err){}
+  });
+  el.addEventListener('pointermove',function(e){
+    if(!dragging||e.pointerId!==pid)return;
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!moved&&Math.hypot(dx,dy)>5){
+      moved=true;
+      clearTimeout(CG.dragReopenT);
+      el.classList.add('is-dragging');
     }
-  }else if(a==='cg_fprev'){
-    CG.formStep=Math.max(0,CG.formStep-1);CG.lastTarget=null;renderGuide();
-  }else if(a==='cg_link'&&CUR){var bb=CUR;closeBot();openLink(bb.id)}
-  else if(a==='cg_repair'&&CUR){triggerRepair(CUR,'pairing',b)}
-  else if(a==='cg_refresh'&&CUR){
-    b.disabled=true;
-    loadGroups(true).then(function(){
-      toast(APP.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui');
-      renderGuide();
-    });
-  }else if(a==='cg_gall_on'&&CUR){
-    b.disabled=true;
-    api.setAllGroups(CUR.id,true).then(function(){
-      (APP.groups||[]).forEach(function(x){x.enabled=true});APP.edit=null;
-      if(APP.page==='profil')renderProfil();
-      guidePraise('Yeay!! Semua grup udah aktif, keren banget sih kamu~ Sekarang bot siap balas di grup!');
-    }).catch(function(err){b.disabled=false;toast(err.message)});
-  }else if(a==='cg_tpl'&&CUR){
-    openHash(CUR.id,'pengaturan');
-    setTimeout(function(){renderGuide()},180);
-  }else if(a==='cg_tested'&&CUR){
-    setOnbFlag('test',CUR.id,true);
-    if(APP.page==='profil')renderProfil();
-    guidePraise('HOREE!! Kamu cepet banget pahamnya, bangga deh~ Selamat pakai bot barumu ya!');
+    if(!moved)return;
+    var vw=window.innerWidth,vh=window.innerHeight;
+    var nx=Math.max(8,Math.min(vw-58,ox+dx));
+    var ny=Math.max(64,Math.min(vh-64,oy+dy));
+    el.style.left=Math.round(nx)+'px';
+    el.style.top=Math.round(ny)+'px';
+    CG.pos={x:nx,y:ny};
+  });
+  function endDrag(e){
+    if(!dragging||(e&&e.pointerId!==pid))return;
+    dragging=false;pid=null;
+    if(moved){
+      cgSave();
+      cgApplyPos();
+      CG.dragReopenT=setTimeout(function(){el.classList.remove('is-dragging')},220);
+    }else{
+      // Clean tap on robot mascot toggles bubble visibility
+      if(CG.choice==='yes'){CG.min=!CG.min;cgSave();renderGuide()}
+    }
   }
-});
-// Advance form guide ONLY when user finishes editing (blur) with a valid value — NEVER mid-typing!
+  el.addEventListener('pointerup',endDrag);
+  el.addEventListener('pointercancel',endDrag);
+  el.addEventListener('click',function(e){
+    var b=e.target.closest('[data-cg]');if(!b)return;
+    var a=b.getAttribute('data-cg');
+    if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();guidePraise('Yeay makasih!! Ikutin kotak yang aku sorot ya~','cheer')}
+    else if(a==='cg_decline'||a==='decline'){CG.choice='no';CG.min=false;CG.praise=null;cgClearSpot();cgSave();renderGuide();toast('Tutorial dilewati — bisa diulang dari Profil atau Pengaturan')}
+    else if(a==='min'||a==='cg_min'){CG.min=true;cgClearSpot();cgSave();renderGuide()}
+    else if(a==='cg_goto_create'){CG.formStep=0;select(1)}
+    else if(a==='cg_fnext'){
+      if(CG.formStep<=0){
+        var nm=$('fName')?$('fName').value.trim():'';
+        if(nm.length<3){toast('Isi nama bot minimal 3 karakter dulu ya~');if($('fName'))$('fName').focus();return}
+        CG.formStep=1;CG.lastTarget=null;renderGuide();
+      }else if(CG.formStep===1){
+        var isQr=method()==='qr';
+        var ph=readPhoneSplit($(isQr?'fOwner':'fNumber'));
+        if(!okPhone(ph)){toast('Pastikan nomor WhatsApp sudah lengkap dulu ya~');if($(isQr?'fOwner':'fNumber'))$(isQr?'fOwner':'fNumber').focus();return}
+        CG.formStep=2;CG.lastTarget=null;renderGuide();
+      }
+    }else if(a==='cg_fprev'){
+      CG.formStep=Math.max(0,CG.formStep-1);CG.lastTarget=null;renderGuide();
+    }else if(a==='cg_link'&&CUR){var bb=CUR;closeBot();openLink(bb.id)}
+    else if(a==='cg_repair'&&CUR){triggerRepair(CUR,'pairing',b)}
+    else if(a==='cg_refresh'&&CUR){
+      b.disabled=true;
+      loadGroups(true).then(function(){
+        toast(APP.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui');
+        renderGuide();
+      });
+    }else if(a==='cg_gall_on'&&CUR){
+      b.disabled=true;
+      api.setAllGroups(CUR.id,true).then(function(){
+        (APP.groups||[]).forEach(function(x){x.enabled=true});APP.edit=null;
+        if(APP.page==='profil')renderProfil();
+        guidePraise('Yeay semua grup aktif!! Keren banget kamu~');
+      }).catch(function(err){b.disabled=false;toast(err.message)});
+    }else if(a==='cg_tpl'&&CUR){
+      openHash(CUR.id,'pengaturan');
+      setTimeout(function(){renderGuide()},180);
+    }else if(a==='cg_tested'&&CUR){
+      setOnbFlag('test',CUR.id,true);
+      if(APP.page==='profil')renderProfil();
+      guidePraise('HOREE selesai!! Kamu cepet banget pahamnya~');
+    }
+  });
+})();
 if($('fName'))$('fName').addEventListener('blur',function(){
   if(cur===1&&CG.choice==='yes'&&CG.formStep===0&&$('fName').value.trim().length>=3){
     CG.formStep=1;CG.lastTarget=null;renderGuide();
