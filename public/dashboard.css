@@ -780,7 +780,7 @@ input,textarea,select{scroll-margin-bottom:108px}
 @keyframes cg-puff{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.25) translateY(-2px)}}
 
 /* Compact speech bubble anchored beside robot, auto-flipped to stay inside viewport */
-.cg-bubble{pointer-events:auto;position:absolute;top:0;left:calc(100% + 10px);width:max-content;max-width:236px;padding:9px 26px 9px 11px;border-radius:var(--r);background:var(--bg);border:1px solid var(--alt-line);box-shadow:0 14px 32px -12px rgba(0,0,0,.45),inset 0 1px 0 var(--edge);display:grid;gap:7px;transform-origin:left top;transition:opacity .18s ease,transform .18s ease}
+.cg-bubble{pointer-events:auto;position:absolute;top:0;left:calc(100% + 10px);width:max-content;max-width:var(--cg-bw,236px);padding:9px 26px 9px 11px;border-radius:var(--r);background:var(--bg);border:1px solid var(--alt-line);box-shadow:0 14px 32px -12px rgba(0,0,0,.45),inset 0 1px 0 var(--edge);display:grid;gap:7px;transform-origin:left top;transition:opacity .18s ease,transform .18s ease;box-sizing:border-box}
 .cg-bubble::before{content:"";position:absolute;top:16px;left:-6px;width:10px;height:10px;background:var(--bg);border-left:1px solid var(--alt-line);border-bottom:1px solid var(--alt-line);transform:rotate(45deg)}
 .cg.flip-l .cg-bubble{left:auto;right:calc(100% + 10px);transform-origin:right top}
 .cg.flip-l .cg-bubble::before{left:auto;right:-6px;border-left:0;border-bottom:0;border-right:1px solid var(--alt-line);border-top:1px solid var(--alt-line)}
@@ -799,11 +799,12 @@ input,textarea,select{scroll-margin-bottom:108px}
 .cg-acts .btn{min-height:28px;padding:4px 9px;font-size:11.5px;border-radius:var(--r-s)}
 
 @media (max-width:640px){
- .cg-bubble{max-width:min(212px,calc(100vw - 84px));padding:8px 24px 8px 10px}
- .cg-msg{font-size:11.5px;line-height:1.38}
+ .cg-bubble{max-width:var(--cg-bw,min(212px,calc(100vw - 84px)));padding:8px 24px 8px 10px}
+ .cg-msg{font-size:11.5px;line-height:1.38;overflow-wrap:anywhere}
  .cg-acts .btn{min-height:30px;padding:4px 9px;font-size:11.5px}
 }
 @media (prefers-reduced-motion:reduce){
  .cg.is-walking,.cg-handle,.cg-emote,.cg-steps i,.cg-ring{animation:none!important;transition:none!important}
 }
 body.side-open .cg,body.side-open .cg-ring{opacity:0;pointer-events:none;transition:opacity .15s ease}
+.cg[hidden],.cg-ring[hidden]{display:none!important}

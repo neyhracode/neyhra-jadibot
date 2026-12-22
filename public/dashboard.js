@@ -3546,115 +3546,195 @@ function applyBotTemplate(tplId,btn){
 }
 
 /* ===== Panduan Interaktif Neyra (Animated Walking Mascot + Draggable Compact Bubble) ===== */
-var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0,pos:null,userPinned:false,dragReopenT:null,walkT:null,arriveT:null};
+var CG={
+  choice:'',min:false,praise:null,praiseT:null,mood:'playful',
+  lastTarget:null,curTargetEl:null,raf:0,formStep:0,pos:null,
+  userPinned:false,dragReopenT:null,walkDelayT:null,walkT:null,arriveT:null,
+  mounted:false,robotHost:null,bubbleEl:null,emoteEl:null,mountRetryT:null
+};
 try{
   CG.choice=localStorage.getItem('nh_cg_choice')||'';
   CG.min=localStorage.getItem('nh_cg_min')==='1';
   var sp=localStorage.getItem('nh_cg_pos');
-  if(sp){var parsed=JSON.parse(sp);if(parsed&&typeof parsed.x==='number'&&typeof parsed.y==='number')CG.pos=parsed}
+  if(sp){
+    var parsed=JSON.parse(sp);
+    if(parsed&&Number.isFinite(parsed.x)&&Number.isFinite(parsed.y))CG.pos={x:parsed.x,y:parsed.y};
+  }
 }catch(e){}
 function cgSave(){
   try{
     if(CG.choice)localStorage.setItem('nh_cg_choice',CG.choice);
     else localStorage.removeItem('nh_cg_choice');
     localStorage.setItem('nh_cg_min',CG.min?'1':'0');
-    if(CG.pos)localStorage.setItem('nh_cg_pos',JSON.stringify(CG.pos));
+    if(CG.pos&&Number.isFinite(CG.pos.x)&&Number.isFinite(CG.pos.y)){
+      localStorage.setItem('nh_cg_pos',JSON.stringify({x:Math.round(CG.pos.x),y:Math.round(CG.pos.y)}));
+    }
   }catch(e){}
+}
+function cgVp(){
+  var vv=window.visualViewport;
+  var vw=(vv&&Number.isFinite(vv.width)&&vv.width>0)?vv.width:(window.innerWidth||document.documentElement.clientWidth||360);
+  var vh=(vv&&Number.isFinite(vv.height)&&vv.height>0)?vv.height:(window.innerHeight||document.documentElement.clientHeight||640);
+  var ox=(vv&&Number.isFinite(vv.offsetLeft))?vv.offsetLeft:0;
+  var oy=(vv&&Number.isFinite(vv.offsetTop))?vv.offsetTop:0;
+  return {w:vw,h:vh,ox:ox,oy:oy};
+}
+function cgStopWalk(){
+  clearTimeout(CG.walkDelayT);clearTimeout(CG.walkT);clearTimeout(CG.arriveT);
+  var el=$('cuteGuide');
+  if(el)el.classList.remove('is-walking','walk-l','is-arrived');
 }
 function cgClearSpot(){
   CG.curTargetEl=null;
   var ring=$('cgRing');if(ring)ring.hidden=true;
 }
-function cgMascotHtml(mode){
-  var m=mode==='cheer'?'bounce':'playful';
-  return '<div class="cg-bot" data-robot data-mode="'+m+'" data-size="42" data-active="true" data-float="false" data-label="Maskot Neyra"></div>';
+function cgEnsureDom(){
+  var el=$('cuteGuide');if(!el)return null;
+  if(CG.mounted&&CG.robotHost&&CG.robotHost.isConnected&&CG.bubbleEl&&CG.bubbleEl.isConnected){
+    return el;
+  }
+  el.innerHTML=
+    '<div class="cg-handle" id="cgHandle" role="button" tabindex="0" title="Geser untuk memindahkan · Klik untuk buka/tutup chat" aria-label="Maskot panduan Neyra">'+
+      '<span class="cg-emote" id="cgEmote" aria-hidden="true"></span>'+
+      '<div class="cg-bot" id="cgBotHost" data-robot data-mode="playful" data-size="42" data-active="true" data-float="false" data-label="Maskot Neyra"></div>'+
+      '<span class="cg-steps" aria-hidden="true"><i></i><i></i><i></i></span>'+
+    '</div>'+
+    '<div class="cg-bubble" id="cgBubble"></div>';
+  CG.robotHost=$('cgBotHost');
+  CG.bubbleEl=$('cgBubble');
+  CG.emoteEl=$('cgEmote');
+  CG.mounted=true;
+  cgMountRobot();
+  return el;
 }
-function cgMountRobot(el){
-  if(!el||!window.RobotMascot||!window.RobotMascot.mount)return;
-  $$('[data-robot]',el).forEach(function(r){window.RobotMascot.mount(r)});
+function cgMountRobot(){
+  var host=CG.robotHost;if(!host||!host.isConnected)return;
+  if(window.RobotMascot&&window.RobotMascot.mount){
+    if(!host._rb)window.RobotMascot.mount(host);
+    clearTimeout(CG.mountRetryT);
+  }else{
+    clearTimeout(CG.mountRetryT);
+    CG.mountRetryT=setTimeout(cgMountRobot,120);
+  }
+}
+function cgSetMood(mode){
+  var m=mode==='cheer'?'bounce':'playful';
+  var host=CG.robotHost;if(!host||!host.isConnected)return;
+  host.setAttribute('data-mode',m);
+  if(host._rb&&host._rb.setMode){
+    if(host._rb.mode!==m)host._rb.setMode(m,true);
+  }else{
+    cgMountRobot();
+  }
 }
 function cgDefaultPos(){
-  var vw=window.innerWidth,vh=window.innerHeight;
-  if(vw<=640)return {x:vw-62,y:74};
-  return {x:vw-70,y:vh-(MODE==='bot'?86:168)};
+  var vp=cgVp();
+  if(vp.w<=640)return {x:vp.ox+vp.w-60,y:vp.oy+70};
+  return {x:vp.ox+vp.w-70,y:vp.oy+vp.h-(MODE==='bot'?86:168)};
 }
 function cgClampPos(x,y){
-  var vw=window.innerWidth,vh=window.innerHeight;
-  var minY=66,maxY=vh-(MODE==='bot'?64:(vw<=640?144:158));
+  var vp=cgVp(),def=cgDefaultPos();
+  if(!Number.isFinite(x))x=def.x;
+  if(!Number.isFinite(y))y=def.y;
+  var typing=document.body.classList.contains('typing');
+  var minX=vp.ox+8,maxX=Math.max(minX,vp.ox+vp.w-58);
+  var minY=vp.oy+(MODE==='bot'?66:64);
+  var botReserve=(MODE==='bot'||typing)?60:(vp.w<=640?136:154);
+  var maxY=Math.max(minY,vp.oy+vp.h-botReserve);
   return {
-    x:Math.round(Math.max(8,Math.min(vw-58,x))),
-    y:Math.round(Math.max(minY,Math.min(Math.max(minY,maxY),y)))
+    x:Math.round(Math.max(minX,Math.min(maxX,x))),
+    y:Math.round(Math.max(minY,Math.min(maxY,y)))
   };
 }
 function cgSpotAnchor(targetEl){
-  if(!targetEl)return null;
+  if(!targetEl||!targetEl.isConnected)return null;
   var r=targetEl.getBoundingClientRect();
   if(!r.width&&!r.height)return null;
-  var vw=window.innerWidth;
-  // Park neatly beside the top-right corner of the spotlighted target (or above-right on narrow mobile)
+  var vp=cgVp();
+  // If target is scrolled completely outside viewport, keep current safe position
+  if(r.bottom<vp.oy+48||r.top>vp.oy+vp.h-40)return null;
   var x,y;
-  if(vw<=640){
-    x=r.right-44;
+  if(vp.w<=640){
+    x=vp.ox+vp.w-60;
     y=r.top-58;
-    if(y<68)y=r.bottom+14;
+    if(y<vp.oy+66)y=r.bottom+12;
+    if(y>vp.oy+vp.h-(MODE==='bot'?72:146))y=vp.oy+70;
   }else{
-    if(r.right+70<vw)x=r.right+16;
-    else if(r.left-70>8)x=r.left-66;
+    if(r.right+70<vp.ox+vp.w)x=r.right+16;
+    else if(r.left-70>vp.ox+8)x=r.left-66;
     else x=r.right-48;
     y=r.top-8;
   }
   return cgClampPos(x,y);
 }
 function cgApplyPos(posObj){
-  var el=$('cuteGuide');if(!el||el.hidden)return;
-  var vw=window.innerWidth,vh=window.innerHeight;
-  var p=cgClampPos((posObj||CG.pos||cgDefaultPos()).x,(posObj||CG.pos||cgDefaultPos()).y);
+  var el=$('cuteGuide');if(!el||el.hidden)return null;
+  var vp=cgVp(),base=posObj||CG.pos||cgDefaultPos();
+  var p=cgClampPos(base.x,base.y);
   el.style.left=p.x+'px';
   el.style.top=p.y+'px';
-  el.classList.toggle('flip-l',p.x>vw*0.46);
-  el.classList.toggle('flip-u',p.y>vh*0.62);
+  var relX=p.x-vp.ox,relY=p.y-vp.oy;
+  var flipL=relX>(vp.w-50)*0.48;
+  var flipU=relY>vp.h*0.64;
+  el.classList.toggle('flip-l',flipL);
+  el.classList.toggle('flip-u',flipU);
+  // Compute exact available horizontal space so bubble NEVER clips off mobile viewport
+  var avail=flipL?(relX-18):(vp.w-(relX+50)-18);
+  var maxW=Math.round(Math.max(144,Math.min(vp.w<=640?214:236,avail)));
+  el.style.setProperty('--cg-bw',maxW+'px');
   return p;
 }
 function cgWalkTo(targetEl){
-  var el=$('cuteGuide');if(!el||el.hidden||!targetEl||CG.userPinned)return;
+  var el=$('cuteGuide');
+  if(!el||el.hidden||!targetEl||!targetEl.isConnected||CG.userPinned||CG.min)return;
+  if(el.classList.contains('is-dragging')||document.body.classList.contains('side-open')||document.body.classList.contains('typing'))return;
   var dest=cgSpotAnchor(targetEl);if(!dest)return;
   var curR=el.getBoundingClientRect();
   var dist=Math.hypot(dest.x-curR.left,dest.y-curR.top);
-  if(dist<18){CG.pos=cgApplyPos(dest);return}
-  clearTimeout(CG.walkT);clearTimeout(CG.arriveT);
-  el.classList.remove('is-arrived');
+  var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(dist<18||reduce){CG.pos=cgApplyPos(dest);return}
+  cgStopWalk();
   el.classList.toggle('walk-l',dest.x<curR.left);
   el.classList.add('is-walking');
-  // Trigger smooth CSS transition to the new spot
   requestAnimationFrame(function(){
+    if(el.hidden)return;
     CG.pos=cgApplyPos(dest);
   });
   CG.walkT=setTimeout(function(){
     el.classList.remove('is-walking','walk-l');
-    el.classList.add('is-arrived');
-    CG.arriveT=setTimeout(function(){el.classList.remove('is-arrived')},850);
+    if(!el.hidden){
+      el.classList.add('is-arrived');
+      CG.arriveT=setTimeout(function(){el.classList.remove('is-arrived')},850);
+    }
   },680);
 }
 function cgUpdateRing(targetEl){
   var ring=$('cgRing');if(!ring)return;
-  if(!targetEl||CG.min||CG.choice!=='yes'){ring.hidden=true;return}
+  var dlgEl=$('dlg');
+  if(!targetEl||!targetEl.isConnected||CG.min||CG.choice!=='yes'||document.body.classList.contains('side-open')||(dlgEl&&dlgEl.open)){
+    ring.hidden=true;return;
+  }
   var r=targetEl.getBoundingClientRect();
   if(!r.width&&!r.height){ring.hidden=true;return}
+  var vp=cgVp();
+  // Hide spotlight cleanly if target is scrolled outside visible viewport
+  if(r.bottom<vp.oy+44||r.top>vp.oy+vp.h-24){ring.hidden=true;return}
   var padX=10,padY=8;
   var left=Math.max(4,r.left-padX);
   var top=Math.max(4,r.top-padY);
-  var width=Math.min(window.innerWidth-left-4,r.width+padX*2);
+  var width=Math.min(vp.w-left-4,r.width+padX*2);
   var height=r.height+padY*2;
+  if(width<16||height<16){ring.hidden=true;return}
   ring.hidden=false;
   ring.style.left=Math.round(left)+'px';
   ring.style.top=Math.round(top)+'px';
-  ring.style.width=Math.round(Math.max(24,width))+'px';
-  ring.style.height=Math.round(Math.max(24,height))+'px';
+  ring.style.width=Math.round(width)+'px';
+  ring.style.height=Math.round(height)+'px';
 }
 function cgScrollIfNeeded(targetEl){
-  if(!targetEl)return;
-  var r=targetEl.getBoundingClientRect();
-  var topSafe=96,botSafe=window.innerHeight-120;
+  if(!targetEl||!targetEl.isConnected||document.body.classList.contains('typing'))return;
+  var r=targetEl.getBoundingClientRect(),vp=cgVp();
+  var topSafe=vp.oy+88,botSafe=vp.oy+vp.h-116;
   if(r.top<topSafe||r.bottom>botSafe){
     try{targetEl.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(e){}
   }
@@ -3691,26 +3771,32 @@ function guideContext(){
     var anyOn=!!(groups&&groups.some(function(g){return g.enabled}));
     var hasTpl=!!getAppliedTpl(b.id);
     var tested=getOnbFlag('test',b.id);
+    var pg=APP.page||'profil';
     if(!conn){
       return {show:true,mood:'playful',
-        target:b.status==='pending'?'[data-ap="link"]':'[data-ap="repair"]',
+        target:pg==='profil'?(b.status==='pending'?'[data-ap="link"]':'[data-ap="repair"]'):null,
         msg:'Tautkan WhatsApp dulu ya biar bot-nya aktif~',
         acts:[{lbl:b.status==='pending'?'Lihat kode/QR':'Pairing ulang',cls:'btn sm',act:b.status==='pending'?'cg_link':'cg_repair'}]};
     }
-    if(groups!==null&&!hasG){
+    if(groups===null){
       return {show:true,mood:'playful',
-        target:'[data-ap="refresh"]',
+        msg:'Lagi cek daftar grup kamu sebentar ya~',
+        acts:[]};
+    }
+    if(!hasG){
+      return {show:true,mood:'playful',
+        target:pg==='profil'?'[data-ap="refresh"]':null,
         msg:'Masukin bot ke grup WA, lalu klik Perbarui ya~',
         acts:[{lbl:'Perbarui',cls:'btn sm',act:'cg_refresh'}]};
     }
-    if(hasG&&!anyOn){
+    if(!anyOn){
       return {show:true,mood:'cheer',
-        target:'#groupList',
+        target:pg==='profil'?'#groupList':null,
         msg:'Yeay udah masuk grup! Nyalain sakelarnya biar bot balas~',
         acts:[{lbl:'Nyalain semua',cls:'btn sm',act:'cg_gall_on'}]};
     }
-    if(anyOn&&!hasTpl){
-      if(APP.page==='pengaturan'){
+    if(!hasTpl){
+      if(pg==='pengaturan'){
         return {show:true,mood:'cheer',
           target:'#tplCard',
           msg:'Pilih 1 template di sini, langsung beres sekali klik~',
@@ -3721,14 +3807,31 @@ function guideContext(){
         msg:'Keren!! Ini tombol jeda respon. Lanjut pilih Template yuk~',
         acts:[{lbl:'Template',cls:'btn sm',act:'cg_tpl'},{lbl:'Nanti',cls:'btn alt sm',act:'cg_min'}]};
     }
-    if(anyOn&&!tested){
+    if(!tested){
       var ex=PFX()+'menu';
       return {show:true,mood:'playful',
-        target:'#onbCard',
+        target:pg==='profil'?'#onbCard':null,
         msg:'Coba ketik <code>'+esc(ex)+'</code> di grup WA kamu ya~',
         acts:[{lbl:'Salin',cls:'btn alt sm',copy:ex},{lbl:'Udah!',cls:'btn sm',act:'cg_tested'}]};
     }
-    return {show:false};
+    // Contextual tip on other bot pages or after all steps done so mascot never vanishes unexpectedly
+    var pageTips={
+      plugins:'Atur fitur otomatis (Welcome, AFK, Moderator) di sini ya~',
+      commands:'Pilih perintah yang boleh dipakai anggota grup di sini~',
+      custom:'Bikin nama perintah singkat / alias sendiri di sini~',
+      ai:'Atur karakter & gaya ngobrol AI bot kamu di sini~',
+      leaderboard:'Lihat peringkat anggota paling aktif di grup kamu~',
+      catalog:'Tambah atau edit produk toko kamu di sini ya~',
+      payment:'Atur QRIS dan metode pembayaran toko di sini~',
+      storecfg:'Atur notif order, Anti-PM, dan keamanan toko di sini~',
+      storecmds:'Nyalakan atau matikan perintah khusus toko di sini~',
+      console:'Pantau aktivitas & pesan masuk bot secara langsung di sini~',
+      premium:'Upgrade paket server biar bot makin ngebut di sini~',
+      pengaturan:'Ubah template, nama, prefix, atau owner bot di sini~'
+    };
+    return {show:true,mood:'playful',softMin:true,
+      msg:pageTips[pg]||'Semua langkah awal beres! Tap aku kalau butuh bantuan~',
+      acts:[{lbl:'Sembunyikan',cls:'btn alt sm',act:'cg_min'}]};
   }
   if(cur===1){
     if(!$('link').hidden){
@@ -3761,7 +3864,12 @@ function guideContext(){
       msg:'Sip udah rapi semua! Klik Buat bot sekarang ya~',
       acts:[{lbl:'←',cls:'btn alt sm',act:'cg_fprev'}]};
   }
-  if(cur===0&&BOTS_LOADED){
+  if(cur===0){
+    if(!BOTS_LOADED){
+      return {show:true,mood:'playful',
+        msg:'Lagi muat daftar bot kamu sebentar ya~',
+        acts:[]};
+    }
     if(!BOTS.length){
       return {show:true,mood:'playful',
         target:'[data-goto="1"]',
@@ -3773,20 +3881,40 @@ function guideContext(){
       msg:'Klik Kelola bot ini buat atur grup & template-nya~',
       acts:[{lbl:'Tutup',cls:'btn alt sm',act:'cg_min'}]};
   }
+  if(cur===2){
+    return {show:true,mood:'playful',softMin:true,
+      msg:'Di sini kamu bisa lihat paket Jadibot Pro atau Premium~',
+      acts:[{lbl:'Tutup',cls:'btn alt sm',act:'cg_min'}]};
+  }
+  if(cur===3){
+    return {show:true,mood:'playful',softMin:true,
+      msg:'Atur profil akunmu atau ulangi panduan kapan saja di sini~',
+      acts:[{lbl:'Tutup',cls:'btn alt sm',act:'cg_min'}]};
+  }
   return {show:false};
 }
 function renderGuide(){
-  var el=$('cuteGuide');if(!el)return;
+  var el=cgEnsureDom();if(!el)return;
   var ctx=guideContext();
-  if(!ctx||!ctx.show){el.hidden=true;cgClearSpot();CG.lastTarget=null;return}
+  if(!ctx||!ctx.show){
+    cgStopWalk();
+    el.hidden=true;
+    cgClearSpot();
+    CG.lastTarget=null;
+    return;
+  }
   var wasHidden=el.hidden;
   el.hidden=false;
-  el.classList.toggle('is-min',CG.min&&!ctx.ask);
+  var isMin=CG.min&&!ctx.ask;
+  el.classList.toggle('is-min',isMin);
   el.classList.toggle('is-cheer',!!ctx.cheer);
+  cgSetMood(ctx.mood);
+  if(CG.emoteEl)CG.emoteEl.textContent=ctx.cheer?'✦':'';
+
   var targetEl=null,targetChanged=false;
-  if(ctx.target&&!CG.min&&!ctx.ask){
+  if(ctx.target&&!isMin&&!ctx.ask){
     try{targetEl=document.querySelector(ctx.target)}catch(e){}
-    if(targetEl&&targetEl.offsetParent!==null){
+    if(targetEl&&targetEl.isConnected&&targetEl.offsetParent!==null){
       CG.curTargetEl=targetEl;
       if(CG.lastTarget!==ctx.target){
         CG.lastTarget=ctx.target;
@@ -3794,29 +3922,30 @@ function renderGuide(){
         CG.userPinned=false;
         cgScrollIfNeeded(targetEl);
       }
-    }else{targetEl=null;CG.curTargetEl=null}
+    }else{targetEl=null;CG.curTargetEl=null;CG.lastTarget=null}
   }else{
     CG.curTargetEl=null;
+    if(!ctx.target)CG.lastTarget=null;
   }
   cgUpdateRing(targetEl);
+
   var actsHtml=(ctx.acts&&ctx.acts.length)?'<div class="cg-acts">'+ctx.acts.map(function(a){
     if(a.copy)return '<button type="button" class="'+a.cls+'" data-copy="'+esc(a.copy)+'">'+esc(a.lbl)+'</button>';
     return '<button type="button" class="'+a.cls+'" data-cg="'+esc(a.act)+'">'+esc(a.lbl)+'</button>';
   }).join('')+'</div>':'';
   var closeBtn=ctx.ask?'':'<button type="button" class="cg-x" data-cg="decline" title="Tutup panduan" aria-label="Tutup panduan">&times;</button>';
-  el.innerHTML=
-    '<div class="cg-handle" id="cgHandle" role="button" tabindex="0" title="Geser untuk memindahkan · Klik untuk buka/tutup chat" aria-label="Maskot panduan Neyra">'+
-      '<span class="cg-emote" aria-hidden="true">'+(ctx.cheer?'✦':'')+'</span>'+
-      cgMascotHtml(ctx.mood)+
-      '<span class="cg-steps" aria-hidden="true"><i></i><i></i><i></i></span>'+
-    '</div>'+
-    '<div class="cg-bubble">'+closeBtn+'<p class="cg-msg">'+ctx.msg+'</p>'+actsHtml+'</div>';
-  cgMountRobot(el);
-  if(wasHidden||!CG.pos)cgApplyPos();
+  if(CG.bubbleEl){
+    CG.bubbleEl.innerHTML=closeBtn+'<p class="cg-msg">'+ctx.msg+'</p>'+actsHtml;
+  }
+  if(wasHidden||!CG.pos)CG.pos=cgApplyPos();
   if(targetEl&&targetChanged){
-    setTimeout(function(){cgUpdateRing(targetEl);cgWalkTo(targetEl)},260);
+    clearTimeout(CG.walkDelayT);
+    CG.walkDelayT=setTimeout(function(){
+      cgUpdateRing(targetEl);
+      cgWalkTo(targetEl);
+    },260);
   }else{
-    cgApplyPos();
+    CG.pos=cgApplyPos()||CG.pos;
     requestAnimationFrame(function(){cgUpdateRing(CG.curTargetEl)});
   }
 }
@@ -3824,19 +3953,36 @@ function cgReposition(){
   if(CG.raf)return;
   CG.raf=requestAnimationFrame(function(){
     CG.raf=0;
-    if(CG.curTargetEl){
+    var el=$('cuteGuide');if(!el||el.hidden)return;
+    if(CG.curTargetEl&&!CG.curTargetEl.isConnected&&CG.lastTarget){
+      try{CG.curTargetEl=document.querySelector(CG.lastTarget)}catch(e){CG.curTargetEl=null}
+    }
+    if(CG.curTargetEl&&CG.curTargetEl.isConnected){
       cgUpdateRing(CG.curTargetEl);
-      if(!CG.userPinned&&!$('cuteGuide').classList.contains('is-dragging')&&!$('cuteGuide').classList.contains('is-walking')){
+      if(!CG.userPinned&&!el.classList.contains('is-dragging')&&!el.classList.contains('is-walking')&&!document.body.classList.contains('typing')){
         var dest=cgSpotAnchor(CG.curTargetEl);
-        if(dest)CG.pos=cgApplyPos(dest);
+        if(dest){CG.pos=cgApplyPos(dest);return}
       }
     }else{
-      cgApplyPos();
+      cgUpdateRing(null);
     }
+    CG.pos=cgApplyPos()||CG.pos;
   });
 }
 window.addEventListener('scroll',cgReposition,{passive:true});
 window.addEventListener('resize',cgReposition,{passive:true});
+window.addEventListener('orientationchange',function(){setTimeout(cgReposition,180)},{passive:true});
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',cgReposition,{passive:true});
+  window.visualViewport.addEventListener('scroll',cgReposition,{passive:true});
+}
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden){
+    var el=$('cuteGuide');
+    if(el)el.classList.remove('is-walking','walk-l','is-dragging','is-arrived');
+    cgReposition();
+  }
+});
 
 // Pointer drag & tap handler for #cuteGuide mascot
 (function(){
@@ -3844,8 +3990,7 @@ window.addEventListener('resize',cgReposition,{passive:true});
   var dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0,pid=null;
   el.addEventListener('pointerdown',function(e){
     var h=e.target.closest('#cgHandle');if(!h)return;
-    clearTimeout(CG.walkT);clearTimeout(CG.arriveT);
-    el.classList.remove('is-walking','is-arrived','walk-l');
+    cgStopWalk();
     dragging=true;moved=false;pid=e.pointerId;
     sx=e.clientX;sy=e.clientY;
     var r=el.getBoundingClientRect();ox=r.left;oy=r.top;
@@ -3866,19 +4011,39 @@ window.addEventListener('resize',cgReposition,{passive:true});
     el.style.top=p.y+'px';
     CG.pos=p;
   });
-  function endDrag(e){
+  function endDrag(e,cancelled){
     if(!dragging||(e&&e.pointerId!==pid))return;
     dragging=false;pid=null;
+    if(cancelled){
+      clearTimeout(CG.dragReopenT);
+      el.classList.remove('is-dragging');
+      CG.pos=cgApplyPos()||CG.pos;
+      return;
+    }
     if(moved){
+      // On narrow mobile, snap gently to left or right edge if dropped in middle so bubble never clips
+      var vp=cgVp();
+      if(vp.w<=640&&CG.pos){
+        var mid=vp.ox+(vp.w-50)/2;
+        if(CG.pos.x>vp.ox+70&&CG.pos.x<vp.ox+vp.w-120){
+          CG.pos.x=(CG.pos.x<mid)?(vp.ox+10):(vp.ox+vp.w-60);
+        }
+      }
+      CG.pos=cgApplyPos(CG.pos)||CG.pos;
       cgSave();
-      cgApplyPos();
-      CG.dragReopenT=setTimeout(function(){el.classList.remove('is-dragging')},220);
+      CG.dragReopenT=setTimeout(function(){el.classList.remove('is-dragging')},200);
     }else{
       if(CG.choice==='yes'){CG.min=!CG.min;cgSave();renderGuide()}
     }
   }
-  el.addEventListener('pointerup',endDrag);
-  el.addEventListener('pointercancel',endDrag);
+  el.addEventListener('pointerup',function(e){endDrag(e,false)});
+  el.addEventListener('pointercancel',function(e){endDrag(e,true)});
+  el.addEventListener('keydown',function(e){
+    if((e.key==='Enter'||e.key===' ')&&e.target.closest('#cgHandle')){
+      e.preventDefault();
+      if(CG.choice==='yes'){CG.min=!CG.min;cgSave();renderGuide()}
+    }
+  });
   el.addEventListener('click',function(e){
     var b=e.target.closest('[data-cg]');if(!b)return;
     var a=b.getAttribute('data-cg');
