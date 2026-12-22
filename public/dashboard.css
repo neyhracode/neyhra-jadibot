@@ -717,16 +717,65 @@ input,textarea,select{scroll-margin-bottom:108px}
 .tpl-foot{margin-top:4px;display:flex}
 .tpl-foot .btn{width:100%}
 
-/* ===== Panduan Interaktif Neyra (Draggable Mascot + Compact Speech Bubble) ===== */
-.cg-ring{position:fixed;z-index:51;pointer-events:none;border-radius:var(--r-l);border:2px solid var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 10%,transparent);transition:top .3s cubic-bezier(.22,1,.36,1),left .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1),height .3s cubic-bezier(.22,1,.36,1);animation:cg-ring-pulse 2s ease-in-out infinite}
+/* ===== Panduan Interaktif Neyra (Walking Animated Mascot + Compact Speech Bubble) ===== */
+.cg-ring{position:fixed;z-index:51;pointer-events:none;border-radius:var(--r-l);border:2px solid var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent);box-shadow:0 0 0 5px color-mix(in srgb,var(--ink) 10%,transparent);transition:top .34s cubic-bezier(.22,1,.36,1),left .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1),height .34s cubic-bezier(.22,1,.36,1);animation:cg-ring-pulse 2s ease-in-out infinite}
 @keyframes cg-ring-pulse{0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 10%,transparent)}50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--ink) 18%,transparent)}}
 
-/* Outer wrapper is pointer-events:none so it NEVER blocks taps on dashboard behind it */
+/* Outer wrapper is pointer-events:none so it NEVER blocks taps behind it */
 .cg{position:fixed;z-index:56;pointer-events:none;width:50px;height:50px}
-.cg-handle{pointer-events:auto;width:50px;height:50px;border-radius:var(--r);background:var(--bg);border:1px solid var(--alt-line);box-shadow:0 10px 26px -10px rgba(0,0,0,.45),inset 0 1px 0 var(--edge);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .16s ease,border-color .16s ease}
+.cg.is-walking{transition:left .68s cubic-bezier(.34,1.18,.44,1),top .68s cubic-bezier(.34,1.18,.44,1)}
+.cg-handle{position:relative;pointer-events:auto;width:50px;height:50px;border-radius:var(--r);background:var(--bg);border:1px solid var(--alt-line);box-shadow:0 10px 26px -10px rgba(0,0,0,.45),inset 0 1px 0 var(--edge);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;animation:cg-idle 2.8s ease-in-out infinite;transition:border-color .16s ease}
 .cg-handle:hover{border-color:var(--ink)}
-.cg.is-dragging .cg-handle{cursor:grabbing;transform:scale(1.06);border-color:var(--ink)}
+.cg.is-dragging .cg-handle{animation:none;cursor:grabbing;transform:scale(1.08) rotate(-4deg);border-color:var(--ink)}
+.cg.is-walking .cg-handle{animation:cg-walk .32s ease-in-out infinite}
+.cg.is-walking.walk-l .cg-handle{animation:cg-walk-l .32s ease-in-out infinite}
+.cg.is-arrived .cg-handle{animation:cg-hop .62s cubic-bezier(.22,1,.36,1)}
+.cg.is-cheer:not(.is-walking):not(.is-dragging) .cg-handle{animation:cg-cheer .7s ease-in-out 2}
 .cg-bot{pointer-events:none;display:grid;place-items:center}
+
+/* Cute animations: gentle idle bob, bouncy waddle walk, arrival hop, happy cheer */
+@keyframes cg-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes cg-walk{
+  0%{transform:translateY(0) rotate(-6deg) scale(1.04,.96)}
+  25%{transform:translateY(-7px) rotate(3deg) scale(.97,1.04)}
+  50%{transform:translateY(0) rotate(7deg) scale(1.04,.96)}
+  75%{transform:translateY(-7px) rotate(-3deg) scale(.97,1.04)}
+  100%{transform:translateY(0) rotate(-6deg) scale(1.04,.96)}
+}
+@keyframes cg-walk-l{
+  0%{transform:translateY(0) rotate(6deg) scale(1.04,.96)}
+  25%{transform:translateY(-7px) rotate(-3deg) scale(.97,1.04)}
+  50%{transform:translateY(0) rotate(-7deg) scale(1.04,.96)}
+  75%{transform:translateY(-7px) rotate(3deg) scale(.97,1.04)}
+  100%{transform:translateY(0) rotate(6deg) scale(1.04,.96)}
+}
+@keyframes cg-hop{
+  0%{transform:translateY(0) scale(1)}
+  30%{transform:translateY(-9px) scale(.95,1.06) rotate(-4deg)}
+  55%{transform:translateY(0) scale(1.07,.93) rotate(2deg)}
+  78%{transform:translateY(-4px) scale(.98,1.02)}
+  100%{transform:translateY(0) scale(1)}
+}
+@keyframes cg-cheer{
+  0%,100%{transform:translateY(0) rotate(0)}
+  25%{transform:translateY(-7px) rotate(-7deg) scale(1.05)}
+  50%{transform:translateY(0) rotate(0)}
+  75%{transform:translateY(-6px) rotate(7deg) scale(1.05)}
+}
+
+/* Tiny sparkle emote above robot on arrival or praise */
+.cg-emote{position:absolute;top:-12px;right:-4px;font-size:12px;line-height:1;color:var(--ink);pointer-events:none;opacity:0;transform:translateY(4px) scale(.7)}
+.cg.is-arrived .cg-emote,.cg.is-cheer .cg-emote{opacity:1;animation:cg-emote-pop .9s ease-out infinite}
+@keyframes cg-emote-pop{0%{opacity:0;transform:translateY(4px) scale(.6)}35%{opacity:1;transform:translateY(-4px) scale(1.1)}100%{opacity:0;transform:translateY(-10px) scale(.8)}}
+
+/* Cute tiny footstep puffs under robot while walking */
+.cg-steps{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none;opacity:0}
+.cg-steps i{width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.cg.is-walking .cg-steps{opacity:.75}
+.cg.is-walking .cg-steps i:nth-child(1){animation:cg-puff .36s ease-in-out infinite 0s}
+.cg.is-walking .cg-steps i:nth-child(2){animation:cg-puff .36s ease-in-out infinite .12s}
+.cg.is-walking .cg-steps i:nth-child(3){animation:cg-puff .36s ease-in-out infinite .24s}
+@keyframes cg-puff{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.25) translateY(-2px)}}
 
 /* Compact speech bubble anchored beside robot, auto-flipped to stay inside viewport */
 .cg-bubble{pointer-events:auto;position:absolute;top:0;left:calc(100% + 10px);width:max-content;max-width:236px;padding:9px 26px 9px 11px;border-radius:var(--r);background:var(--bg);border:1px solid var(--alt-line);box-shadow:0 14px 32px -12px rgba(0,0,0,.45),inset 0 1px 0 var(--edge);display:grid;gap:7px;transform-origin:left top;transition:opacity .18s ease,transform .18s ease}
@@ -737,8 +786,8 @@ input,textarea,select{scroll-margin-bottom:108px}
 .cg.flip-l.flip-u .cg-bubble{transform-origin:right bottom}
 .cg.flip-u .cg-bubble::before{top:auto;bottom:16px}
 
-/* Hide bubble smoothly while dragging or minimized */
-.cg.is-dragging .cg-bubble,.cg.is-min .cg-bubble{opacity:0;transform:scale(.9);pointer-events:none}
+/* Hide bubble smoothly while walking, dragging, or minimized */
+.cg.is-dragging .cg-bubble,.cg.is-walking .cg-bubble,.cg.is-min .cg-bubble{opacity:0;transform:scale(.9);pointer-events:none}
 
 .cg-x{position:absolute;top:5px;right:5px;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--muted);font:600 15px/1 var(--body);display:grid;place-items:center;cursor:pointer}
 .cg-x:hover{color:var(--ink);background:var(--soft)}
@@ -751,4 +800,7 @@ input,textarea,select{scroll-margin-bottom:108px}
  .cg-bubble{max-width:min(212px,calc(100vw - 84px));padding:8px 24px 8px 10px}
  .cg-msg{font-size:11.5px;line-height:1.38}
  .cg-acts .btn{min-height:30px;padding:4px 9px;font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+ .cg.is-walking,.cg-handle,.cg-emote,.cg-steps i,.cg-ring{animation:none!important;transition:none!important}
 }

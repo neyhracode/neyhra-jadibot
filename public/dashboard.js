@@ -3542,8 +3542,8 @@ function applyBotTemplate(tplId,btn){
   else runClassic();
 }
 
-/* ===== Panduan Interaktif Neyra (Draggable Robot Mascot + Compact Speech Bubble) ===== */
-var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0,pos:null,dragReopenT:null};
+/* ===== Panduan Interaktif Neyra (Animated Walking Mascot + Draggable Compact Bubble) ===== */
+var CG={choice:'',min:false,praise:null,praiseT:null,mood:'playful',lastTarget:null,curTargetEl:null,raf:0,formStep:0,pos:null,userPinned:false,dragReopenT:null,walkT:null,arriveT:null};
 try{
   CG.choice=localStorage.getItem('nh_cg_choice')||'';
   CG.min=localStorage.getItem('nh_cg_min')==='1';
@@ -3575,17 +3575,62 @@ function cgDefaultPos(){
   if(vw<=640)return {x:vw-62,y:74};
   return {x:vw-70,y:vh-(MODE==='bot'?86:168)};
 }
-function cgApplyPos(){
+function cgClampPos(x,y){
+  var vw=window.innerWidth,vh=window.innerHeight;
+  var minY=66,maxY=vh-(MODE==='bot'?64:(vw<=640?144:158));
+  return {
+    x:Math.round(Math.max(8,Math.min(vw-58,x))),
+    y:Math.round(Math.max(minY,Math.min(Math.max(minY,maxY),y)))
+  };
+}
+function cgSpotAnchor(targetEl){
+  if(!targetEl)return null;
+  var r=targetEl.getBoundingClientRect();
+  if(!r.width&&!r.height)return null;
+  var vw=window.innerWidth;
+  // Park neatly beside the top-right corner of the spotlighted target (or above-right on narrow mobile)
+  var x,y;
+  if(vw<=640){
+    x=r.right-44;
+    y=r.top-58;
+    if(y<68)y=r.bottom+14;
+  }else{
+    if(r.right+70<vw)x=r.right+16;
+    else if(r.left-70>8)x=r.left-66;
+    else x=r.right-48;
+    y=r.top-8;
+  }
+  return cgClampPos(x,y);
+}
+function cgApplyPos(posObj){
   var el=$('cuteGuide');if(!el||el.hidden)return;
   var vw=window.innerWidth,vh=window.innerHeight;
-  var p=CG.pos||cgDefaultPos();
-  var x=Math.max(8,Math.min(vw-58,p.x));
-  var y=Math.max(64,Math.min(vh-64,p.y));
-  el.style.left=Math.round(x)+'px';
-  el.style.top=Math.round(y)+'px';
-  // Auto-flip bubble so it always opens toward the center of the screen
-  el.classList.toggle('flip-l',x>vw*0.46);
-  el.classList.toggle('flip-u',y>vh*0.62);
+  var p=cgClampPos((posObj||CG.pos||cgDefaultPos()).x,(posObj||CG.pos||cgDefaultPos()).y);
+  el.style.left=p.x+'px';
+  el.style.top=p.y+'px';
+  el.classList.toggle('flip-l',p.x>vw*0.46);
+  el.classList.toggle('flip-u',p.y>vh*0.62);
+  return p;
+}
+function cgWalkTo(targetEl){
+  var el=$('cuteGuide');if(!el||el.hidden||!targetEl||CG.userPinned)return;
+  var dest=cgSpotAnchor(targetEl);if(!dest)return;
+  var curR=el.getBoundingClientRect();
+  var dist=Math.hypot(dest.x-curR.left,dest.y-curR.top);
+  if(dist<18){CG.pos=cgApplyPos(dest);return}
+  clearTimeout(CG.walkT);clearTimeout(CG.arriveT);
+  el.classList.remove('is-arrived');
+  el.classList.toggle('walk-l',dest.x<curR.left);
+  el.classList.add('is-walking');
+  // Trigger smooth CSS transition to the new spot
+  requestAnimationFrame(function(){
+    CG.pos=cgApplyPos(dest);
+  });
+  CG.walkT=setTimeout(function(){
+    el.classList.remove('is-walking','walk-l');
+    el.classList.add('is-arrived');
+    CG.arriveT=setTimeout(function(){el.classList.remove('is-arrived')},850);
+  },680);
 }
 function cgUpdateRing(targetEl){
   var ring=$('cgRing');if(!ring)return;
@@ -3606,7 +3651,7 @@ function cgUpdateRing(targetEl){
 function cgScrollIfNeeded(targetEl){
   if(!targetEl)return;
   var r=targetEl.getBoundingClientRect();
-  var topSafe=82,botSafe=window.innerHeight-110;
+  var topSafe=96,botSafe=window.innerHeight-120;
   if(r.top<topSafe||r.bottom>botSafe){
     try{targetEl.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})}catch(e){}
   }
@@ -3619,7 +3664,7 @@ function guidePraise(msg,mood){
   CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='playful';renderGuide()},5200);
 }
 function replayGuide(){
-  CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();
+  CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;CG.userPinned=false;cgSave();
   if(CUR){setOnbFlag('hide',CUR.id,false);if(APP.page==='profil')renderProfil()}
   guidePraise('Haii~ Neyra balik lagi! Yuk kita mulai pelan-pelan ya~','cheer');
 }
@@ -3634,7 +3679,7 @@ function guideContext(){
   }
   if(CG.choice!=='yes')return {show:false};
   if(CG.praise){
-    return {show:true,mood:CG.mood,msg:CG.praise,acts:[]};
+    return {show:true,mood:CG.mood,cheer:true,msg:CG.praise,acts:[]};
   }
   if(MODE==='bot'&&CUR){
     var b=CUR,conn=b.status==='connected';
@@ -3685,7 +3730,7 @@ function guideContext(){
   if(cur===1){
     if(!$('link').hidden){
       if(linkBot&&linkBot.status==='connected'){
-        return {show:true,mood:'cheer',
+        return {show:true,mood:'cheer',cheer:true,
           target:'#linkOpenBot',
           msg:'HOREE nyambung!! Keren banget~ Yuk buka dashboard!',
           acts:[]};
@@ -3731,15 +3776,19 @@ function renderGuide(){
   var el=$('cuteGuide');if(!el)return;
   var ctx=guideContext();
   if(!ctx||!ctx.show){el.hidden=true;cgClearSpot();CG.lastTarget=null;return}
+  var wasHidden=el.hidden;
   el.hidden=false;
   el.classList.toggle('is-min',CG.min&&!ctx.ask);
-  var targetEl=null;
+  el.classList.toggle('is-cheer',!!ctx.cheer);
+  var targetEl=null,targetChanged=false;
   if(ctx.target&&!CG.min&&!ctx.ask){
     try{targetEl=document.querySelector(ctx.target)}catch(e){}
     if(targetEl&&targetEl.offsetParent!==null){
       CG.curTargetEl=targetEl;
       if(CG.lastTarget!==ctx.target){
         CG.lastTarget=ctx.target;
+        targetChanged=true;
+        CG.userPinned=false;
         cgScrollIfNeeded(targetEl);
       }
     }else{targetEl=null;CG.curTargetEl=null}
@@ -3753,18 +3802,34 @@ function renderGuide(){
   }).join('')+'</div>':'';
   var closeBtn=ctx.ask?'':'<button type="button" class="cg-x" data-cg="decline" title="Tutup panduan" aria-label="Tutup panduan">&times;</button>';
   el.innerHTML=
-    '<div class="cg-handle" id="cgHandle" role="button" tabindex="0" title="Geser untuk memindahkan · Klik untuk buka/tutup chat" aria-label="Maskot panduan Neyra">'+cgMascotHtml(ctx.mood)+'</div>'+
+    '<div class="cg-handle" id="cgHandle" role="button" tabindex="0" title="Geser untuk memindahkan · Klik untuk buka/tutup chat" aria-label="Maskot panduan Neyra">'+
+      '<span class="cg-emote" aria-hidden="true">'+(ctx.cheer?'✦':'')+'</span>'+
+      cgMascotHtml(ctx.mood)+
+      '<span class="cg-steps" aria-hidden="true"><i></i><i></i><i></i></span>'+
+    '</div>'+
     '<div class="cg-bubble">'+closeBtn+'<p class="cg-msg">'+ctx.msg+'</p>'+actsHtml+'</div>';
   cgMountRobot(el);
-  cgApplyPos();
-  requestAnimationFrame(function(){cgUpdateRing(CG.curTargetEl)});
+  if(wasHidden||!CG.pos)cgApplyPos();
+  if(targetEl&&targetChanged){
+    setTimeout(function(){cgUpdateRing(targetEl);cgWalkTo(targetEl)},260);
+  }else{
+    cgApplyPos();
+    requestAnimationFrame(function(){cgUpdateRing(CG.curTargetEl)});
+  }
 }
 function cgReposition(){
   if(CG.raf)return;
   CG.raf=requestAnimationFrame(function(){
     CG.raf=0;
-    if(CG.curTargetEl)cgUpdateRing(CG.curTargetEl);
-    cgApplyPos();
+    if(CG.curTargetEl){
+      cgUpdateRing(CG.curTargetEl);
+      if(!CG.userPinned&&!$('cuteGuide').classList.contains('is-dragging')&&!$('cuteGuide').classList.contains('is-walking')){
+        var dest=cgSpotAnchor(CG.curTargetEl);
+        if(dest)CG.pos=cgApplyPos(dest);
+      }
+    }else{
+      cgApplyPos();
+    }
   });
 }
 window.addEventListener('scroll',cgReposition,{passive:true});
@@ -3776,6 +3841,8 @@ window.addEventListener('resize',cgReposition,{passive:true});
   var dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0,pid=null;
   el.addEventListener('pointerdown',function(e){
     var h=e.target.closest('#cgHandle');if(!h)return;
+    clearTimeout(CG.walkT);clearTimeout(CG.arriveT);
+    el.classList.remove('is-walking','is-arrived','walk-l');
     dragging=true;moved=false;pid=e.pointerId;
     sx=e.clientX;sy=e.clientY;
     var r=el.getBoundingClientRect();ox=r.left;oy=r.top;
@@ -3786,16 +3853,15 @@ window.addEventListener('resize',cgReposition,{passive:true});
     var dx=e.clientX-sx,dy=e.clientY-sy;
     if(!moved&&Math.hypot(dx,dy)>5){
       moved=true;
+      CG.userPinned=true;
       clearTimeout(CG.dragReopenT);
       el.classList.add('is-dragging');
     }
     if(!moved)return;
-    var vw=window.innerWidth,vh=window.innerHeight;
-    var nx=Math.max(8,Math.min(vw-58,ox+dx));
-    var ny=Math.max(64,Math.min(vh-64,oy+dy));
-    el.style.left=Math.round(nx)+'px';
-    el.style.top=Math.round(ny)+'px';
-    CG.pos={x:nx,y:ny};
+    var p=cgClampPos(ox+dx,oy+dy);
+    el.style.left=p.x+'px';
+    el.style.top=p.y+'px';
+    CG.pos=p;
   });
   function endDrag(e){
     if(!dragging||(e&&e.pointerId!==pid))return;
@@ -3805,7 +3871,6 @@ window.addEventListener('resize',cgReposition,{passive:true});
       cgApplyPos();
       CG.dragReopenT=setTimeout(function(){el.classList.remove('is-dragging')},220);
     }else{
-      // Clean tap on robot mascot toggles bubble visibility
       if(CG.choice==='yes'){CG.min=!CG.min;cgSave();renderGuide()}
     }
   }
@@ -3814,7 +3879,7 @@ window.addEventListener('resize',cgReposition,{passive:true});
   el.addEventListener('click',function(e){
     var b=e.target.closest('[data-cg]');if(!b)return;
     var a=b.getAttribute('data-cg');
-    if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;cgSave();guidePraise('Yeay makasih!! Ikutin kotak yang aku sorot ya~','cheer')}
+    if(a==='cg_accept'){CG.choice='yes';CG.min=false;CG.lastTarget=null;CG.formStep=0;CG.userPinned=false;cgSave();guidePraise('Yeay makasih!! Ikutin aku ya~','cheer')}
     else if(a==='cg_decline'||a==='decline'){CG.choice='no';CG.min=false;CG.praise=null;cgClearSpot();cgSave();renderGuide();toast('Tutorial dilewati — bisa diulang dari Profil atau Pengaturan')}
     else if(a==='min'||a==='cg_min'){CG.min=true;cgClearSpot();cgSave();renderGuide()}
     else if(a==='cg_goto_create'){CG.formStep=0;select(1)}
