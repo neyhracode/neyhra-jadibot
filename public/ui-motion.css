@@ -584,18 +584,18 @@ dialog[open]::backdrop {
   to { opacity: 1; transform: none; }
 }
 @keyframes nhAppIn {
-  from { opacity: 0; transform: translateY(12px) scale(.99); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes nhCrumbIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-.nh-slide-r { animation: nhSlideR .3s var(--ease-out) both !important; }
-.nh-slide-l { animation: nhSlideL .3s var(--ease-out) both !important; }
-.nh-sub-in  { animation: nhSubIn  .28s var(--ease-out) both !important; }
-.nh-app-in  { animation: nhAppIn  .32s var(--ease-out) both !important; }
-.nh-crumb-in { animation: nhCrumbIn .22s var(--ease-out) both; }
+.nh-slide-r { animation: nhSlideR .3s var(--ease-out) backwards !important; }
+.nh-slide-l { animation: nhSlideL .3s var(--ease-out) backwards !important; }
+.nh-sub-in  { animation: nhSubIn  .28s var(--ease-out) backwards !important; }
+.nh-app-in  { animation: nhAppIn  .24s var(--ease-out) backwards !important; }
+.nh-crumb-in { animation: nhCrumbIn .22s var(--ease-out) backwards; }
 .side-nav a {
   transition: background-color .18s ease, color .18s ease, transform .18s var(--ease-out), box-shadow .18s ease;
 }

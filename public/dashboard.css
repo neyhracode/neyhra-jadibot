@@ -654,6 +654,8 @@ input,textarea,select{scroll-margin-bottom:108px}
  .resp-sw::after{width:12px;height:12px;transform:translateX(10px)}
 }
 @media (max-width:440px){
+ .app-top{padding-left:12px;padding-right:12px;gap:6px}
+ .app-top-r{gap:6px}
  .grow .sw>span:last-child{display:none}
 }
 
@@ -804,3 +806,4 @@ input,textarea,select{scroll-margin-bottom:108px}
 @media (prefers-reduced-motion:reduce){
  .cg.is-walking,.cg-handle,.cg-emote,.cg-steps i,.cg-ring{animation:none!important;transition:none!important}
 }
+body.side-open .cg,body.side-open .cg-ring{opacity:0;pointer-events:none;transition:opacity .15s ease}
