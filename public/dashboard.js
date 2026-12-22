@@ -644,6 +644,7 @@ function renderBots(){
     $('botSum').textContent=n?n+' bot · '+on+' terhubung':'Belum ada bot yang dibuat.';
   }
   if(ME)renderProfile();
+  renderGuide();
 }
 var loadSeq=0,BOT_CACHE={mine:null,all:null};
 function filterBotsLocal(list,sc){
@@ -926,6 +927,7 @@ function showLink(bot,link,reqCode){
   h+='<div class="row-act" id="linkActs" style="margin-top:16px"><button type="button" class="btn alt block" id="linkDone">Kembali ke daftar bot</button></div>';
   box.innerHTML=h;box.hidden=false;$('form').hidden=true;
   $('linkDone').addEventListener('click',function(){stopPoll();stopLinkTimer();closeLink();select(0)});
+  guidePraise('Yeayy bot "'+bot.name+'" udah jadi!! Keren banget sih kamu~ Sekarang tautkan WhatsApp-nya ya, aku tungguin di sini!');
   if(bot.status==='connected'){
     linkConnected();
   }else{
@@ -958,6 +960,7 @@ function linkConnected(){
     $('linkDone').addEventListener('click',function(){stopPoll();stopLinkTimer();closeLink();select(0)});
   }
   loadBots();
+  guidePraise('HOREE!! WhatsApp berhasil nyambung!! Keren banget deh kamu~ Yuk buka dashboard bot-nya!');
 }
 function startPoll(id){
   stopPoll();
@@ -1426,6 +1429,7 @@ function closeBot(){
   stopConPoll();
   MODE='home';CUR=null;$('app').hidden=true;if($('maintBar'))$('maintBar').hidden=true;if($('quickPauseBtn'))$('quickPauseBtn').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
   if(window.UIMotion){UIMotion.animateIn(document.querySelector('main.container'),'nh-app-in');UIMotion.pulseRoute()}
+  renderGuide();
 }
 function renderTopPause(){
   var btn=$('quickPauseBtn');if(!btn)return;
@@ -1490,6 +1494,7 @@ function setPage(k){
   window.scrollTo(0,0);APP.edit=null;APP.q='';APP.selCat=null;
   if(mobile())setSide(false);
   renderPage(k);
+  renderGuide();
 }
 function renderPage(k){({profil:renderProfil,plugins:renderPlugins,commands:renderCommands,ai:renderAi,leaderboard:renderLb,custom:renderCustom,premium:renderPremium,console:renderConsole,pengaturan:renderSettings,catalog:renderStoreCatalog,payment:renderStorePayment,storecfg:renderStoreConfig,storecmds:renderStoreCmds})[k]()}
 if($('apRefresh'))$('apRefresh').addEventListener('click',function(){
@@ -2337,7 +2342,7 @@ function loadGroups(force){
     if(A!==APP)return;A.groups=(r&&r.groups)||[];A.synced=(r&&r.synced_at)||new Date().toISOString();A.gerr=null;
   }).catch(function(e){
     if(A!==APP)return;A.gerr=e.message;if(!A.groups)A.groups=[];
-  }).then(function(){if(A===APP)rerender()});
+  }).then(function(){if(A===APP){rerender();renderGuide()}});
 }
 function gav(g){
   if(g.global)return '<span class="gav glob">'+ic('globe')+'</span>';
@@ -3460,14 +3465,255 @@ function renderPremium(){
 }
 
 /* 6. Pengaturan */
+/* ===== Template Bot Siap Pakai ===== */
+var BOT_TEMPLATES={
+  classic:[
+    {id:'classic_starter',name:'Pemula & Santai',badge:'Rekomendasi',
+     desc:'Cocok buat grup tongkrongan — stiker, menu, AI, sapaan otomatis, dan AFK langsung aktif.',
+     tags:['Menu','Stiker','Brat','Welcome','AFK','AI'],
+     keys:['menu','ping','info','sticker','brat','welcome','goodbye','afk','ai']},
+    {id:'classic_guard',name:'Grup Aman & Rapi',badge:'Moderasi',
+     desc:'Fokus jaga grup tetap tertib dengan anti-link, anti-spam, moderator, dan tagall.',
+     tags:['Anti-Link','Anti-Spam','Moderator','Welcome','Tagall'],
+     keys:['menu','ping','info','welcome','goodbye','antilink','antispam','moderator','tagall','afk']},
+    {id:'classic_fun',name:'Hiburan & Downloader',badge:'Lengkap',
+     desc:'Biar grup makin seru: download TikTok/YT/Pinterest, game, quotes, dan leaderboard.',
+     tags:['TikTok / YT','Pinterest','Stiker','AI','Fun','Leaderboard'],
+     keys:['menu','ping','info','sticker','brat','ai','pinterest','tiktok','ytdl','fun','quotes','leaderboard','level','rank']}
+  ],
+  store:[
+    {id:'store_ready',name:'Toko Siap Jualan',badge:'Rekomendasi',
+     desc:'Semua perintah toko aktif, QRIS menyala, dan notifikasi grup aktif supaya pelanggan cepat dilayani.',
+     tags:['Semua Cmd Toko','QRIS Aktif','Notif Grup'],
+     store:{disabledCmds:[],qrisEnabled:true,groupNotifyEnabled:true}},
+    {id:'store_simple',name:'Toko Simpel & Tenang',badge:'Minimalis',
+     desc:'Fokus katalog & pembayaran QRIS saja tanpa notifikasi keluar-masuk grup.',
+     tags:['Semua Cmd Toko','QRIS Aktif','Tanpa Notif Grup'],
+     store:{disabledCmds:[],qrisEnabled:true,groupNotifyEnabled:false}}
+  ]
+};
+function getAppliedTpl(id){try{return localStorage.getItem('nh_tpl_'+(id||''))||''}catch(e){return ''}}
+function setAppliedTpl(id,tid){try{if(tid)localStorage.setItem('nh_tpl_'+(id||''),tid);else localStorage.removeItem('nh_tpl_'+(id||''))}catch(e){}}
+function templatesCardHtml(b){
+  var store=isStoreBot(b),list=store?BOT_TEMPLATES.store:BOT_TEMPLATES.classic;
+  var applied=getAppliedTpl(b.id),conn=b.status==='connected';
+  return '<div class="card" id="tplCard" style="margin-bottom:16px">'+
+    '<div class="sec-h"><div><h2>Template Bot Siap Pakai</h2><p class="hint" style="margin-top:4px">Bingung mulai atur fitur dari mana? Pilih satu template di bawah — langsung diatur otomatis sekali klik.</p></div></div>'+
+    (!conn?'<p class="hint" style="margin-top:10px">Tautkan WhatsApp terlebih dahulu agar template bisa langsung diterapkan ke bot.</p>':'')+
+    '<div class="tpl-grid">'+list.map(function(t){
+      var isOn=applied===t.id;
+      return '<div class="tpl-item'+(isOn?' is-on':'')+'">'+
+        '<div class="tpl-top"><b>'+esc(t.name)+'</b><span class="tg'+(isOn||t.badge==='Rekomendasi'?' pr':'')+'">'+(isOn?'Terpasang ✓':esc(t.badge))+'</span></div>'+
+        '<p class="tpl-desc">'+esc(t.desc)+'</p>'+
+        '<div class="tags">'+t.tags.map(function(x){return '<span class="tg">'+esc(x)+'</span>'}).join('')+'</div>'+
+        '<div class="tpl-foot"><button type="button" class="btn '+(isOn?'alt ':'')+'sm" data-tpl="'+esc(t.id)+'"'+(conn?'':' disabled')+'>'+(isOn?'Terapkan ulang':'Pakai template ini')+'</button></div>'+
+      '</div>';
+    }).join('')+'</div></div>';
+}
+function applyBotTemplate(tplId,btn){
+  if(!CUR||CUR.status!=='connected')return;
+  var store=isStoreBot(CUR),list=store?BOT_TEMPLATES.store:BOT_TEMPLATES.classic;
+  var tpl=list.filter(function(x){return x.id===tplId})[0];
+  if(!tpl)return;
+  btn.disabled=true;btn.setAttribute('aria-busy','true');
+  var done=function(){
+    setAppliedTpl(CUR.id,tpl.id);
+    toast('Template "'+tpl.name+'" berhasil diterapkan!');
+    renderSettings();
+    guidePraise('Wihhh mantap banget!! Template "'+tpl.name+'" udah terpasang rapi, kamu jago deh~');
+  };
+  if(store){
+    api.setStoreSettings(CUR.id,tpl.store).then(function(){
+      APP.store=null;APP.storeScope=null;done();
+    }).catch(function(err){btn.disabled=false;btn.removeAttribute('aria-busy');toast(err.message)});
+    return;
+  }
+  var runClassic=function(){
+    var allPool=PLUGINS.concat(COMMANDS.filter(function(x){return !x.parent}));
+    var avail={};allPool.forEach(function(x){avail[x.key]=true});
+    var keys=tpl.keys.filter(function(k){return avail[k]});
+    if(!keys.length)keys=tpl.keys.slice();
+    api.setPluginsBulk(CUR.id,GLOBAL_GID,true,keys).then(function(){
+      APP.plug={};done();
+    }).catch(function(err){btn.disabled=false;btn.removeAttribute('aria-busy');toast(err.message)});
+  };
+  if(!CATALOG_LOADED){loadCatalog(false).then(runClassic).catch(runClassic)}
+  else runClassic();
+}
+
+/* ===== Panduan Interaktif Neyra (Cute Guide Companion) ===== */
+var CG={min:false,off:false,praise:null,praiseT:null,mood:'happy',createStep:0};
+try{
+  CG.min=localStorage.getItem('nh_cg_min')==='1';
+  CG.off=localStorage.getItem('nh_cg_off')==='1';
+}catch(e){}
+function cgSave(){try{localStorage.setItem('nh_cg_min',CG.min?'1':'0');localStorage.setItem('nh_cg_off',CG.off?'1':'0')}catch(e){}}
+function cgAvatar(mood){
+  var eyes=mood==='cheer'
+    ?'<path d="M13 18.5c1-2 3-2 4 0M23 18.5c1-2 3-2 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+    :(mood==='wink'
+      ?'<circle cx="15" cy="18.5" r="1.9" fill="currentColor"/><path d="M23 18.5c1-1.7 3-1.7 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      :'<circle cx="15" cy="18.5" r="2" fill="currentColor"/><circle cx="25" cy="18.5" r="2" fill="currentColor"/><circle cx="15.7" cy="17.8" r=".65" fill="var(--on-ink)"/><circle cx="25.7" cy="17.8" r=".65" fill="var(--on-ink)"/>');
+  var mouth=mood==='cheer'
+    ?'<path d="M16.5 23.2c1.2 2.4 5.8 2.4 7 0z" fill="currentColor"/>'
+    :'<path d="M17.5 23.5c1.3 1.6 3.7 1.6 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+  return '<svg class="cg-av" viewBox="0 0 40 40" aria-hidden="true">'+
+    '<path d="M15 9.5L11.5 6l4.5-.5L20 9l4-3.5 4.5.5L25 9.5z" fill="#f472b6" opacity=".88"/>'+
+    '<rect x="7" y="10" width="26" height="22" rx="10" fill="var(--glass-hi)" stroke="currentColor" stroke-width="1.8"/>'+
+    eyes+
+    '<ellipse cx="11.8" cy="22" rx="2.3" ry="1.3" fill="#fb7185" opacity=".45"/>'+
+    '<ellipse cx="28.2" cy="22" rx="2.3" ry="1.3" fill="#fb7185" opacity=".45"/>'+
+    mouth+
+    (mood==='cheer'?'<path d="M34 7l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#f59e0b"/>':'')+
+  '</svg>';
+}
+function guidePraise(msg,mood){
+  if(CG.off)return;
+  CG.praise=msg;CG.mood=mood||'cheer';CG.min=false;cgSave();
+  clearTimeout(CG.praiseT);
+  renderGuide();
+  CG.praiseT=setTimeout(function(){CG.praise=null;CG.mood='happy';renderGuide()},5800);
+}
+function guideContext(){
+  if(CG.praise){
+    return {show:true,mood:CG.mood,title:'Neyra · Yeay!',msg:CG.praise,acts:[]};
+  }
+  if(MODE==='bot'&&CUR){
+    var b=CUR,conn=b.status==='connected';
+    var groups=Array.isArray(APP.groups)?APP.groups:null;
+    var hasG=!!(groups&&groups.length);
+    var anyOn=!!(groups&&groups.some(function(g){return g.enabled}));
+    var hasTpl=!!getAppliedTpl(b.id);
+    var tested=getOnbFlag('test',b.id);
+    if(!conn){
+      return {show:true,mood:'wink',title:'Neyra · Langkah 1',
+        msg:'Bot-nya belum nyambung ke WhatsApp nih~ Yuk tautkan dulu biar bisa langsung dipakai!',
+        acts:[{lbl:b.status==='pending'?'Lihat kode / QR':'Pairing ulang',cls:'btn sm',act:b.status==='pending'?'cg_link':'cg_repair'}]};
+    }
+    if(groups!==null&&!hasG){
+      return {show:true,mood:'happy',title:'Neyra · Langkah 2',
+        msg:'Hebat, WhatsApp udah nyambung! Sekarang masukin nomor bot ke grup WA kamu, lalu klik Perbarui ya~',
+        acts:[{lbl:'Perbarui grup',cls:'btn sm',act:'cg_refresh'}]};
+    }
+    if(hasG&&!anyOn){
+      return {show:true,mood:'cheer',title:'Neyra · Langkah 3',
+        msg:'Yeay udah masuk ke '+groups.length+' grup! Tinggal nyalain sakelarnya biar bot mulai balas~ Mau aku bantu nyalain semua?',
+        acts:[{lbl:'Nyalain semua grup',cls:'btn sm',act:'cg_gall_on'}]};
+    }
+    if(anyOn&&!hasTpl){
+      return {show:true,mood:'cheer',title:'Neyra · Tips Cepat',
+        msg:'Keren banget!! Bot-nya udah aktif di grup~ Mau langsung pasang Template Siap Pakai biar gak perlu atur satu-satu?',
+        acts:[{lbl:'Pilih Template',cls:'btn sm',act:'cg_tpl'},{lbl:'Nanti aja',cls:'btn alt sm',act:'cg_min'}]};
+    }
+    if(anyOn&&!tested){
+      var ex=PFX()+'menu';
+      return {show:true,mood:'happy',title:'Neyra · Langkah Terakhir',
+        msg:'Asikk udah siap tempur! Coba kirim <code>'+esc(ex)+'</code> di grup WA kamu ya, terus klik kalau udah berhasil~',
+        acts:[{lbl:'Salin '+ex,cls:'btn alt sm',copy:ex},{lbl:'Udah jalan!',cls:'btn sm',act:'cg_tested'}]};
+    }
+    return {show:false};
+  }
+  // Home mode: show on Tab 1 ("Buat bot") or Pairing screen, or when user has 0 bots on Tab 0
+  if(cur===1){
+    if(!$('link').hidden){
+      if(linkBot&&linkBot.status==='connected'){
+        return {show:true,mood:'cheer',title:'Neyra · Berhasil!!',
+          msg:'HOREE! WhatsApp berhasil nyambung!! Keren banget sih kamu~ Yuk buka dashboard bot-nya sekarang!',
+          acts:[]};
+      }
+      return {show:true,mood:'wink',title:'Neyra · Tautkan WA',
+        msg:'Yeay bot-nya udah siap! Sekarang masukin kode atau scan QR di WhatsApp kamu ya, aku tungguin di sini~',
+        acts:[]};
+    }
+    var nm=($('fName')?$('fName').value.trim():'');
+    var numOk=method()==='qr'||okPhone(readPhoneSplit($('fNumber')));
+    if(nm.length>=3&&numOk){
+      return {show:true,mood:'cheer',title:'Neyra · Siap dibuat!',
+        msg:'Ih nama "'+esc(nm)+'" bagus banget!! Semuanya udah rapi, tinggal klik tombol Buat bot di bawah ya~',
+        acts:[]};
+    }
+    if(nm.length>=3){
+      return {show:true,mood:'happy',title:'Neyra · Bagus!',
+        msg:'Wah nama "'+esc(nm)+'" lucu banget! Lanjut isi nomor WhatsApp yang mau dijadiin bot ya~',
+        acts:[]};
+    }
+    return {show:true,mood:'happy',title:'Neyra · Panduan Pemula',
+      msg:'Haii~ Aku Neyra! Yuk bikin bot pertamamu bareng, gampang banget kok. Pilih mode Classic/Store lalu kasih nama bot-nya ya~',
+      acts:[]};
+  }
+  if(cur===0&&BOTS_LOADED&&!BOTS.length){
+    return {show:true,mood:'happy',title:'Neyra · Halo!',
+      msg:'Haii~ Belum ada bot nih! Yuk bikin bot pertamamu, nanti aku pandu pelan-pelan sampai jalan~',
+      acts:[{lbl:'Buat bot sekarang',cls:'btn sm',act:'cg_goto_create'}]};
+  }
+  return {show:false};
+}
+function renderGuide(){
+  var el=$('cuteGuide');if(!el)return;
+  if(CG.off){el.hidden=true;return}
+  var ctx=guideContext();
+  if(!ctx||!ctx.show){el.hidden=true;return}
+  el.hidden=false;
+  el.classList.toggle('in-home',MODE!=='bot');
+  el.classList.toggle('is-min',CG.min);
+  if(CG.min){
+    el.innerHTML='<button type="button" class="cg-pill" data-cg="open" aria-label="Buka panduan Neyra">'+cgAvatar(ctx.mood)+'<span>Panduan Neyra</span></button>';
+    return;
+  }
+  var actsHtml=(ctx.acts&&ctx.acts.length)?'<div class="cg-acts">'+ctx.acts.map(function(a){
+    if(a.copy)return '<button type="button" class="'+a.cls+'" data-copy="'+esc(a.copy)+'">'+esc(a.lbl)+'</button>';
+    return '<button type="button" class="'+a.cls+'" data-cg="'+esc(a.act)+'">'+esc(a.lbl)+'</button>';
+  }).join('')+'</div>':'';
+  el.innerHTML='<div class="cg-card">'+
+    '<div class="cg-top">'+cgAvatar(ctx.mood)+
+      '<div class="cg-head"><b>'+esc(ctx.title)+'</b><span class="cg-sub">Asisten pemula</span></div>'+
+      '<div class="cg-ctrl"><button type="button" class="cg-ic" data-cg="min" title="Kecilkan" aria-label="Kecilkan panduan">&minus;</button><button type="button" class="cg-ic" data-cg="off" title="Sembunyikan panduan" aria-label="Sembunyikan panduan">&times;</button></div>'+
+    '</div>'+
+    '<p class="cg-msg">'+ctx.msg+'</p>'+actsHtml+
+  '</div>';
+}
+if($('cuteGuide'))$('cuteGuide').addEventListener('click',function(e){
+  var b=e.target.closest('[data-cg]');if(!b)return;
+  var a=b.getAttribute('data-cg');
+  if(a==='open'){CG.min=false;cgSave();renderGuide()}
+  else if(a==='min'){CG.min=true;cgSave();renderGuide()}
+  else if(a==='off'){CG.off=true;cgSave();renderGuide();toast('Panduan Neyra disembunyikan (bisa dinyalakan lagi di Pengaturan)')}
+  else if(a==='cg_goto_create'){select(1)}
+  else if(a==='cg_link'&&CUR){var bb=CUR;closeBot();openLink(bb.id)}
+  else if(a==='cg_repair'&&CUR){triggerRepair(CUR,'pairing',b)}
+  else if(a==='cg_refresh'&&CUR){
+    b.disabled=true;
+    loadGroups(true).then(function(){
+      toast(APP.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui');
+      renderGuide();
+    });
+  }else if(a==='cg_gall_on'&&CUR){
+    b.disabled=true;
+    api.setAllGroups(CUR.id,true).then(function(){
+      (APP.groups||[]).forEach(function(x){x.enabled=true});APP.edit=null;
+      if(APP.page==='profil')renderProfil();
+      guidePraise('Yeay!! Semua grup udah aktif, keren banget sih kamu~ Sekarang bot siap balas di grup!');
+    }).catch(function(err){b.disabled=false;toast(err.message)});
+  }else if(a==='cg_tpl'&&CUR){
+    openHash(CUR.id,'pengaturan');
+    setTimeout(function(){var tc=$('tplCard');if(tc&&tc.scrollIntoView)tc.scrollIntoView({behavior:'smooth',block:'start'})},120);
+  }else if(a==='cg_tested'&&CUR){
+    setOnbFlag('test',CUR.id,true);
+    if(APP.page==='profil')renderProfil();
+    guidePraise('HOREE!! Kamu cepet banget pahamnya, bangga deh~ Selamat pakai bot barumu ya!');
+  }
+});
+if($('fName'))$('fName').addEventListener('input',function(){if(cur===1)renderGuide()});
+if($('fNumber'))$('fNumber').addEventListener('input',function(){if(cur===1)renderGuide()});
+
 function renderSettings(){
   var b=CUR;
   var curPrefixes=(Array.isArray(b.prefixes)?b.prefixes:[]).slice();
   var curOwners=botOwners(b).slice();
   var curMode=isStoreBot(b)?'store':'classic';
   $('ab-pengaturan').innerHTML=
-    '<div class="card"><h2>Pengaturan Bot</h2>'+
-    '<p class="hint" style="margin-top:4px">Ubah nama bot, mode bot (Classic / Store), prefix, dan daftar nomor owner.</p>'+
+    templatesCardHtml(b)+
+    '<div class="card"><div class="sec-h"><div><h2>Pengaturan Bot</h2><p class="hint" style="margin-top:4px">Ubah nama bot, mode bot (Classic / Store), prefix, dan daftar nomor owner.</p></div>'+(CG.off?'<button type="button" class="btn alt sm" data-ap="cg_show">Tampilkan Panduan Neyra</button>':'')+'</div>'+
     '<form id="botSetForm" class="stack" style="margin-top:16px" novalidate>'+
       '<div><label class="lab" for="setName">Nama bot</label><input class="inp" id="setName" maxlength="24" value="'+esc(b.name)+'"></div>'+
       '<div><span class="lab" id="setModeLab">Mode bot</span>'+
@@ -3591,16 +3837,19 @@ function renderSettings(){
 /* Aksi di halaman bot */
 $('app').addEventListener('click',function(e){
   var sw=e.target.closest('.apsw');if(sw){showPlans(sw.getAttribute('data-plans'),'aplans','.apsw');return}
+  var tplBtn=e.target.closest('[data-tpl]');if(tplBtn&&CUR){applyBotTemplate(tplBtn.getAttribute('data-tpl'),tplBtn);return}
   var btn=e.target.closest('[data-ap]');if(!btn||!CUR||btn.getAttribute('aria-busy')==='true')return;
   var a=btn.getAttribute('data-ap'),card=btn.closest('.plug'),k=card&&card.getAttribute('data-k'),A=APP,g=groupById(APP.selPlug);
   if(a==='unpause'){toggleQuickPause(false,btn);return}
+  if(a==='cg_show'){CG.off=false;CG.min=false;cgSave();renderSettings();guidePraise('Haii~ Neyra balik lagi! Siap bantuin kamu kapan aja~','happy');return}
   if(a==='onb_hide'){setOnbFlag('hide',CUR.id,true);renderProfil();return}
-  if(a==='onb_test'){setOnbFlag('test',CUR.id,true);toast('Mantap! Panduan langkah pertama selesai.');renderProfil();return}
+  if(a==='onb_test'){setOnbFlag('test',CUR.id,true);toast('Mantap! Panduan langkah pertama selesai.');renderProfil();guidePraise('HOREE!! Semua langkah selesai, kamu cepet banget belajarnya~ Bangga deh!');return}
   if(a==='gall_on'){
     btn.setAttribute('aria-busy','true');
     api.setAllGroups(CUR.id,true).then(function(){
       (A.groups||[]).forEach(function(x){x.enabled=true});A.edit=null;toast('Bot diaktifkan di semua grup');
       if(A===APP)renderProfil();
+      guidePraise('Yeay!! Semua grup udah dinyalain, pinter banget deh kamu~');
     }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
     return;
   }
@@ -3781,6 +4030,7 @@ $('app').addEventListener('change',function(e){
     api.setGroup(CUR.id,gg.id,onG).then(function(){
       gg.enabled=onG;toast(onG?'Bot dinyalakan di '+gg.name:'Bot dimatikan di '+gg.name);
       if(A2===APP)renderProfil();
+      if(onG)guidePraise('Yey! Bot udah aktif di grup "'+gg.name+'", keren banget kamu~');
     }).catch(function(err){t.checked=!onG;t.disabled=false;toast(err.message)});
   }else if(t.id==='menuImgFile'){
     var f=t.files&&t.files[0];t.value='';if(!f)return;
@@ -3908,6 +4158,7 @@ function select(i,init){
   document.title=TITLES[i]+' — NeyhraBot';
   try{history.replaceState(null,'','#'+NAMES[i])}catch(e){}
   if(changed){window.scrollTo(0,0);if(!init&&i===0)loadBots(false)}
+  renderGuide();
 }
 function px(e){return e.clientX-bar.getBoundingClientRect().left}
 bar.addEventListener('pointerdown',function(e){
