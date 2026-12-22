@@ -1398,13 +1398,51 @@ function openBot(id,page){
 }
 function closeBot(){
   stopConPoll();
-  MODE='home';CUR=null;$('app').hidden=true;if($('maintBar'))$('maintBar').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
+  MODE='home';CUR=null;$('app').hidden=true;if($('maintBar'))$('maintBar').hidden=true;if($('quickPauseBtn'))$('quickPauseBtn').hidden=true;document.documentElement.style.overflow='';homeEls.forEach(function(e){e.hidden=false});
   if(window.UIMotion){UIMotion.animateIn(document.querySelector('main.container'),'nh-app-in');UIMotion.pulseRoute()}
 }
+function renderTopPause(){
+  var btn=$('quickPauseBtn');if(!btn)return;
+  if(!CUR||CUR.status!=='connected'){btn.hidden=true;return}
+  var paused=!!CUR.paused;
+  btn.hidden=false;
+  btn.disabled=false;
+  btn.removeAttribute('aria-busy');
+  btn.classList.toggle('is-paused',paused);
+  btn.setAttribute('aria-checked',paused?'false':'true');
+  btn.setAttribute('aria-label',paused?'Mode senyap aktif. Klik untuk mengaktifkan kembali respon bot':'Respon bot aktif. Klik untuk menjeda respon bot sementara');
+  btn.title=paused?'Mode senyap (bot tetap tertaut tapi tidak membalas). Klik untuk aktifkan kembali.':'Respon bot aktif. Klik untuk matikan sementara tanpa logout WhatsApp.';
+  btn.innerHTML='<i class="dot '+(paused?'pause':'ok')+'" aria-hidden="true"></i><span class="resp-lbl"><span class="resp-full">'+(paused?'Mode senyap':'Respon aktif')+'</span><span class="resp-short">'+(paused?'Senyap':'Aktif')+'</span></span><span class="resp-sw" aria-hidden="true"></span>';
+}
+function toggleQuickPause(nextPaused,triggerEl){
+  if(!CUR||CUR.status!=='connected')return;
+  var btn=$('quickPauseBtn');
+  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
+  if(triggerEl&&triggerEl!==btn){triggerEl.disabled=true;triggerEl.setAttribute('aria-busy','true')}
+  api.updateBot(CUR.id,{paused:nextPaused}).then(function(updated){
+    CUR=Object.assign({},CUR,updated,{paused:nextPaused});
+    BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
+    if(BOT_CACHE.mine)BOT_CACHE.mine=BOT_CACHE.mine.map(function(x){return x.id===CUR.id?CUR:x});
+    if(BOT_CACHE.all)BOT_CACHE.all=BOT_CACHE.all.map(function(x){return x.id===CUR.id?CUR:x});
+    renderSideBot();
+    if(APP.page==='profil')renderProfil();
+    else if(APP.page==='pengaturan'&&$('setPaused'))$('setPaused').checked=nextPaused;
+    toast(nextPaused?'Mode Senyap aktif — bot berhenti membalas tanpa logout':'Respon bot diaktifkan kembali');
+  }).catch(function(err){
+    renderTopPause();
+    if(triggerEl&&triggerEl!==btn){triggerEl.disabled=false;triggerEl.removeAttribute('aria-busy')}
+    toast(err.message);
+  });
+}
+if($('quickPauseBtn'))$('quickPauseBtn').addEventListener('click',function(){
+  if(!CUR||CUR.status!=='connected')return;
+  toggleQuickPause(!CUR.paused,$('quickPauseBtn'));
+});
 function renderSideBot(){
   var st=STATUS[CUR.status]||STATUS.disconnected;
   if(CUR.status==='connected'&&CUR.paused)st={c:'pause',t:'Dijeda'};
-  $('sideBot').innerHTML='<div style="display:flex;align-items:center;gap:10px;min-width:0"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div style="min-width:0"><h2>'+esc(CUR.name)+modeBadge(CUR)+'</h2><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div></div>';
+  $('sideBot').innerHTML='<div class="side-bot-row"><div data-robot data-mode="'+botMode(CUR.status)+'" data-size="38" data-float="false" data-label="Maskot '+esc(CUR.name)+'"></div><div class="side-bot-info"><h2 title="'+esc(CUR.name)+'">'+esc(CUR.name)+'</h2><div class="side-bot-tags"><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span>'+modeBadge(CUR)+'</div></div></div>';
+  renderTopPause();
 }
 function refreshCur(){
   if(MODE!=='bot'||!CUR)return;
@@ -2320,11 +2358,11 @@ function noGroups(){return '<div class="card empty"><h3>Belum ada grup</h3><p>Bo
 function renderProfil(){
   var b=CUR,st=STATUS[b.status]||STATUS.disconnected;
   if(b.status==='connected'&&b.paused)st={c:'pause',t:'Tertaut · Dijeda'};
-  var pauseBox=(b.status==='connected')
-    ?'<div class="pause-bar'+(b.paused?' is-paused':'')+'"><div class="pause-bar-copy"><b>'+(b.paused?'Bot sedang dimatikan sementara (Mode Senyap)':'Respon bot aktif')+'</b><small>'+(b.paused?'Sesi WhatsApp tetap tertaut dan tidak logout, tapi bot tidak akan memicu command atau balasan otomatis apa pun.':'Matikan sementara jika ingin bot berhenti membalas tanpa memutuskan tautan WhatsApp.')+'</small></div><label class="sw" style="flex-shrink:0"><input type="checkbox" role="switch" id="quickPause"'+(b.paused?' checked':'')+'><span class="sw-t"></span><span>'+(b.paused?'Mati (Senyap)':'Aktif')+'</span></label></div>'
+  var pauseNotice=(b.status==='connected'&&b.paused)
+    ?'<div class="pause-notice"><div><b>Mode Senyap sedang aktif</b><small>Sesi WhatsApp tetap tertaut, tapi bot tidak membalas command atau pesan otomatis.</small></div><button type="button" class="btn sm" data-ap="unpause">Aktifkan respon</button></div>'
     :'';
-  $('ab-profil').innerHTML='<div class="card"><div class="bot-top"><div><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
-    pauseBox+
+  $('ab-profil').innerHTML='<div class="card"><div class="bot-top profil-head"><div class="profil-id"><div data-robot data-mode="'+botMode(b.status)+'" data-size="44" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
+    pauseNotice+
     '<dl class="kv" style="margin-top:16px">'+botRows(b)+'</dl>'+
     logoutNoticeHtml(b)+
     (b.status==='pending'?'<p style="margin-top:16px"><button type="button" class="btn alt sm" data-ap="link">Lihat kode / QR</button></p>':'')+
@@ -3490,6 +3528,7 @@ $('app').addEventListener('click',function(e){
   var sw=e.target.closest('.apsw');if(sw){showPlans(sw.getAttribute('data-plans'),'aplans','.apsw');return}
   var btn=e.target.closest('[data-ap]');if(!btn||!CUR||btn.getAttribute('aria-busy')==='true')return;
   var a=btn.getAttribute('data-ap'),card=btn.closest('.plug'),k=card&&card.getAttribute('data-k'),A=APP,g=groupById(APP.selPlug);
+  if(a==='unpause'){toggleQuickPause(false,btn);return}
   if(a==='refresh'){
     btn.setAttribute('aria-busy','true');
     loadGroups(true).then(function(){btn.removeAttribute('aria-busy');toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
@@ -3635,22 +3674,7 @@ $('app').addEventListener('input',function(e){
 });
 $('app').addEventListener('change',function(e){
   var t=e.target;
-  if(t.id==='quickPause'){
-    if(!CUR)return;
-    var nextPaused=!!t.checked;
-    t.disabled=true;
-    api.updateBot(CUR.id,{paused:nextPaused}).then(function(updated){
-      CUR=Object.assign({},CUR,updated,{paused:nextPaused});
-      BOTS=BOTS.map(function(x){return x.id===CUR.id?CUR:x});
-      if(BOT_CACHE.mine)BOT_CACHE.mine=BOT_CACHE.mine.map(function(x){return x.id===CUR.id?CUR:x});
-      if(BOT_CACHE.all)BOT_CACHE.all=BOT_CACHE.all.map(function(x){return x.id===CUR.id?CUR:x});
-      renderSideBot();
-      renderProfil();
-      toast(nextPaused?'Bot dimatikan sementara (tetap tertaut)':'Bot diaktifkan kembali');
-    }).catch(function(err){
-      t.checked=!nextPaused;t.disabled=false;toast(err.message);
-    });
-  }else if(t.id==='gSwitch'){
+  if(t.id==='gSwitch'){
     var g=groupById(APP.selPlug),on=t.checked,A=APP;t.disabled=true;
     api.setGroup(CUR.id,g.id,on).then(function(){
       g.enabled=on;if(!on)A.edit=null;toast(on?'Bot dinyalakan di grup ini':'Bot dimatikan di grup ini');if(A===APP&&isPl())renderPage(APP.page);
