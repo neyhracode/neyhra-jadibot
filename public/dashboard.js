@@ -779,8 +779,32 @@ function phoneHint(inp,hintId,base){
 var HINT_OWNER=$('h-owner').textContent,HINT_NUM=$('h-number').textContent;
 phoneHint($('fOwner'),'h-owner',HINT_OWNER);phoneHint($('fNumber'),'h-number',HINT_NUM);
 function method(){return $$('input[name=method]').filter(function(r){return r.checked})[0].value}
+function syncOwnerSame(){
+  var cb=$('fOwnerSame'),pr=method()==='pairing';
+  if($('sameOwnWrap'))$('sameOwnWrap').hidden=!pr;
+  if(!cb)return;
+  if(!pr){cb.checked=false}
+  var locked=pr&&cb.checked;
+  if(locked){
+    $('fOwnerCc').value=$('fNumberCc').value||'62';
+    $('fOwner').value=$('fNumber').value||'';
+    var d=readPhoneSplit($('fOwner'));
+    $('h-owner').textContent=okPhone(d)?'Disamakan dengan nomor bot ('+fmtPhone(d)+')':'Akan otomatis mengikuti nomor WhatsApp bot di atas.';
+    setErr('f-owner','e-owner','');
+  }
+  $('fOwner').readOnly=locked;$('fOwnerCc').readOnly=locked;
+  $('f-owner').classList.toggle('is-synced',locked);
+}
+if($('fOwnerSame'))$('fOwnerSame').addEventListener('change',function(){
+  syncOwnerSame();
+  if(!$('fOwnerSame').checked){$('h-owner').textContent=HINT_OWNER;$('fOwner').focus()}
+});
+['fNumber','fNumberCc'].forEach(function(id){
+  if($(id))$(id).addEventListener('input',function(){if($('fOwnerSame')&&$('fOwnerSame').checked)syncOwnerSame()});
+});
 $$('input[name=method]').forEach(function(r){r.addEventListener('change',function(){
   var pr=method()==='pairing';$('f-number').hidden=!pr;$('f-paircode').hidden=!pr;$('qrNote').hidden=pr;
+  syncOwnerSame();
 })});
 function checkPairCode(raw){
   var s=String(raw||'').trim().toUpperCase();
@@ -808,7 +832,7 @@ function validate(){
   if(method()==='pairing'){
     if(!okPhone(readPhoneSplit($('fNumber'))))bad('f-number','e-number','Nomor bot tidak valid. Pastikan kode negara & nomor benar.',$('fNumber'));else setErr('f-number','e-number','');
     var pc=checkPairCode($('fPairCode').value);
-    if(!pc.ok)bad('f-paircode','e-paircode',pc.err,$('fPairCode'));else setErr('f-paircode','e-paircode','');
+    if(!pc.ok){if($('advCreate'))$('advCreate').open=true;bad('f-paircode','e-paircode',pc.err,$('fPairCode'))}else setErr('f-paircode','e-paircode','');
   }else{setErr('f-number','e-number','');setErr('f-paircode','e-paircode','')}
   if(first)first.focus();
   return ok;
@@ -839,10 +863,12 @@ function prefillOwnerFromMe(force){
 function resetForm(){
   $('form').reset();prefixes=['!'];renderChips();pIn.value='';
   $('f-number').hidden=false;$('f-paircode').hidden=false;$('qrNote').hidden=true;
+  if($('advCreate'))$('advCreate').open=false;
   $('h-owner').textContent=HINT_OWNER;$('h-number').textContent=HINT_NUM;
   ['f-name:e-name','f-prefix:e-prefix','f-owner:e-owner','f-number:e-number','f-paircode:e-paircode'].forEach(function(p){var a=p.split(':');setErr(a[0],a[1],'')});
   $('formErr').hidden=true;
   prefillOwnerFromMe(true);
+  syncOwnerSame();
 }
 
 /* Panel kode pairing / QR */
@@ -876,9 +902,9 @@ function showLink(bot,link,reqCode){
   h+='<p class="hint center" id="linkTimer" style="margin:6px 0 12px">Batas waktu verifikasi: <strong class="mono">03:00</strong> · Melewatkan 2x verifikasi = jeda 30 menit.</p>';
   if(m==='pairing'){
     h+='<div id="pairCodeBox">'+(code
-      ? codeHtml(code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(code)+'">Salin kode ('+esc(code.slice(0,4)+'-'+code.slice(4))+')</button></p>'
+      ? codeHtml(code)+'<p class="center"><button type="button" class="btn" id="pairCopyBtn" data-copy="'+esc(code)+'">Salin kode ('+esc(code.slice(0,4)+'-'+code.slice(4))+')</button></p>'
       : '<p class="skel">Mengambil kode pairing dari server…</p>')+'</div>';
-    h+='<div style="text-align:left;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">'+
+    h+='<div class="guide-box">'+
       '<strong style="display:block;margin-bottom:8px;font-size:14px">Cara menautkan dengan Kode Pairing:</strong>'+
       '<ol class="steps" style="margin:0">'+
         '<li>Buka aplikasi <strong>WhatsApp</strong> di HP dengan nomor <strong class="mono">'+esc(fmtPhone(bot.number))+'</strong>.</li>'+
@@ -889,7 +915,7 @@ function showLink(bot,link,reqCode){
       '</ol></div>';
   }else{
     h+=qrHtml(link&&link.qr);
-    h+='<div style="text-align:left;margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)">'+
+    h+='<div class="guide-box">'+
       '<strong style="display:block;margin-bottom:8px;font-size:14px">Cara menautkan dengan Scan QR:</strong>'+
       '<ol class="steps" style="margin:0">'+
         '<li>Buka aplikasi <strong>WhatsApp</strong> di HP yang akan dijadikan bot.</li>'+
@@ -943,7 +969,7 @@ function startPoll(id){
       if(b.status==='disconnected'){linkExpired();return}
       if(b.link&&b.link.code){
         var pb=$('pairCodeBox'),ls=$('linkState');
-        if(pb){pb.innerHTML=codeHtml(b.link.code)+'<p class="center"><button type="button" class="btn sm" id="pairCopyBtn" data-copy="'+esc(b.link.code)+'">Salin kode ('+esc(b.link.code.slice(0,4)+'-'+b.link.code.slice(4))+')</button></p>'}
+        if(pb){pb.innerHTML=codeHtml(b.link.code)+'<p class="center"><button type="button" class="btn" id="pairCopyBtn" data-copy="'+esc(b.link.code)+'">Salin kode ('+esc(b.link.code.slice(0,4)+'-'+b.link.code.slice(4))+')</button></p>'}
         if(ls){ls.innerHTML='<i class="dot wait"></i><span>Kode siap! Masukkan kode ini di WhatsApp kamu…</span>'}
       }
       if(b.link&&b.link.qr){var q=$('qrBox');if(q){var cur=q.querySelector('img');if(!cur||cur.getAttribute('src')!==b.link.qr)q.innerHTML='<img src="'+esc(b.link.qr)+'" alt="QR code WhatsApp">'}}
@@ -1243,26 +1269,26 @@ var ICONS={
 };
 function ic(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[k]||ICONS.blocks)+'</svg>'}
 var APAGES=[
- {k:'profil',t:'Profil Bot',ic:'user',sub:'Info bot dan grup yang diikutinya.'},
- {k:'plugins',t:'Plugins',ic:'blocks',sub:'Nyalakan bot dan atur plugin untuk tiap grup.'},
- {k:'commands',t:'Commands',ic:'terminal',sub:'Atur command bot untuk tiap grup.'},
- {k:'custom',t:'Custom Command',ic:'terminal',sub:'Tambah alias atau ganti nama command (VIP/VVIP).'},
- {k:'ai',t:'AI Char',ic:'spark',sub:'Karakter AI untuk bot kamu.'},
- {k:'leaderboard',t:'Leaderboard',ic:'trophy',sub:'Peringkat anggota paling aktif.'},
- {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
- {k:'console',t:'Console',ic:'terminal',sub:'Log aktivitas real-time khusus untuk bot ini saja.'},
- {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
+ {k:'profil',t:'Profil Bot',ic:'user',sub:'Ringkasan bot, panduan mulai cepat, dan daftar grup.'},
+ {k:'plugins',t:'Fitur & Plugin',ic:'blocks',sub:'Nyalakan fitur otomatis (Welcome, AFK, Moderator) di tiap grup.'},
+ {k:'commands',t:'Perintah (Cmd)',ic:'terminal',sub:'Pilih perintah yang bisa diketik anggota di grup.'},
+ {k:'custom',t:'Alias Perintah',ic:'terminal',sub:'Ubah atau persingkat nama perintah sesuai seleramu (VIP/VVIP).'},
+ {k:'ai',t:'AI Char',ic:'spark',sub:'Atur kepribadian asisten AI untuk bot kamu.'},
+ {k:'leaderboard',t:'Leaderboard',ic:'trophy',sub:'Peringkat anggota paling aktif di grup.'},
+ {k:'premium',t:'Premium',ic:'star',sub:'Upgrade paket server untuk bot ini.',sep:1},
+ {k:'console',t:'Log Aktivitas',ic:'terminal',sub:'Pantau pesan dan perintah yang masuk ke bot secara langsung.'},
+ {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Ubah nama, mode, prefix, dan nomor pemilik bot.'}
 ];
 var STORE_APAGES=[
- {k:'profil',t:'Profil Bot',ic:'user',sub:'Info bot Store dan grup yang diikutinya.'},
- {k:'catalog',t:'Katalog Produk',ic:'bag',sub:'Kelola produk, auto-detail, dan template katalog dengan pratinjau langsung.'},
- {k:'payment',t:'Pembayaran & QRIS',ic:'card',sub:'Atur QRIS, metode bayar, dan template payment dengan pratinjau langsung.'},
- {k:'storecfg',t:'Order, Notif & Keamanan',ic:'shield',sub:'Atur template status order, notifikasi grup masuk/keluar, Anti-PM, dan Self mode.'},
- {k:'storecmds',t:'Commands',ic:'terminal',sub:'Aktifkan atau nonaktifkan command mode Store.'},
- {k:'custom',t:'Custom Command',ic:'terminal',sub:'Tambah alias atau ganti nama command Store.'},
- {k:'premium',t:'Premium',ic:'star',sub:'Paket untuk bot ini.',sep:1},
- {k:'console',t:'Console',ic:'terminal',sub:'Log aktivitas real-time khusus untuk bot ini saja.'},
- {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Kelola bot ini.'}
+ {k:'profil',t:'Profil Bot',ic:'user',sub:'Ringkasan bot Store, panduan mulai cepat, dan daftar grup.'},
+ {k:'catalog',t:'Katalog Produk',ic:'bag',sub:'Kelola produk, auto-detail, dan tampilan katalog dengan pratinjau langsung.'},
+ {k:'payment',t:'Pembayaran & QRIS',ic:'card',sub:'Atur gambar QRIS, metode bayar, dan tampilan pesan pembayaran.'},
+ {k:'storecfg',t:'Order, Notif & Keamanan',ic:'shield',sub:'Atur template status order, notifikasi grup, Anti-PM, dan Self mode.'},
+ {k:'storecmds',t:'Perintah Toko',ic:'terminal',sub:'Aktifkan atau nonaktifkan perintah khusus mode Store.'},
+ {k:'custom',t:'Alias Perintah',ic:'terminal',sub:'Ubah atau persingkat nama perintah Store.'},
+ {k:'premium',t:'Premium',ic:'star',sub:'Upgrade paket server untuk bot ini.',sep:1},
+ {k:'console',t:'Log Aktivitas',ic:'terminal',sub:'Pantau pesan dan perintah yang masuk ke bot secara langsung.'},
+ {k:'pengaturan',t:'Pengaturan',ic:'sliders',sub:'Ubah nama, mode, prefix, dan nomor pemilik bot.'}
 ];
 var ALL_APAGES=(function(){
   var seen={},out=[];
@@ -2355,13 +2381,49 @@ function noConn(){return '<div class="card empty"><h3>Bot belum terhubung</h3><p
 function noGroups(){return '<div class="card empty"><h3>Belum ada grup</h3><p>Bot belum masuk ke grup mana pun. Tambahkan nomor bot ke grup WhatsApp, lalu tekan Perbarui di Profil Bot.</p><a class="btn" href="'+hashFor('profil')+'">Ke Profil Bot</a></div>'}
 
 /* 1. Profil bot */
+function onbKey(k,id){return 'nh_onb_'+k+'_'+(id||'')}
+function getOnbFlag(k,id){try{return localStorage.getItem(onbKey(k,id))==='1'}catch(e){return false}}
+function setOnbFlag(k,id,v){try{if(v)localStorage.setItem(onbKey(k,id),'1');else localStorage.removeItem(onbKey(k,id))}catch(e){}}
+function onboardingHtml(b){
+  if(!b||getOnbFlag('hide',b.id))return '';
+  var conn=b.status==='connected';
+  var groups=Array.isArray(APP.groups)?APP.groups:null;
+  var hasGroups=!!(groups&&groups.length);
+  var anyOn=!!(groups&&groups.some(function(g){return g.enabled}));
+  var tested=getOnbFlag('test',b.id);
+  var steps=[
+    {done:true,t:'Buat bot',d:'Bot '+b.name+' sudah siap di server.',act:''},
+    {done:conn,t:'Tautkan WhatsApp',d:conn?'WhatsApp sudah terhubung.':'Hubungkan nomor bot lewat kode pairing atau scan QR.',
+      act:conn?'':(b.status==='pending'?'<button type="button" class="btn sm" data-ap="link">Lihat kode / QR</button>':'<button type="button" class="btn sm" data-ap="repair">Pairing ulang</button>')},
+    {done:conn&&anyOn,t:'Aktifkan di minimal 1 grup',
+      d:!conn?'Selesaikan langkah tautkan WhatsApp dulu.'
+        :(anyOn?'Bot sudah aktif dan siap membalas di grup.'
+          :(hasGroups?'Bot sudah masuk ke '+groups.length+' grup, tapi belum diaktifkan.'
+            :'Tambahkan nomor bot ke grup WhatsApp, lalu tekan Perbarui di daftar grup bawah.')),
+      act:(!conn||anyOn)?'':(hasGroups?'<button type="button" class="btn sm" data-ap="gall_on">Aktifkan semua grup</button>':'<button type="button" class="btn alt sm" data-ap="refresh">Perbarui grup</button>')},
+    {done:tested,t:'Tes bot di WhatsApp',
+      d:'Kirim perintah <span class="cmd" data-copy="'+esc(PFX()+'menu')+'" title="Klik untuk menyalin" style="cursor:pointer">'+esc(PFX()+'menu')+'</span> di grup yang aktif untuk memastikan bot merespons.',
+      act:tested?'':'<button type="button" class="btn alt sm" data-ap="onb_test">Sudah dicoba</button>'}
+  ];
+  var doneN=steps.filter(function(s){return s.done}).length;
+  if(doneN===steps.length)return '';
+  var pct=Math.round((doneN/steps.length)*100);
+  return '<div class="card onb-card" id="onbCard" style="margin-bottom:16px">'+
+    '<div class="onb-head"><div><span class="onb-kicker">Panduan mulai cepat</span><h3>Langkah pertama agar bot langsung jalan</h3></div>'+
+    '<div class="onb-meta"><span class="mono">'+doneN+'/'+steps.length+' selesai</span><button type="button" class="ghost" data-ap="onb_hide" style="text-decoration:none;padding:4px 6px">Tutup</button></div></div>'+
+    '<div class="onb-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'+
+    '<ol class="onb-steps">'+steps.map(function(s,i){
+      return '<li class="onb-step'+(s.done?' is-done':'')+'"><span class="onb-num" aria-hidden="true">'+(s.done?'✓':(i+1))+'</span><div class="onb-copy"><b>'+esc(s.t)+'</b><small>'+s.d+'</small></div>'+(s.act?'<div class="onb-act">'+s.act+'</div>':'')+'</li>';
+    }).join('')+'</ol></div>';
+}
 function renderProfil(){
   var b=CUR,st=STATUS[b.status]||STATUS.disconnected;
   if(b.status==='connected'&&b.paused)st={c:'pause',t:'Tertaut · Dijeda'};
   var pauseNotice=(b.status==='connected'&&b.paused)
     ?'<div class="pause-notice"><div><b>Mode Senyap sedang aktif</b><small>Sesi WhatsApp tetap tertaut, tapi bot tidak membalas command atau pesan otomatis.</small></div><button type="button" class="btn sm" data-ap="unpause">Aktifkan respon</button></div>'
     :'';
-  $('ab-profil').innerHTML='<div class="card"><div class="bot-top profil-head"><div class="profil-id"><div data-robot data-mode="'+botMode(b.status)+'" data-size="44" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
+  $('ab-profil').innerHTML=onboardingHtml(b)+
+    '<div class="card"><div class="bot-top profil-head"><div class="profil-id"><div data-robot data-mode="'+botMode(b.status)+'" data-size="44" data-float="false" data-label="Maskot '+esc(b.name)+'"></div><div style="min-width:0"><h2 style="font-size:22px;overflow-wrap:anywhere">'+esc(b.name)+'</h2><p class="mono num">'+(b.number?esc(fmtPhone(b.number)):'Nomor belum tertaut')+'</p></div></div><span class="pill st-'+st.c+'"><i class="dot '+st.c+'"></i>'+st.t+'</span></div>'+
     pauseNotice+
     '<dl class="kv" style="margin-top:16px">'+botRows(b)+'</dl>'+
     logoutNoticeHtml(b)+
@@ -2378,7 +2440,10 @@ function renderGroupList(){
   var h=APP.gerr?'<p class="err" style="display:block;margin-top:12px">Gagal memperbarui: '+esc(APP.gerr)+'</p>':'';
   if(!APP.groups.length){box.innerHTML=h+'<p class="skel">Bot belum masuk ke grup mana pun. Tambahkan nomor bot ke grup WhatsApp, lalu tekan Perbarui.</p>';return}
   var anyOn=APP.groups.some(function(g){return g.enabled});
-  h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><button type="button" class="btn danger sm" data-ap="gall"'+(anyOn?'':' disabled')+'>Matikan semua grup</button></div>';
+  if(!anyOn&&!CUR.paused){
+    h+='<div class="ready-banner"><div><b>Bot siap, tapi belum aktif di grup mana pun</b><small>Nyalakan sakelar di sebelah kanan nama grup agar bot mulai membalas di sana, atau aktifkan semuanya sekaligus.</small></div><button type="button" class="btn sm" data-ap="gall_on">Aktifkan semua grup</button></div>';
+  }
+  h+='<div class="gbulk" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0"><span class="hint" style="margin:0">'+APP.groups.filter(function(g){return g.enabled}).length+' dari '+APP.groups.length+' grup aktif</span><div style="display:flex;gap:8px;flex-wrap:wrap">'+(anyOn?'<button type="button" class="btn danger sm" data-ap="gall">Matikan semua grup</button>':'')+'</div></div>';
   box.innerHTML=h+'<div class="glist">'+APP.groups.map(function(g){
     var mTxt=(g.members==null?'—':fmtNum(g.members))+' anggota';
     return '<div class="grow">'+gav(g)+'<div style="min-width:0"><b>'+esc(g.name)+'</b><small>'+mTxt+' · Masuk '+esc(fmtDate(g.joined_at))+'</small></div>'+
@@ -2396,18 +2461,18 @@ function renderItems(kind){
   if(APP.groups===null){box.innerHTML='<p class="skel">Memuat grup…</p>';return}
   if(!APP.selPlug||!groupById(APP.selPlug))APP.selPlug=GLOBAL_GID;
   var g=groupById(APP.selPlug),isGl=!!g.global;
-  var opts=[{id:GLOBAL_GID,name:'Global (semua grup)',global:true,meta:'Base semua grup'}].concat(
+  var opts=[{id:GLOBAL_GID,name:'Global (semua grup)',global:true,meta:'Pengaturan utama'}].concat(
     (APP.groups||[]).map(function(x){return{id:x.id,name:x.name,pfp:x.pfp,meta:(x.enabled?'Aktif':'Nonaktif')+(x.tier?' · '+String(x.tier).toUpperCase():'')}})
   );
-  box.innerHTML='<div class="card gp-bar"><span class="lab">Target '+(kind==='commands'?'Commands':'Plugins')+'</span><div class="gp-row"><div id="gpSel"></div>'+
+  box.innerHTML='<div class="card gp-bar"><span class="lab">Atur '+(kind==='commands'?'Perintah':'Fitur &amp; Plugin')+' untuk</span><div class="gp-row"><div id="gpSel"></div>'+
     (isGl
-      ?'<span class="pill"><i class="dot ok"></i>Base semua grup</span>'
-      :'<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif':'Bot nonaktif')+'</span></label>')+
+      ?'<span class="pill"><i class="dot ok"></i>Pengaturan utama</span>'
+      :'<label class="sw"><input type="checkbox" role="switch" id="gSwitch"'+(g.enabled?' checked':'')+'><span class="sw-t"></span><span>'+(g.enabled?'Bot aktif di grup ini':'Bot nonaktif di grup ini')+'</span></label>')+
     '</div>'+
     '<p class="hint">'+(isGl
-      ?'Pengaturan <b>Global</b> berlaku otomatis ke semua grup yang belum diatur khusus. Ubah sekali di sini tanpa edit grup 1 per 1.'
-      :'Bot nonaktif di semua grup secara default. Plugin/command tanpa pengaturan khusus grup otomatis mengikuti <b>Global</b>.')+'</p>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn sm" data-ap="pall" data-on="1">'+(kind==='commands'?'Hidupkan semua command':'Hidupkan semua plugin')+(isGl?' (Global)':'')+'</button><button type="button" class="btn danger sm" data-ap="pall" data-on="0">'+(kind==='commands'?'Matikan semua command':'Matikan semua plugin')+(isGl?' (Global)':'')+'</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button><span class="hint" id="bulkSum" style="margin:0 0 0 auto;align-self:center"></span></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari command atau fitur…" aria-label="Cari command" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
+      ?'<b>Pengaturan Utama (Global)</b> otomatis berlaku ke semua grup, kecuali kamu ubah khusus di salah satu grup. Cocok untuk atur sekali saja.'
+      :'Nyalakan sakelar di kanan atas agar bot membalas di grup ini. Fitur yang tidak diubah khusus akan otomatis mengikuti <b>Pengaturan Utama (Global)</b>.')+'</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(g.enabled?'<button type="button" class="btn sm" data-ap="preset_rec">Pakai rekomendasi pemula</button><button type="button" class="btn alt sm" data-ap="pall" data-on="1">'+(kind==='commands'?'Hidupkan semua':'Hidupkan semua')+'</button><button type="button" class="btn danger sm" data-ap="pall" data-on="0">Matikan semua</button>':'')+'<button type="button" class="btn alt sm" data-ap="catretry">'+ic('refresh')+' Segarkan katalog</button><span class="hint" id="bulkSum" style="margin:0 0 0 auto;align-self:center"></span></div></div>'+(kind==='commands'?'<input class="inp" id="cmdQ" type="search" placeholder="Cari perintah atau fitur (contoh: stiker, menu, ai)…" aria-label="Cari perintah" style="margin-bottom:16px" value="'+esc(APP.q||'')+'">':'')+'<div id="plugArea"></div>';
   groupSelect($('gpSel'),{label:'Pilih Global atau grup',value:g.id,options:opts,
     onChange:function(id){APP.selPlug=id;APP.edit=null;renderPage(APP.page)}});
   renderPlugArea();
@@ -3418,7 +3483,7 @@ function renderSettings(){
       '</div>'+
       '<div><span class="lab" id="setPrefLab">Prefix (opsional)</span>'+
         '<div class="chips" id="setChips"><input id="setPrefIn" aria-labelledby="setPrefLab" placeholder="Ketik lalu Enter, atau kosongkan" maxlength="5" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
-        '<p class="hint">Kosongkan semua prefix agar bot bisa merespons tanpa prefix. Maksimal 5 prefix.</p>'+
+        '<p class="hint">Simbol di depan perintah (mis. <code>!menu</code> atau <code>.stiker</code>). Kosongkan jika ingin tanpa simbol awalan. Maksimal 5.</p>'+
       '</div>'+
       '<div><label class="lab" for="setOwnIn">Nomor owner (bisa lebih dari 1)</label>'+
         '<div class="owner-list" id="setOwnList"></div>'+
@@ -3529,6 +3594,36 @@ $('app').addEventListener('click',function(e){
   var btn=e.target.closest('[data-ap]');if(!btn||!CUR||btn.getAttribute('aria-busy')==='true')return;
   var a=btn.getAttribute('data-ap'),card=btn.closest('.plug'),k=card&&card.getAttribute('data-k'),A=APP,g=groupById(APP.selPlug);
   if(a==='unpause'){toggleQuickPause(false,btn);return}
+  if(a==='onb_hide'){setOnbFlag('hide',CUR.id,true);renderProfil();return}
+  if(a==='onb_test'){setOnbFlag('test',CUR.id,true);toast('Mantap! Panduan langkah pertama selesai.');renderProfil();return}
+  if(a==='gall_on'){
+    btn.setAttribute('aria-busy','true');
+    api.setAllGroups(CUR.id,true).then(function(){
+      (A.groups||[]).forEach(function(x){x.enabled=true});A.edit=null;toast('Bot diaktifkan di semua grup');
+      if(A===APP)renderProfil();
+    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+    return;
+  }
+  if(a==='preset_rec'){
+    var isCmdP=APP.page==='commands',poolP=isCmdP?COMMANDS.filter(function(x){return !x.parent}):PLUGINS;
+    var gkP=CUR.id+'|'+g.id,curP=A.plug[gkP]||{};
+    var REC={menu:1,ping:1,info:1,sticker:1,brat:1,welcome:1,goodbye:1,afk:1,ai:1,antilink:1,antispam:1,pinterest:1,tiktok:1,ytdl:1};
+    var recKeys=poolP.filter(function(x){return REC[x.key]&&!(curP[x.key]&&curP[x.key].maintenance)}).map(function(x){return x.key});
+    if(!recKeys.length)recKeys=poolP.filter(function(x){return !x.tier&&!(curP[x.key]&&curP[x.key].maintenance)}).slice(0,8).map(function(x){return x.key});
+    if(!recKeys.length){toast('Tidak ada fitur rekomendasi yang tersedia');return}
+    var tgtL=g.global?'Pengaturan Utama (Global)':'grup “'+g.name+'”';
+    if(!confirm('Aktifkan '+recKeys.length+' fitur rekomendasi pemula di '+tgtL+'?'))return;
+    btn.setAttribute('aria-busy','true');
+    api.setPluginsBulk(CUR.id,g.id,true,recKeys).then(function(){
+      var m=A.plug[gkP]=A.plug[gkP]||{};
+      recKeys.forEach(function(x){m[x]=Object.assign({},m[x],{enabled:true,hasOverride:true,inherited:false})});
+      if(g.global){var keep=A.plug[gkP];A.plug={};A.plug[gkP]=keep}
+      A.edit=null;
+      toast(recKeys.length+' fitur rekomendasi pemula diaktifkan');
+      if(A===APP&&isPl())renderPage(APP.page);
+    }).catch(function(err){btn.removeAttribute('aria-busy');toast(err.message)});
+    return;
+  }
   if(a==='refresh'){
     btn.setAttribute('aria-busy','true');
     loadGroups(true).then(function(){btn.removeAttribute('aria-busy');toast(A.gerr?'Gagal memperbarui daftar grup':'Daftar grup diperbarui')});
@@ -3685,7 +3780,7 @@ $('app').addEventListener('change',function(e){
     t.disabled=true;
     api.setGroup(CUR.id,gg.id,onG).then(function(){
       gg.enabled=onG;toast(onG?'Bot dinyalakan di '+gg.name:'Bot dimatikan di '+gg.name);
-      if(A2===APP)renderGroupList();
+      if(A2===APP)renderProfil();
     }).catch(function(err){t.checked=!onG;t.disabled=false;toast(err.message)});
   }else if(t.id==='menuImgFile'){
     var f=t.files&&t.files[0];t.value='';if(!f)return;
